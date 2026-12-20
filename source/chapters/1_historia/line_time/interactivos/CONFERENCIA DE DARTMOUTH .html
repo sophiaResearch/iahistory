@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dartmouth 1956 · Inteligencia Artificial</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=IBM+Plex+Mono:wght@400;700&family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root {
+--ink:#1a1208;
+--sepia:#f5ead6;
+--cream:#fffef7;
+--amber:#c07a1a;
+--copper:#8b5e3c;
+--rust:#9e3a10;
+--gold:#e8a94a;
+--dark:#2a1f14;
+--muted:#7a6245;
+}
+body {
+background: var(--sepia);
+font-family: 'Cormorant Garamond', Georgia, serif;
+min-height: 100vh;
+overflow: hidden;
+}
+/* ─── PORTADA / STAGE ─── */
+#stage {
+width: 100vw;
+height: 100vh;
+position: relative;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+background:
+radial-gradient(ellipse 80% 60% at 50% 50%, #f9eedc 0%, #ede0c4 60%, #d4c09a 100%);
+overflow: hidden;
+}
+/* grain overlay */
+#stage::before {
+content:'';
+position:absolute;inset:0;
+background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+opacity:.5; pointer-events:none; z-index:1;
+}
+/* decorative circles */
+.deco-ring {
+position:absolute;
+border-radius:50%;
+border:1px solid rgba(139,94,60,0.15);
+pointer-events:none;
+}
+/* NAVIGATION HUB */
+.hub-center {
+position:relative;
+z-index:10;
+display:flex;
+flex-direction:column;
+align-items:center;
+gap:0;
+}
+.hub-title {
+font-family:'Playfair Display',Georgia,serif;
+font-size:clamp(2.2rem,5vw,4rem);
+font-weight:900;
+color:var(--dark);
+text-align:center;
+line-height:1.05;
+letter-spacing:-1px;
+}
+.hub-year {
+font-family:'IBM Plex Mono',monospace;
+font-size:1rem;
+color:var(--amber);
+letter-spacing:8px;
+text-transform:uppercase;
+margin:8px 0 40px;
+}
+
+/* ═══ GRID DE NAVEGACIÓN CENTRAL - 12 VISIBLES ═══ */
+.nav-grid {
+display: grid;
+grid-template-columns: repeat(4, 140px);
+grid-template-rows: repeat(3, auto);
+gap: 20px 24px;
+justify-content: center;
+align-items: center;
+margin-top: 10px;
+}
+@media(max-width: 680px){
+  .nav-grid { grid-template-columns: repeat(3, 120px); gap: 16px 18px; }
+}
+@media(max-width: 420px){
+  .nav-grid { grid-template-columns: repeat(2, 110px); gap: 14px; }
+}
+
+.nav-card {
+width: 140px;
+height: 130px;
+border-radius: 22px;
+border: 2px solid rgba(139,94,60,0.18);
+background: var(--cream);
+box-shadow: 0 8px 28px rgba(0,0,0,0.12), inset 0 2px 0 rgba(255,255,255,0.95);
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 8px;
+cursor: pointer;
+transition: transform 0.22s cubic-bezier(.34,1.56,.64,1), box-shadow 0.2s, border-color 0.2s, background 0.2s;
+}
+.nav-card:hover {
+transform: translateY(-8px) scale(1.06);
+box-shadow: 0 18px 42px rgba(0,0,0,0.18), inset 0 2px 0 rgba(255,255,255,0.95);
+border-color: var(--amber);
+background: #fffbf2;
+}
+.nav-card .icon { font-size: 2.2rem; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1)); }
+.nav-card .label {
+font-family:'IBM Plex Mono',monospace;
+font-size: 0.58rem;
+font-weight:700;
+text-transform:uppercase;
+letter-spacing:1px;
+color:var(--copper);
+text-align:center;
+line-height:1.3;
+}
+
+/* center emblem */
+.nav-emblem {
+grid-column: span 4;
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 14px;
+padding: 10px 0;
+}
+.emblem-circle {
+width: 80px; height: 80px;
+border-radius: 50%;
+background: linear-gradient(135deg,var(--amber),var(--rust));
+display: flex; align-items: center; justify-content: center;
+font-size: 2.2rem;
+box-shadow: 0 10px 30px rgba(158,58,16,0.35);
+}
+@media(max-width: 680px){ .nav-emblem{grid-column:span 3;} }
+@media(max-width: 420px){ .nav-emblem{grid-column:span 2;} }
+
+/* ─── SECTION PANELS ─── */
+.section-panel {
+display:none;
+position:fixed;
+inset:0;
+z-index:100;
+overflow:hidden;
+}
+.section-panel.active {
+display:flex;
+flex-direction:column;
+animation: panelIn 0.45s cubic-bezier(.22,1,.36,1) forwards;
+}
+@keyframes panelIn {
+from { opacity:0; transform:scale(.96) translateY(20px); }
+to   { opacity:1; transform:scale(1) translateY(0); }
+}
+/* Panel backgrounds per section */
+.panel-historia { background:linear-gradient(150deg,#1a1208 0%,#2e1f0e 40%,#3d2a15 100%); }
+.panel-entorno  { background:linear-gradient(150deg,#0d1a12 0%,#162814 40%,#1e3019 100%); }
+.panel-planos   { background:linear-gradient(150deg,#0e1520 0%,#162030 40%,#1c2a3a 100%); }
+.panel-epoca    { background:linear-gradient(150deg,#1c100a 0%,#2d1a10 40%,#3a2516 100%); }
+.panel-simulador{ background:linear-gradient(150deg,#101020 0%,#1a1a35 40%,#1f2040 100%); }
+.panel-legado   { background:linear-gradient(150deg,#1a0d0a 0%,#2e1510 40%,#3a1c14 100%); }
+.panel-simdid   { background:linear-gradient(150deg,#1a1020 0%,#2a1a35 40%,#352040 100%); }
+.panel-alg      { background:linear-gradient(150deg,#0a1a15 0%,#142820 40%,#1e3228 100%); }
+.panel-hw       { background:linear-gradient(150deg,#1a1510 0%,#282018 40%,#322820 100%); }
+.panel-gal      { background:linear-gradient(150deg,#1a1a1a 0%,#2a2a2a 40%,#353535 100%); }
+/* Panel close */
+.panel-close {
+position:absolute;
+top:24px; right:28px;
+background:rgba(255,255,255,0.1);
+border:1px solid rgba(255,255,255,0.2);
+color:white;
+width:48px;height:48px;
+border-radius:50%;
+font-size:1.5rem;
+cursor:pointer;
+z-index:200;
+display:flex;align-items:center;justify-content:center;
+transition:background 0.2s;
+}
+.panel-close:hover { background:rgba(255,255,255,0.2); }
+/* Panel inner scroll */
+.panel-body {
+flex:1;
+overflow-y:auto;
+padding:80px 60px 60px;
+scroll-behavior:smooth;
+}
+.panel-body::-webkit-scrollbar { width:6px; }
+.panel-body::-webkit-scrollbar-track { background:transparent; }
+.panel-body::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:3px; }
+/* Panel header */
+.p-header {
+display:flex;
+align-items:center;
+gap:20px;
+margin-bottom:50px;
+border-bottom:1px solid rgba(255,255,255,0.12);
+padding-bottom:28px;
+}
+.p-icon { font-size:3rem; }
+.p-title {
+font-family:'Playfair Display',serif;
+font-size:clamp(2rem,4vw,3.2rem);
+font-weight:700;
+color:white;
+line-height:1;
+}
+.p-subtitle {
+font-family:'Cormorant Garamond',serif;
+font-style:italic;
+color:rgba(255,255,255,0.5);
+font-size:1.1rem;
+margin-top:6px;
+}
+/* Image embedding */
+.p-img {
+width:100%;
+border-radius:20px;
+box-shadow:0 20px 60px rgba(0,0,0,0.5);
+display:block;
+margin:0 auto;
+}
+.img-frame {
+border-radius:20px;
+overflow:hidden;
+position:relative;
+}
+.img-frame::after {
+content:'';
+position:absolute;inset:0;
+border-radius:20px;
+box-shadow:inset 0 0 0 2px rgba(255,255,255,0.1);
+pointer-events:none;
+}
+/* 2-col layouts */
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:36px; margin:30px 0; }
+.three-col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:24px; margin:30px 0; }
+@media(max-width:768px){ .two-col,.three-col { grid-template-columns:1fr; } }
+/* Content cards */
+.content-card {
+background:rgba(255,255,255,0.06);
+border:1px solid rgba(255,255,255,0.1);
+border-radius:20px;
+padding:28px;
+backdrop-filter:blur(10px);
+}
+.card-title {
+font-family:'Playfair Display',serif;
+font-size:1.3rem;
+font-weight:700;
+color:white;
+margin-bottom:16px;
+display:flex;
+align-items:center;
+gap:10px;
+}
+.card-body {
+font-family:'Cormorant Garamond',serif;
+font-size:1.05rem;
+color:rgba(255,255,255,0.75);
+line-height:1.8;
+}
+/* Formula blocks */
+.formula-block {
+background:rgba(0,0,0,0.4);
+border-left:4px solid;
+border-radius:0 16px 16px 0;
+padding:16px 20px;
+margin:16px 0;
+font-family:'IBM Plex Mono',monospace;
+font-size:0.95rem;
+color:#ffd580;
+letter-spacing:0.5px;
+}
+/* Person grid */
+.person-grid {
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+gap:18px;
+margin:24px 0;
+}
+.person-card {
+background:rgba(255,255,255,0.05);
+border:1px solid rgba(255,255,255,0.1);
+border-radius:16px;
+padding:18px;
+text-align:center;
+transition:transform 0.2s, background 0.2s;
+}
+.person-card:hover { transform:translateY(-4px); background:rgba(255,255,255,0.1); }
+.person-photo {
+width:100%;
+height:120px;
+object-fit:cover;
+border-radius:12px;
+margin-bottom:12px;
+}
+.person-name {
+font-family:'Playfair Display',serif;
+color:white;
+font-size:0.9rem;
+font-weight:700;
+margin-bottom:4px;
+}
+.person-role {
+font-family:'IBM Plex Mono',monospace;
+color:rgba(255,255,255,0.5);
+font-size:0.62rem;
+letter-spacing:0.5px;
+}
+/* Timeline */
+.timeline {
+position:relative;
+padding-left:36px;
+margin:24px 0;
+}
+.timeline::before {
+content:'';
+position:absolute;
+left:12px;top:0;bottom:0;
+width:2px;
+background:linear-gradient(to bottom, transparent, rgba(255,255,255,0.3), transparent);
+}
+.tl-item {
+position:relative;
+margin-bottom:28px;
+}
+.tl-item::before {
+content:'';
+position:absolute;
+left:-28px; top:6px;
+width:10px;height:10px;
+border-radius:50%;
+background:var(--gold);
+box-shadow:0 0 12px rgba(232,169,74,0.6);
+}
+.tl-year {
+font-family:'IBM Plex Mono',monospace;
+font-size:0.75rem;
+color:var(--gold);
+letter-spacing:2px;
+margin-bottom:4px;
+}
+.tl-text {
+font-family:'Cormorant Garamond',serif;
+color:rgba(255,255,255,0.8);
+font-size:1rem;
+line-height:1.6;
+}
+/* Badge pills */
+.badge {
+display:inline-block;
+padding:4px 14px;
+border-radius:30px;
+font-family:'IBM Plex Mono',monospace;
+font-size:0.65rem;
+font-weight:700;
+letter-spacing:0.5px;
+margin:4px 3px;
+}
+.badge-amber { background:rgba(232,169,74,0.2); color:#ffd580; border:1px solid rgba(232,169,74,0.4); }
+.badge-blue  { background:rgba(100,150,255,0.15); color:#a0c0ff; border:1px solid rgba(100,150,255,0.3); }
+.badge-green { background:rgba(100,200,150,0.15); color:#80e0b0; border:1px solid rgba(100,200,150,0.3); }
+.badge-red   { background:rgba(255,120,100,0.15); color:#ffb0a0; border:1px solid rgba(255,120,100,0.3); }
+/* section accent colors */
+.accent-historia { color:#ffd580; }
+.accent-entorno  { color:#80e0a0; }
+.accent-planos   { color:#a0c0ff; }
+.accent-epoca    { color:#ffb8a0; }
+.accent-simulador{ color:#c0a0ff; }
+.accent-legado   { color:#ffa0a0; }
+.accent-simdid   { color:#d0a0ff; }
+.accent-alg      { color:#80e0b0; }
+.accent-hw       { color:#ffb8a0; }
+.accent-gal      { color:#c0c0ff; }
+.formula-block.historia { border-color:#ffd580; }
+.formula-block.planos   { border-color:#a0c0ff; }
+.formula-block.simulador{ border-color:#c0a0ff; }
+.formula-block.simdid   { border-color:#d0a0ff; }
+.formula-block.alg      { border-color:#80e0b0; }
+/* Simulador interactivo */
+.sim-canvas {
+background:rgba(0,0,0,0.4);
+border-radius:20px;
+padding:24px;
+margin:20px 0;
+border:1px solid rgba(160,100,255,0.3);
+}
+.sim-row {
+display:flex;
+align-items:center;
+gap:12px;
+margin:10px 0;
+flex-wrap:wrap;
+}
+.sim-label {
+font-family:'IBM Plex Mono',monospace;
+font-size:0.75rem;
+color:rgba(255,255,255,0.6);
+width:80px;
+text-align:right;
+}
+.sim-range {
+-webkit-appearance:none;
+flex:1;
+min-width:120px;
+height:6px;
+border-radius:3px;
+background:rgba(255,255,255,0.15);
+outline:none;
+}
+.sim-range::-webkit-slider-thumb {
+-webkit-appearance:none;
+width:18px;height:18px;
+border-radius:50%;
+background:var(--gold);
+cursor:pointer;
+}
+.sim-value {
+font-family:'IBM Plex Mono',monospace;
+font-size:0.8rem;
+color:var(--gold);
+width:50px;
+}
+.sim-output {
+background:rgba(0,0,0,0.5);
+border-radius:12px;
+padding:16px 20px;
+margin-top:16px;
+font-family:'IBM Plex Mono',monospace;
+font-size:0.85rem;
+color:#c0a0ff;
+min-height:80px;
+border:1px solid rgba(160,100,255,0.2);
+}
+.sim-btn {
+background:linear-gradient(135deg,#6040c0,#9060e0);
+border:none;
+color:white;
+padding:10px 24px;
+border-radius:30px;
+font-family:'IBM Plex Mono',monospace;
+font-size:0.8rem;
+font-weight:700;
+cursor:pointer;
+letter-spacing:1px;
+margin-top:14px;
+transition:opacity 0.2s;
+}
+.sim-btn:hover { opacity:0.85; }
+/* Full-width image section */
+.full-img-wrapper {
+position:relative;
+border-radius:24px;
+overflow:hidden;
+margin:24px 0;
+}
+.full-img-wrapper img {
+width:100%;
+display:block;
+max-height:420px;
+object-fit:cover;
+}
+.img-caption {
+position:absolute;
+bottom:0;left:0;right:0;
+background:linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+padding:20px 24px 18px;
+color:rgba(255,255,255,0.85);
+font-family:'Cormorant Garamond',serif;
+font-style:italic;
+font-size:0.95rem;
+}
+/* Section nav tabs inside panel */
+.panel-tabs {
+display:flex;
+gap:8px;
+margin-bottom:36px;
+flex-wrap:wrap;
+}
+.tab-btn {
+background:rgba(255,255,255,0.07);
+border:1px solid rgba(255,255,255,0.12);
+color:rgba(255,255,255,0.6);
+padding:8px 18px;
+border-radius:30px;
+font-family:'IBM Plex Mono',monospace;
+font-size:0.65rem;
+cursor:pointer;
+transition:all 0.2s;
+letter-spacing:0.8px;
+text-transform:uppercase;
+}
+.tab-btn.active, .tab-btn:hover {
+background:rgba(255,255,255,0.15);
+color:white;
+border-color:rgba(255,255,255,0.3);
+}
+.tab-content { display:none; }
+.tab-content.active { display:block; animation: fadeIn 0.3s; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+/* big quote */
+.big-quote {
+font-family:'Playfair Display',serif;
+font-style:italic;
+font-size:clamp(1.2rem,2.5vw,1.8rem);
+color:rgba(255,255,255,0.7);
+line-height:1.6;
+border-left:4px solid var(--gold);
+padding:18px 28px;
+margin:28px 0;
+background:rgba(255,255,255,0.04);
+border-radius:0 16px 16px 0;
+}
+/* Highlight stat */
+.stat-grid {
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(140px,1fr));
+gap:16px;
+margin:24px 0;
+}
+.stat-card {
+background:rgba(255,255,255,0.06);
+border-radius:16px;
+padding:20px;
+text-align:center;
+border:1px solid rgba(255,255,255,0.1);
+}
+.stat-num {
+font-family:'Playfair Display',serif;
+font-size:2.4rem;
+font-weight:900;
+line-height:1;
+margin-bottom:6px;
+}
+.stat-label {
+font-family:'IBM Plex Mono',monospace;
+font-size:0.6rem;
+color:rgba(255,255,255,0.5);
+letter-spacing:1px;
+text-transform:uppercase;
+}
+/* ── LIGHTBOX ── */
+#lightbox {
+  display:none; position:fixed; inset:0; z-index:9999;
+  background:rgba(0,0,0,0.88); backdrop-filter:blur(8px);
+  align-items:center; justify-content:center; cursor:zoom-out;
+}
+#lightbox.open { display:flex; animation:fadeIn .2s; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+#lightbox img {
+  width:100vw;
+  height:100vh;
+  object-fit:contain;
+  border-radius:0;
+  box-shadow:none;
+  transform:scale(0.95);
+  animation:zoomIn .25s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes zoomIn { to{transform:scale(1)} }
+#lb-close {
+  position:fixed; top:20px; right:26px;
+  color:white; font-size:2rem; cursor:pointer;
+  background:rgba(255,255,255,.15); border:none;
+  width:46px; height:46px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+}
+#lb-close:hover { background:rgba(255,255,255,.25); }
+</style>
+</head>
+<body>
+<!-- ═══════════════════════════════════════════ STAGE / HUB ═══ -->
+<div id="stage">
+<div class="deco-ring" style="width:700px;height:700px;top:50%;left:50%;transform:translate(-50%,-50%)"></div>
+<div class="deco-ring" style="width:900px;height:900px;top:50%;left:50%;transform:translate(-50%,-50%)"></div>
+<div class="deco-ring" style="width:1100px;height:1100px;top:50%;left:50%;transform:translate(-50%,-50%)"></div>
+<div class="hub-center">
+<div style="text-align:center;">
+<div class="hub-year">Verano · 1956</div>
+<div class="hub-title">Conferencia<br>Dartmouth</div>
+<div style="font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--muted);font-size:1.1rem;margin:10px 0 50px;">El nacimiento de la Inteligencia Artificial</div>
+</div>
+
+<!-- GRID DE 12 SECCIONES VISIBLES -->
+<div class="nav-grid">
+<div class="nav-card" onclick="openSection('historia')">
+<span class="icon">📜</span>
+<span class="label">Historia</span>
+</div>
+<div class="nav-card" onclick="openSection('entorno')">
+<span class="icon">🏛️</span>
+<span class="label">Entorno</span>
+</div>
+<div class="nav-card" onclick="openSection('planos')">
+<span class="icon">📐</span>
+<span class="label">Planos &amp;<br>Esquemas</span>
+</div>
+<div class="nav-card" onclick="openSection('epoca')">
+<span class="icon">🖤</span>
+<span class="label">Época</span>
+</div>
+<div class="nav-card" onclick="openSection('simulador')">
+<span class="icon">⚙️</span>
+<span class="label">Simulador</span>
+</div>
+<div class="nav-card" onclick="openSection('simdid')">
+<span class="icon">🎓</span>
+<span class="label">Simulador<br>Didáctico</span>
+</div>
+<div class="nav-card" onclick="openSection('alg')">
+<span class="icon">🔍</span>
+<span class="label">Algoritmo</span>
+</div>
+<div class="nav-card" onclick="openSection('hw')">
+<span class="icon">💾</span>
+<span class="label">Hardware</span>
+</div>
+<div class="nav-card" onclick="openSection('legado')">
+<span class="icon">🏆</span>
+<span class="label">Legado</span>
+</div>
+<div class="nav-card" onclick="openSection('gal')">
+<span class="icon">🖼️</span>
+<span class="label">Galería</span>
+</div>
+<div class="nav-card" onclick="openSection('intro')">
+<span class="icon">🎯</span>
+<span class="label">Introducción</span>
+</div>
+<div class="nav-card" onclick="openSection('juego')">
+<span class="icon">🎮</span>
+<span class="label">Video<br>Juego</span>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ═══════ SECCIÓN: HISTORIA ═══════ -->
+<div id="sec-historia" class="section-panel panel-historia">
+<button class="panel-close" onclick="closeSection()">✕</button>
+<div class="panel-body">
+<div class="p-header">
+<span class="p-icon">📜</span>
+<div>
+<div class="p-title accent-historia">La Historia</div>
+<div class="p-subtitle">Cómo nació el campo de la Inteligencia Artificial</div>
+</div>
+</div>
+<div class="two-col">
+<div>
+<div class="full-img-wrapper">
+<img id="Los 8 pioneros " src="img/extracted/conferencia-de-dartmouth-01.webp"
+    class="img-full" 
+    alt="Pioneros Dartmouth"
+    class="img-full" alt="..."
+    onclick="openLB(this.src)"
+    style="width:100%; cursor:zoom-in;" loading="lazy" decoding="async">
+<div class="img-caption">Los 8 pioneros más representativos del taller de verano de Dartmouth, 1956</div>
+</div>
+</div>
+<div>
+<div class="big-quote">"Proponemos que se lleve a cabo durante el verano de 1956 un estudio de 2 meses y 10 hombres sobre el tema de la inteligencia artificial."</div>
+<div class="content-card" style="margin-top:20px;">
+<div class="card-title accent-historia">📋 La Propuesta Original</div>
+<div class="card-body">
+En el otoño de 1955, John McCarthy, Marvin Minsky, Nathaniel Rochester y Claude Shannon redactaron una propuesta para la Fundación Rockefeller solicitando <strong style="color:white;">$7,500</strong> para financiar un taller de verano en el <strong style="color:white;">Dartmouth College, Hanover, New Hampshire</strong>.
+</div>
+</div>
+</div>
+</div>
+<div class="stat-grid">
+<div class="stat-card"><div class="stat-num accent-historia">10</div><div class="stat-label">Investigadores</div></div>
+<div class="stat-card"><div class="stat-num accent-historia">2</div><div class="stat-label">Meses de duración</div></div>
+<div class="stat-card"><div class="stat-num accent-historia">1956</div><div class="stat-label">Año fundacional</div></div>
+<div class="stat-card"><div class="stat-num accent-historia">$7.5k</div><div class="stat-label">Financiación</div></div>
+</div>
+<div class="timeline">
+<div class="tl-item"><div class="tl-year">1950</div><div class="tl-text">Alan Turing publica "Computing Machinery and Intelligence", planteando el famoso Test de Turing.</div></div>
+<div class="tl-item"><div class="tl-year">1955</div><div class="tl-text">McCarthy, Minsky, Rochester y Shannon redactan la propuesta al Dartmouth College.</div></div>
+<div class="tl-item"><div class="tl-year">Jun 1956</div><div class="tl-text">Inicia el Dartmouth Summer Research Project. Newell y Simon presentan el <em>Logic Theorist</em>.</div></div>
+<div class="tl-item"><div class="tl-year">Ago 1956</div><div class="tl-text">Fin del taller. Se establece "Inteligencia Artificial" como disciplina científica formal.</div></div>
+<div class="tl-item"><div class="tl-year">1957</div><div class="tl-text">Newell y Simon publican el <em>General Problem Solver</em> (GPS), directo heredero de Dartmouth.</div></div>
+<div class="tl-item"><div class="tl-year">1958</div><div class="tl-text">McCarthy crea LISP, el lenguaje de programación de IA que dominaría durante décadas.</div></div>
+</div>
+<div class="three-col">
+<div class="content-card">
+<div class="card-title accent-historia">🎯 Objetivo declarado</div>
+<div class="card-body">Demostrar que "cada aspecto de la inteligencia puede ser descrito con precisión suficiente para que una máquina lo simule."</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-historia">🧩 Temas tratados</div>
+<div class="card-body">Razonamiento automático, redes neuronales, procesamiento del lenguaje natural, autómatas, creatividad computacional.</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-historia">⚡ Resultado inmediato</div>
+<div class="card-body">Nacimiento del término "Artificial Intelligence" y del primer programa que demostró teoremas lógicos de forma autónoma.</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ═══════ SECCIÓN: ENTORNO ═══════ -->
+<div id="sec-entorno" class="section-panel panel-entorno">
+<button class="panel-close" onclick="closeSection()">✕</button>
+<div class="panel-body">
+<div class="p-header">
+<span class="p-icon">🏛️</span>
+<div>
+<div class="p-title accent-entorno">El Entorno</div>
+<div class="p-subtitle">Dartmouth College y el contexto histórico de 1956</div>
+</div>
+</div>
+<div class="full-img-wrapper">
+<img id="Dartmouth College" src="img/extracted/conferencia-de-dartmouth-02.webp"
+    class="img-full" 
+    alt="Dartmouth College"
+    class="img-full" alt="..."
+    onclick="openLB(this.src)"
+    style="width:90%;
+    cursor:zoom-in;" loading="lazy" decoding="async">
+ 
+<div class="img-caption">Dartmouth College, Hanover, New Hampshire — sede del histórico taller de verano de 1956</div>
+</div>
+<div class="two-col">
+<div class="content-card">
+<div class="card-title accent-entorno">🌍 Contexto Mundial 1956</div>
+<div class="card-body">
+<div class="timeline" style="padding-left:28px;">
+<div class="tl-item"><div class="tl-year">GUERRA FRÍA</div><div class="tl-text">La carrera armamentística y espacial impulsa la inversión en computación.</div></div>
+<div class="tl-item"><div class="tl-year">BELL LABS</div><div class="tl-text">Shannon y Rochester trabajaban en los laboratorios más avanzados del planeta.</div></div>
+<div class="tl-item"><div class="tl-year">IBM 701</div><div class="tl-text">Rochester había diseñado la primera computadora científica de IBM, disponible para el taller.</div></div>
+</div>
+</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-entorno">🏫 Dartmouth College</div>
+<div class="card-body">
+Fundado en 1769, uno de los ocho colegios de la Ivy League. Hanover, NH, ofrecía el aislamiento perfecto para un retiro intelectual de 8 semanas donde los investigadores podían colaborar intensamente sin distracciones externas.
+<br><br>
+<span class="badge badge-green">Ivy League · 1769</span>
+<span class="badge badge-green">Hanover, NH</span>
+<span class="badge badge-green">Campus neocolonial</span>
+</div>
+</div>
+</div>
+<div class="content-card" style="margin-top:24px;">
+<div class="card-title accent-entorno">🔬 Infraestructura Tecnológica de la Época</div>
+<div class="card-body">
+Las computadoras de 1956 ocupaban salas enteras. El IBM 704, disponible en MIT y otros centros, procesaba con tarjetas perforadas. No existían pantallas gráficas — toda interacción era por impresoras de líneas. Aun así, Newell y Simon lograron ejecutar el <em>Logic Theorist</em> en este hardware, demostrando que la inteligencia simbólica era computacionalmente factible.
+</div>
+</div>
+<div class="three-col" style="margin-top:24px;">
+<div class="content-card">
+<div class="card-title" style="color:var(--gold);">🏛️ Arquitectura</div>
+<div class="card-body">Edificios georgianos de ladrillo rojo, perfectos para el retiro intelectual estival de verano.</div>
+</div>
+<div class="content-card">
+<div class="card-title" style="color:var(--gold);">🌲 Naturaleza</div>
+<div class="card-body">Rodeado de los Montes Apalaches de New Hampshire — bosques que inspiraron reflexión profunda.</div>
+</div>
+<div class="content-card">
+<div class="card-title" style="color:var(--gold);">📚 Biblioteca</div>
+<div class="card-body">Acceso irrestricto a los <em>Principia Mathematica</em> de Russell y Whitehead, base del Logic Theorist.</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ═══════ SECCIÓN: PLANOS Y ESQUEMAS ═══════ -->
+<div id="sec-planos" class="section-panel panel-planos">
+<button class="panel-close" onclick="closeSection()">✕</button>
+<div class="panel-body">
+<div class="p-header">
+<span class="p-icon">📐</span>
+<div>
+<div class="p-title accent-planos">Planos &amp; Esquemas</div>
+<div class="p-subtitle">Modelos matemáticos y diagramas fundacionales</div>
+</div>
+</div>
+<div class="panel-tabs" id="planos-tabs">
+<button class="tab-btn active" onclick="switchTab('planos','busqueda')">Búsqueda Heurística</button>
+<button class="tab-btn" onclick="switchTab('planos','neuronal')">Red Neuronal</button>
+Diagrama de red de problemas interconectados — analogía al espacio de estados de Dartmouth<button class="tab-btn" onclick="switchTab('planos','informacion')">Teoría Info</button>
+<button class="tab-btn" onclick="switchTab('planos','esquema')">Esquema General</button>
+</div>
+<div id="planos-busqueda" class="tab-content active">
+<div class="two-col">
+<div>
+<div class="full-img-wrapper">
+<img id="Plano de desafíos y redes conceptuales " src="img/extracted/conferencia-de-dartmouth-03.webp"
+    class="img-full" alt="..."
+    alt="Plano de desafíos y redes conceptuales"
+    onclick="openLB(this.src)"
+    style="width:100%; cursor:zoom-in;" loading="lazy" decoding="async">
+<div class="img-caption">Diagrama de red de problemas interconectados — analogía al espacio de estados de Dartmouth</div>
+</div>
+</div>
+<div>
+<div class="content-card">
+<div class="card-title accent-planos">🔎 Algoritmo A* — Génesis</div>
+<div class="card-body">La búsqueda heurística fue la idea central de Dartmouth: explorar un espacio de estados usando conocimiento estimado.</div>
+</div>
+<div class="formula-block planos">f(n) = g(n) + h(n)</div>
+<div class="formula-block planos">donde:<br>  g(n) = costo del camino hasta n<br>  h(n) = heurística (estimación)<br>  f(n) = evaluación total del nodo</div>
+<div class="content-card" style="margin-top:16px;">
+<div class="card-title accent-planos">🎯 Admisibilidad</div>
+<div class="card-body">Una heurística es <em>admisible</em> si nunca sobreestima el costo real al objetivo: <strong style="color:#a0c0ff;">h(n) ≤ costo_real(n, goal)</strong></div>
+</div>
+</div>
+</div>
+<div class="content-card" style="margin-top:24px;">
+<div class="card-title accent-planos">🗺️ Paradigma del Espacio de Estados</div>
+<div class="card-body">
+Estado inicial → operadores → estados intermedios → estado objetivo.<br><br>
+<span class="badge badge-blue">Estado inicial</span>
+<span style="color:rgba(255,255,255,0.4)"> → operadores → </span>
+<span class="badge badge-blue">Nodos intermedios</span>
+<span style="color:rgba(255,255,255,0.4)"> → f(n) mínimo → </span>
+<span class="badge badge-blue">Estado objetivo</span>
+</div>
+</div>
+</div>
+<div id="planos-neuronal" class="tab-content">
+<div class="content-card">
+<div class="card-title accent-planos">🧠 Perceptrón — Neurona Artificial</div>
+<div class="card-body">Inspirado en la neurociencia de McCulloch-Pitts, impulsado conceptualmente en Dartmouth.</div>
+</div>
+<div class="formula-block planos" style="margin:20px 0;">y = f( Σ wᵢ xᵢ + b )<br><br>f(z) = 1  si z ≥ θ<br>f(z) = 0  en otro caso</div>
+<div class="formula-block planos">Regla de Hebb (aprendizaje):<br>Δw = η · x · y<br><br>donde η = tasa de aprendizaje</div>
+<div class="three-col" style="margin-top:24px;">
+<div class="content-card">
+<div class="card-title" style="color:#a0c0ff;">x₁, x₂, …xₙ</div>
+<div class="card-body">Entradas (señales binarias del entorno)</div>
+</div>
+<div class="content-card">
+<div class="card-title" style="color:#a0c0ff;">w₁, w₂, …wₙ</div>
+<div class="card-body">Pesos sinápticos (fuerza de conexión)</div>
+</div>
+<div class="content-card">
+<div class="card-title" style="color:#a0c0ff;">θ (umbral)</div>
+<div class="card-body">Punto de activación — decide si la neurona "dispara"</div>
+</div>
+</div>
+</div>
+<div id="planos-informacion" class="tab-content">
+<div class="content-card">
+<div class="card-title accent-planos">📡 Teoría de la Información — Shannon</div>
+<div class="card-body">La contribución de Claude Shannon midió la incertidumbre como base para el aprendizaje racional.</div>
+</div>
+<div class="formula-block planos" style="margin:20px 0;">H(X) = -Σ p(x) · log₂ p(x)<br><br>Entropía = medida de incertidumbre/información</div>
+<div class="two-col">
+<div class="content-card">
+<div class="card-title" style="color:#a0c0ff;">Entropía Máxima</div>
+<div class="card-body">Cuando todos los resultados son equiprobables: H = log₂(n) bits. Máxima incertidumbre.</div>
+</div>
+<div class="content-card">
+<div class="card-title" style="color:#a0c0ff;">Entropía Mínima</div>
+<div class="card-body">Cuando un resultado es seguro (p=1): H = 0. Certeza total, sin información nueva.</div>
+</div>
+</div>
+</div>
+<div id="planos-esquema" class="tab-content">
+<div class="full-img-wrapper">
+<img src="data:image/png;base64,REPLACE_WITH_BASE64_IMAGE_4" class="img-full" alt="Esquema de razonamiento lógico matemático"
+onclick="openLB(this.src)"
+style="cursor:zoom-in;" loading="lazy" decoding="async">
+<div class="img-caption">Mapa conceptual del razonamiento lógico-matemático — base del pensamiento formal en IA</div>
+</div>
+<div class="content-card" style="margin-top:24px;">
+<div class="card-title accent-planos">🔁 Sistemas de Producción</div>
+<div class="card-body">El núcleo del Logic Theorist: reglas IF-THEN aplicadas recursivamente sobre una base de conocimiento.</div>
+</div>
+<div class="formula-block planos">IF (condición_es_verdadera)<br>THEN (aplicar_operación)<br><br>Ejemplo Logic Theorist:<br>IF (premisa ∧ modus_ponens)<br>THEN (derivar_conclusión)</div>
+</div>
+</div>
+</div>
+
+<!-- ═══════ SECCIÓN: ÉPOCA ═══════ -->
+<div id="sec-epoca" class="section-panel panel-epoca">
+<button class="panel-close" onclick="closeSection()">✕</button>
+<div class="panel-body">
+<div class="p-header">
+<span class="p-icon">🖤</span>
+<div>
+<div class="p-title accent-epoca">La Época</div>
+<div class="p-subtitle">El mundo en 1956 — computación, ciencia y sociedad</div>
+</div>
+</div>
+<div class="full-img-wrapper">
+<div class="p-title accent-epoca">La Época</div>
+<img id="El mundo en 1956  computación, ciencia y sociedad " src="img/extracted/conferencia-de-dartmouth-04.webp" 
+  class="img-full" alt="..."
+    alt="Redes cerebrales y flujos de procesamiento"
+    onclick="openLB(this.src)"
+    style="width:100%; cursor:zoom-in;" loading="lazy" decoding="async">
+<div class="img-caption">Diagrama de redes neuronales corticales — la neurociencia de los años 50 inspiró directamente los modelos computacionales de Dartmouth</div>
+</div>
+<div class="two-col" style="margin-top:30px;">
+<div class="content-card">
+<div class="card-title accent-epoca">🖥️ Computación en 1956</div>
+<div class="card-body">
+<div class="timeline" style="padding-left:28px;">
+<div class="tl-item"><div class="tl-year">HARDWARE</div><div class="tl-text">Las computadoras ocupaban cuartos enteros. Transistores reemplazaban tubos de vacío.</div></div>
+<div class="tl-item"><div class="tl-year">MEMORIA</div><div class="tl-text">Núcleos de ferrita, kilobytes de RAM. Cada byte era precioso.</div></div>
+<div class="tl-item"><div class="tl-year">INPUT</div><div class="tl-text">Tarjetas perforadas y cintas magnéticas. Nada de teclados ni pantallas.</div></div>
+<div class="tl-item"><div class="tl-year">IBM 704</div><div class="tl-text">Primer computador capaz de ejecutar punto flotante en hardware. Lo usó McCarthy.</div></div>
+</div>
+</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-epoca">🌐 Ciencia y Sociedad</div>
+<div class="card-body">
+<span class="badge badge-red">Guerra Fría</span>
+<span class="badge badge-red">McCarthysmo</span>
+<span class="badge badge-red">Carrera espacial</span>
+<span class="badge badge-red">RAND Corporation</span>
+<br><br>
+El miedo a la superioridad soviética motivó inversiones masivas del gobierno en ciencia básica. La RAND Corp. financió a Newell y Simon. La DARPA aún no existía (se crearía en 1958).
+<br><br>
+Norbert Wiener ya había publicado <em>Cibernética</em> (1948). La idea de que máquinas y cerebros podían describirse con el mismo lenguaje matemático estaba en el aire.
+</div>
+</div>
+</div>
+<div class="big-quote">"En 1956 no existían laptops, internet, ni compiladores modernos. Estos hombres pensaron el futuro sentados ante máquinas del tamaño de una habitación, programando con tarjetas de cartón."</div>
+<div class="three-col">
+<div class="content-card">
+<div class="card-title accent-epoca">📟 Programación</div>
+<div class="card-body">En lenguaje ensamblador o lenguajes de alto nivel primitivos. FORTRAN se publicó en 1957.</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-epoca">🧪 Neurociencia</div>
+<div class="card-body">McCulloch y Pitts (1943) habían modelado la neurona como compuerta lógica — inspiración directa para las redes neuronales.</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-epoca">🎓 Academias</div>
+<div class="card-body">MIT, CMU, Stanford y Princeton eran los epicentros. Dartmouth fue elegido por la reputación de McCarthy.</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ═══════ SECCIÓN: SIMULADOR ═══════ -->
+<div id="sec-simulador" class="section-panel panel-simulador">
+<button class="panel-close" onclick="closeSection()">✕</button>
+<div class="panel-body">
+<div class="p-header">
+<span class="p-icon">⚙️</span>
+<div>
+<div class="p-title accent-simulador">Simulador</div>
+<div class="p-subtitle">Experimenta con los algoritmos de Dartmouth en tiempo real</div>
+</div>
+</div>
+<div class="panel-tabs" id="sim-tabs">
+<button class="tab-btn active" onclick="switchTab('sim','perceptron')">Perceptrón</button>
+<button class="tab-btn" onclick="switchTab('sim','heuristica')">Búsqueda Heurística</button>
+<button class="tab-btn" onclick="switchTab('sim','entropia')">Entropía Shannon</button>
+</div>
+<div id="sim-perceptron" class="tab-content active">
+<div class="two-col">
+<div>
+<div class="content-card">
+<div class="card-title accent-simulador">🧠 Simulador de Perceptrón</div>
+<div class="card-body">Ajusta los pesos y las entradas para ver cómo el perceptrón decide.</div>
+</div>
+<div class="sim-canvas">
+<div class="sim-row">
+<span class="sim-label">x₁</span>
+<input type="range" class="sim-range" id="x1" min="0" max="1" step="0.1" value="0.8" oninput="updatePerc()">
+<span class="sim-value" id="x1v">0.8</span>
+</div>
+<div class="sim-row">
+<span class="sim-label">x₂</span>
+<input type="range" class="sim-range" id="x2" min="0" max="1" step="0.1" value="0.6" oninput="updatePerc()">
+<span class="sim-value" id="x2v">0.6</span>
+</div>
+<div class="sim-row">
+<span class="sim-label">w₁</span>
+<input type="range" class="sim-range" id="w1" min="-2" max="2" step="0.1" value="0.7" oninput="updatePerc()">
+<span class="sim-value" id="w1v">0.7</span>
+</div>
+<div class="sim-row">
+<span class="sim-label">w₂</span>
+<input type="range" class="sim-range" id="w2" min="-2" max="2" step="0.1" value="0.5" oninput="updatePerc()">
+<span class="sim-value" id="w2v">0.5</span>
+</div>
+<div class="sim-row">
+<span class="sim-label">umbral θ</span>
+<input type="range" class="sim-range" id="theta" min="0" max="2" step="0.1" value="0.9" oninput="updatePerc()">
+<span class="sim-value" id="thetav">0.9</span>
+</div>
+<div class="sim-output" id="perc-out">▶ Resultado aparecerá aquí...</div>
+</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-simulador">📊 Cómo funciona</div>
+<div class="card-body">
+1. Se calculan las entradas ponderadas: <strong style="color:#c0a0ff;">z = w₁x₁ + w₂x₂</strong><br><br>
+2. Se compara z con el umbral θ.<br><br>
+3. Si <strong style="color:#c0a0ff;">z ≥ θ</strong> → neurona activa (1)<br>
+Si <strong style="color:#c0a0ff;">z < θ</strong> → neurona inactiva (0)<br><br>
+Esta fue la base de las redes neuronales de Rosenblatt (1958), inspiradas directamente en las discusiones de Dartmouth sobre cómo replicar la cognición.
+</div>
+<div class="formula-block simulador" style="border-color:#c0a0ff; margin-top:20px;">z = w₁x₁ + w₂x₂<br>y = 1 si z ≥ θ, else 0</div>
+</div>
+</div>
+</div>
+<div id="sim-heuristica" class="tab-content">
+<div class="content-card">
+<div class="card-title accent-simulador">🔍 Búsqueda Heurística A*</div>
+<div class="card-body">Calcula el valor f(n) para evaluar un nodo en el espacio de estados.</div>
+</div>
+<div class="sim-canvas">
+<div class="sim-row">
+<span class="sim-label">g(n)</span>
+<input type="range" class="sim-range" id="gn" min="0" max="20" step="1" value="5" oninput="updateAstar()">
+<span class="sim-value" id="gnv">5</span>
+</div>
+<div class="sim-row">
+<span class="sim-label">h(n)</span>
+<input type="range" class="sim-range" id="hn" min="0" max="20" step="1" value="8" oninput="updateAstar()">
+<span class="sim-value" id="hnv">8</span>
+</div>
+<div class="sim-output" id="astar-out">▶ Configura los valores para calcular f(n)...</div>
+</div>
+</div>
+<div id="sim-entropia" class="tab-content">
+<div class="content-card">
+<div class="card-title accent-simulador">📡 Entropía de Shannon</div>
+<div class="card-body">Ajusta la probabilidad para calcular la información en un evento.</div>
+</div>
+<div class="sim-canvas">
+<div class="sim-row">
+<span class="sim-label">p(evento)</span>
+<input type="range" class="sim-range" id="prob" min="0.01" max="0.99" step="0.01" value="0.5" oninput="updateEntropy()">
+<span class="sim-value" id="probv">0.50</span>
+</div>
+<div class="sim-output" id="entropy-out">▶ Calcula la entropía del evento...</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ═══════ SECCIÓN: SIMULADOR DIDÁCTICO ═══════ -->
+<div id="sec-simdid" class="section-panel panel-simdid">
+<button class="panel-close" onclick="closeSection()">✕</button>
+<div class="panel-body">
+<div class="p-header">
+<span class="p-icon">🎓</span>
+<div>
+<div class="p-title accent-simdid">Simulador Didáctico</div>
+<div class="p-subtitle">Aprende conceptos fundamentales paso a paso</div>
+</div>
+</div>
+<div class="two-col">
+<div class="content-card">
+<div class="card-title accent-simdid">📚 Módulos de Aprendizaje</div>
+<div class="card-body">
+1. <strong>Redes Neuronales:</strong> Comprende cómo las neuronas artificiales procesan información<br><br>
+2. <strong>Búsqueda Heurística:</strong> Aprende cómo las máquinas toman decisiones inteligentes<br><br>
+3. <strong>Entropía de Shannon:</strong> Descubre la teoría matemática detrás del aprendizaje
+</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-simdid">🎯 Objetivos Educativos</div>
+<div class="card-body">
+• Entender los fundamentos de la IA simbólica<br>
+• Experimentar con algoritmos clásicos<br>
+• Visualizar conceptos abstractos<br>
+• Conectar teoría con práctica
+</div>
+</div>
+</div>
+<div class="full-img-wrapper" style="margin-top:24px;">
+<img id=" "src="img/extracted/conferencia-de-dartmouth-05.webp"
+ class="img-full" alt="..."
+    alt="Tutorial didáctico"
+    onclick="openLB(this.src)"
+    style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+<div class="img-caption">Sistema de aprendizaje interactivo — Conceptos de IA explicados visualmente</div>
+</div>
+</div>
+</div>
+
+<!-- ═══════ SECCIÓN: ALGORITMO ═══════ -->
+<div id="sec-alg" class="section-panel panel-alg">
+<button class="panel-close" onclick="closeSection()">✕</button>
+<div class="panel-body">
+<div class="p-header">
+<span class="p-icon">🔍</span>
+<div>
+<div class="p-title accent-alg">Algoritmo</div>
+<div class="p-subtitle">Logic Theorist — El primer programa de IA</div>
+</div>
+</div>
+<div class="full-img-wrapper">
+<img id="Logic Theorist "src="img/extracted/conferencia-de-dartmouth-06.webp"
+class="img-full" alt="..." 
+alt="Logic Theorist"
+onclick="openLB(this.src)"
+style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+<div class="img-caption">Logic Theorist de Newell y Simon (1956) — Primer programa de razonamiento automático</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-alg">🧩 Logic Theorist</div>
+<div class="card-body">El Logic Theorist fue el primer programa de inteligencia artificial, completado en 1956 por Allen Newell, Herbert A. Simon y Cliff Shaw. Fue diseñado para demostrar teoremas matemáticos del libro Principia Mathematica de Russell y Whitehead.</div>
+</div>
+<div class="formula-block alg">IF (premisa ∧ modus_ponens)<br>THEN (derivar_conclusión)<br><br>Ejemplo: Sistema de producción basado en reglas IF-THEN</div>
+<div class="timeline">
+<div class="tl-item"><div class="tl-year">1955</div><div class="tl-text">Newell y Simon comienzan el desarrollo del Logic Theorist en RAND Corporation</div></div>
+<div class="tl-item"><div class="tl-year">1956</div><div class="tl-text">Presentación en Dartmouth — Primera demostración pública de IA</div></div>
+<div class="tl-item"><div class="tl-year">1956</div><div class="tl-text">El programa demuestra 38 de los 52 teoremas de Principia Mathematica</div></div>
+</div>
+</div>
+</div>
+
+<!-- ═══════ SECCIÓN: HARDWARE ═══════ -->
+<div id="sec-hw" class="section-panel panel-hw">
+<button class="panel-close" onclick="closeSection()">✕</button>
+<div class="panel-body">
+<div class="p-header">
+<span class="p-icon">💾</span>
+<div>
+<div class="p-title accent-hw">Hardware</div>
+<div class="p-subtitle">Las computadoras que hicieron posible la IA</div>
+</div>
+</div>
+<div class="full-img-wrapper">
+<img id="Evolucion del " src="img/extracted/conferencia-de-dartmouth-07.webp"
+alt="IBM 701"
+onclick="openLB(this.src)"
+style="width:100%; cursor:zoom-in;" loading="lazy" decoding="async">
+<div class="img-caption">IBM 701 — La computadora que ejecutó los primeros programas de IA</div>
+</div>
+<div class="two-col">
+<div class="content-card">
+<div class="card-title accent-hw">🖥️ IBM 701 (1953)</div>
+<div class="card-body">El IBM 701 fue la primera computadora de propósito general comercialmente exitosa. Usada por Nathaniel Rochester y Arthur Samuel para los primeros experimentos de IA.<br><br><strong>Especificaciones:</strong><br>• 2048 palabras de 36 bits<br>• Tubos de vacío<br>• Tarjetas perforadas<br>• 16 KB de memoria</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-hw">⚡ Características</div>
+<div class="card-body">
+• <strong>Velocidad:</strong> 16,000 operaciones/segundo<br>
+• <strong>Memoria:</strong> Núcleos de ferrita<br>
+• <strong>Input:</strong> Tarjetas perforadas<br>
+• <strong>Output:</strong> Impresora de líneas<br>
+• <strong>Programación:</strong> Lenguaje ensamblador
+</div>
+</div>
+</div>
+<div class="big-quote">"En 1956 no existían laptops, internet, ni compiladores modernos. Estos hombres pensaron el futuro sentados ante máquinas del tamaño de una habitación."</div>
+</div>
+</div>
+
+<!-- ═══════ SECCIÓN: LEGADO ═══════ -->
+<div id="sec-legado" class="section-panel panel-legado">
+<button class="panel-close" onclick="closeSection()">✕</button>
+<div class="panel-body">
+<div class="p-header">
+<span class="p-icon">🏆</span>
+<div>
+<div class="p-title accent-legado">Legado</div>
+<div class="p-subtitle">70 años de impacto en la humanidad</div>
+</div>
+</div>
+<div class="full-img-wrapper">
+<img id= "Legado de la IA "src="img/extracted/conferencia-de-dartmouth-08.webp"
+class="img-full" alt="..."
+alt="Legado de la IA"
+onclick="openLB(this.src)"
+style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+<div class="img-caption">Del taller de Dartmouth a la era de los LLMs — un viaje de 70 años</div>
+</div>
+<div class="big-quote">"Lo que comenzó como una apuesta académica de dos meses en las colinas de New Hampshire se convirtió en la disciplina que define el siglo XXI."</div>
+<div class="two-col">
+<div class="content-card">
+<div class="card-title accent-legado">👥 Los 10 Pioneros</div>
+<div class="person-grid" style="grid-template-columns:1fr 1fr;">
+<div class="person-card"><div style="font-size:2rem;">🧠</div><div class="person-name">John McCarthy</div><div class="person-role">Acuñó "IA" · Creó LISP · Turing 1971</div></div>
+<div class="person-card"><div style="font-size:2rem;">⚙️</div><div class="person-name">Marvin Minsky</div><div class="person-role">Redes neuronales · Frames · Turing 1969</div></div>
+<div class="person-card"><div style="font-size:2rem;">📡</div><div class="person-name">Claude Shannon</div><div class="person-role">Teoría de la información · IEEE Medal</div></div>
+<div class="person-card"><div style="font-size:2rem;">💾</div><div class="person-name">N. Rochester</div><div class="person-role">IBM 701 · Redes neuronales</div></div>
+<div class="person-card"><div style="font-size:2rem;">🧩</div><div class="person-name">Allen Newell</div><div class="person-role">Logic Theorist · GPS · Turing 1975</div></div>
+<div class="person-card"><div style="font-size:2rem;">🎯</div><div class="person-name">Herbert Simon</div><div class="person-role">Nobel 1978 · Racionalidad limitada</div></div>
+<div class="person-card"><div style="font-size:2rem;">♟️</div><div class="person-name">Arthur Samuel</div><div class="person-role">Machine Learning · Programa damas</div></div>
+<div class="person-card"><div style="font-size:2rem;">👁️</div><div class="person-name">O. Selfridge</div><div class="person-role">Pandemonium · Percepción patrones</div></div>
+<div class="person-card"><div style="font-size:2rem;">📊</div><div class="person-name">R. Solomonoff</div><div class="person-role">Probabilidad algorítmica · Inferencia</div></div>
+<div class="person-card"><div style="font-size:2rem;">🔍</div><div class="person-name">Trenchard More</div><div class="person-role">Programación automática</div></div>
+</div>
+</div>
+<div>
+<div class="content-card">
+<div class="card-title accent-legado">🌊 Olas de Impacto</div>
+<div class="card-body">
+<div class="timeline" style="padding-left:28px;">
+<div class="tl-item"><div class="tl-year">1956–70</div><div class="tl-text"><strong style="color:white;">IA Simbólica:</strong> Logic Theorist, GPS, LISP, resolución de problemas generales.</div></div>
+<div class="tl-item"><div class="tl-year">1970–85</div><div class="tl-text"><strong style="color:white;">Sistemas expertos:</strong> MYCIN, DENDRAL — primera IA comercial en medicina.</div></div>
+<div class="tl-item"><div class="tl-year">1985–2010</div><div class="tl-text"><strong style="color:white;">Machine Learning:</strong> redes neuronales profundas, SVM, probabilístico.</div></div>
+<div class="tl-item"><div class="tl-year">2010–hoy</div><div class="tl-text"><strong style="color:white;">Deep Learning &amp; LLMs:</strong> GPT, Gemini, Claude — descendientes directos de Dartmouth.</div></div>
+</div>
+</div>
+</div>
+<div class="content-card" style="margin-top:20px;">
+<div class="card-title accent-legado">🏅 Reconocimientos</div>
+<div class="card-body">
+<span class="badge badge-red">Turing Award · McCarthy (1971)</span>
+<span class="badge badge-red">Turing Award · Minsky (1969)</span>
+<span class="badge badge-red">Nobel Economía · Simon (1978)</span>
+<span class="badge badge-red">Turing Award · Newell &amp; Simon (1975)</span>
+<br><br>
+Ningún otro taller de verano en la historia de la ciencia produjo tantos premios Nobel y Turing como los 10 días de Dartmouth en 1956.
+</div>
+</div>
+</div>
+</div>
+<div class="stat-grid" style="margin-top:30px;">
+<div class="stat-card"><div class="stat-num" style="color:#ffa0a0;">4</div><div class="stat-label">Turing Awards</div></div>
+<div class="stat-card"><div class="stat-num" style="color:#ffa0a0;">1</div><div class="stat-label">Nobel Economics</div></div>
+<div class="stat-card"><div class="stat-num" style="color:#ffa0a0;">70+</div><div class="stat-label">Años de influencia</div></div>
+<div class="stat-card"><div class="stat-num" style="color:#ffa0a0;">∞</div><div class="stat-label">Legado científico</div></div>
+</div>
+</div>
+</div>
+
+<!-- ═══════ SECCIÓN: GALERÍA ═══════ -->
+<div id="sec-gal" class="section-panel panel-gal">
+<button class="panel-close" onclick="closeSection()">✕</button>
+<div class="panel-body">
+<div class="p-header">
+<span class="p-icon">🖼️</span>
+<div>
+<div class="p-title accent-gal">Galería</div>
+<div class="p-subtitle">Imágenes históricas del nacimiento de la IA</div>
+</div>
+</div>
+<div class="full-img-wrapper">
+<img id=" "src="img/extracted/conferencia-de-dartmouth-09.webp"
+class="img-full" alt="..."
+alt="Galería histórica"
+onclick="openLB(this.src)"
+style="width:100%; cursor:zoom-in;" loading="lazy" decoding="async">
+<div class="img-caption">Collage histórico — Momentos clave de la Conferencia Dartmouth</div>
+</div>
+<div class="three-col">
+<div class="content-card">
+<div class="card-title accent-gal">📸 Documentos Originales</div>
+<div class="card-body">Propuestas, notas manuscritas y correspondencia entre los pioneros durante el verano de 1956.</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-gal">🎥 Fotografías Históricas</div>
+<div class="card-body">Imágenes de los participantes, el campus de Dartmouth y las computadoras de la época.</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-gal">📊 Diagramas Técnicos</div>
+<div class="card-body">Esquemas de circuitos, algoritmos y arquitecturas de los primeros sistemas de IA.</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ═══════ SECCIÓN: INTRODUCCIÓN ═══════ -->
+<div id="sec-intro" class="section-panel panel-epoca">
+<button class="panel-close" onclick="closeSection()">✕</button>
+<div class="panel-body">
+<div class="p-header">
+<span class="p-icon">🎯</span>
+<div>
+<div class="p-title accent-epoca">Introducción</div>
+<div class="p-subtitle">El momento que cambió la historia de la humanidad</div>
+</div>
+</div>
+<div class="big-quote">"Proponemos que se lleve a cabo durante el verano de 1956 un estudio de 2 meses y 10 hombres sobre el tema de la inteligencia artificial."</div>
+<div class="two-col">
+<div class="content-card">
+<div class="card-title accent-epoca">📋 La Propuesta Revolucionaria</div>
+<div class="card-body">En el otoño de 1955, John McCarthy, Marvin Minsky, Nathaniel Rochester y Claude Shannon redactaron una propuesta para la Fundación Rockefeller solicitando <strong style="color:white;">$7,500</strong> para financiar un taller de verano en el <strong style="color:white;">Dartmouth College, Hanover, New Hampshire</strong>.</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-epoca">🎯 Objetivo Histórico</div>
+<div class="card-body">Demostrar que "cada aspecto de la inteligencia puede ser descrito con precisión suficiente para que una máquina lo simule" — esta fue la visión que definió el campo de la IA.</div>
+</div>
+</div>
+<div class="stat-grid">
+<div class="stat-card"><div class="stat-num accent-epoca">10</div><div class="stat-label">Investigadores</div></div>
+<div class="stat-card"><div class="stat-num accent-epoca">2</div><div class="stat-label">Meses</div></div>
+<div class="stat-card"><div class="stat-num accent-epoca">1956</div><div class="stat-label">Año</div></div>
+<div class="stat-card"><div class="stat-num accent-epoca">$7.5k</div><div class="stat-label">Financiación</div></div>
+</div>
+</div>
+</div>
+
+<!-- ═══════ SECCIÓN: VIDEO JUEGO ═══════ -->
+<div id="sec-juego" class="section-panel panel-simulador">
+<button class="panel-close" onclick="closeSection()">✕</button>
+<div class="panel-body">
+<div class="p-header">
+<span class="p-icon">🎮</span>
+<div>
+<div class="p-title accent-simulador">Video Juego</div>
+<div class="p-subtitle">Arthur Samuel y el primer aprendizaje automático</div>
+</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-simulador">♟️ Checkers — Primer ML</div>
+<div class="card-body">Arthur Samuel creó el primer programa de aprendizaje automático en 1956 usando el juego de damas (checkers) en la IBM 701. El programa aprendía de sus propios errores y mejoraba con cada partida.</div>
+</div>
+<div class="sim-canvas" style="background:rgba(0,0,0,0.6);border:2px solid rgba(255,128,192,0.3);">
+<div style="font-family:'IBM Plex Mono',monospace;color:#0f0;min-height:180px;">
+<strong>Arthur Samuel's Checkers Program (1956)</strong><br><br>
+> Iniciando juego de damas...<br>
+> IA aprendiendo patrones...<br>
+> Evaluando posiciones: f(n) = w₁x₁ + w₂x₂ + w₃x₃...<br>
+> Partida 1: Derrota<br>
+> Partida 10: Victoria<br>
+> Partida 100: Nivel experto<br><br>
+> <em>"El programa se volvió mejor que su creador"</em>
+</div>
+</div>
+<div class="two-col">
+<div class="content-card">
+<div class="card-title accent-simulador">🎯 Conceptos Clave</div>
+<div class="card-body">• <strong>Minimax:</strong> Búsqueda en árbol de decisiones<br>• <strong>Poda Alfa-Beta:</strong> Optimización de búsqueda<br>• <strong>Aprendizaje:</strong> Ajuste de pesos basado en resultados<br>• <strong>Función de evaluación:</strong> Posición del tablero</div>
+</div>
+<div class="content-card">
+<div class="card-title accent-simulador">🏆 Impacto Histórico</div>
+<div class="card-body">Este fue el primer ejemplo de <strong>machine learning</strong> — un programa que mejoraba automáticamente sin ser reprogramado explícitamente. Demostró que las máquinas podían aprender de la experiencia.</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════ JAVASCRIPT ═══ -->
+<script>
+// ── Section navigation ──
+function openSection(id){
+document.getElementById('sec-'+id).classList.add('active');
+document.body.style.overflow='hidden';
+}
+function closeSection(){
+document.querySelectorAll('.section-panel').forEach(p=>p.classList.remove('active'));
+document.body.style.overflow='';
+}
+// ── Tab switcher ──
+function switchTab(group, tab){
+const tabs = document.querySelectorAll('#'+group+'-tabs .tab-btn');
+tabs.forEach(t=>t.classList.remove('active'));
+document.querySelectorAll('[id^="'+group+'-"]').forEach(c=>c.classList.remove('active'));
+event.target.classList.add('active');
+document.getElementById(group+'-'+tab).classList.add('active');
+}
+// ── Simulators ──
+function updatePerc(){
+const x1=parseFloat(document.getElementById('x1').value);
+const x2=parseFloat(document.getElementById('x2').value);
+const w1=parseFloat(document.getElementById('w1').value);
+const w2=parseFloat(document.getElementById('w2').value);
+const th=parseFloat(document.getElementById('theta').value);
+document.getElementById('x1v').textContent=x1.toFixed(1);
+document.getElementById('x2v').textContent=x2.toFixed(1);
+document.getElementById('w1v').textContent=w1.toFixed(1);
+document.getElementById('w2v').textContent=w2.toFixed(1);
+document.getElementById('thetav').textContent=th.toFixed(1);
+const z=w1*x1+w2*x2;
+const y=z>=th?1:0;
+const bar='█'.repeat(Math.round(Math.abs(z)*10));
+document.getElementById('perc-out').innerHTML=
+'z = w₁x₁ + w₂x₂ = '+w1.toFixed(1)+'×'+x1.toFixed(1)+' + '+w2.toFixed(1)+'×'+x2.toFixed(1)+' = '+z.toFixed(3)+'\n'+
+'θ = '+th.toFixed(1)+'\n'+
+(z>=th?'✅ z ≥ θ → NEURONA ACTIVA   y = 1':'❌ z < θ → NEURONA INACTIVA y = 0')+'\n'+
+'Señal: '+(z>=0?bar:'−'+bar)+' ('+z.toFixed(3)+')';
+}
+updatePerc();
+function updateAstar(){
+const g=parseInt(document.getElementById('gn').value);
+const h=parseInt(document.getElementById('hn').value);
+document.getElementById('gnv').textContent=g;
+document.getElementById('hnv').textContent=h;
+const f=g+h;
+const adm=h<=g+h?' (heurística válida)':' (posible sobreestimación)';
+document.getElementById('astar-out').innerHTML=
+'f(n) = g(n) + h(n) = '+g+' + '+h+' = '+f+'\n'+
+'g(n) = '+g+' → costo acumulado desde el inicio\n'+
+'h(n) = '+h+' → estimación heurística al objetivo\n'+
+'f(n) = '+f+' → prioridad del nodo en la búsqueda\n'+
+(f<20?'🟢 Nodo prioritario (f bajo = mejor candidato)':'🟡 Nodo moderado — explorar otros si existen')+'\n'+
+'📌 Admisibilidad: h ≤ costo real'+adm;
+}
+updateAstar();
+function updateEntropy(){
+const p=parseFloat(document.getElementById('prob').value);
+document.getElementById('probv').textContent=p.toFixed(2);
+const q=1-p;
+const h=-p*Math.log2(p)-q*Math.log2(q);
+const bars=Math.round(h*20);
+const bar='█'.repeat(bars)+'░'.repeat(20-bars);
+document.getElementById('entropy-out').innerHTML=
+'p(A) = '+p.toFixed(2)+'   p(¬A) = '+q.toFixed(2)+'\n'+
+'H = −p·log₂(p) − (1−p)·log₂(1−p)\n'+
+'H = '+h.toFixed(4)+' bits\n'+
+'['+bar+'] '+h.toFixed(2)+'/1.00 bits\n'+
+(h>0.9?'🔴 Alta incertidumbre — sistema difícil de predecir':
+h>0.5?'🟡 Incertidumbre moderada':
+'🟢 Baja incertidumbre — sistema predecible');
+}
+updateEntropy();
+// ── LIGHTBOX ──
+function openLB(src) {
+document.getElementById('lb-img').src = src;
+document.getElementById('lightbox').classList.add('open');
+document.body.style.overflow = 'hidden';
+}
+function closeLB() {
+document.getElementById('lightbox').classList.remove('open');
+document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => {
+if (e.key === 'Escape') { closeLB(); closeSection(); }
+});
+</script>
+<!-- Lightbox -->
+<div id="lightbox" onclick="closeLB()">
+<button id="lb-close" onclick="closeLB()">✕</button>
+<img id="lb-img" src="" alt="" loading="lazy" decoding="async">
+</div>
+</body>
+</html>

@@ -1,0 +1,3934 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1971 SHRDLU Terry Winograd · MIT</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@300;400;600;700&family=Bebas+Neue&family=Crimson+Pro:ital,wght@0,300;0,600;1,300&display=swap');
+
+:root {
+  --ink: #0d0d0d;
+  --cream: #f5f0e8;
+  --amber: #d4880a;
+  --amber-light: #f0b429;
+  --rust: #b5451b;
+  --teal: #1a6b78;
+  --teal-light: #2a9ba8;
+  --blue-deep: #0e2240;
+  --blue-mid: #1a3a6e;
+  --green-old: #2d5016;
+  --green-crt: #00ff41;
+  --paper: #ede8dc;
+  --paper-dark: #d8d0c0;
+  --tape: #c8b88a;
+  --shadow: rgba(0,0,0,0.55);
+  --glow: rgba(0,255,65,0.15);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--ink);
+  font-family: 'IBM Plex Mono', monospace;
+  color: var(--cream);
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* ═══════════════════════════════════════════════
+   PANTALLA DE INICIO
+═══════════════════════════════════════════════ */
+#homeScreen {
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse at 30% 50%, #0e1f3a 0%, #050a12 60%, #000 100%);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 10;
+  overflow: hidden;
+}
+.scanlines {
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.07) 2px, rgba(0,0,0,0.07) 4px);
+  animation: scanMove 8s linear infinite;
+}
+@keyframes scanMove { to { background-position: 0 100px; } }
+
+.crt-flicker {
+  position: fixed; inset: 0; pointer-events: none; z-index: 9998;
+  animation: flicker 0.15s infinite;
+}
+@keyframes flicker {
+  0%,100%{opacity:1}
+  92%{opacity:1}
+  93%{opacity:0.97}
+  94%{opacity:1}
+  97%{opacity:0.98}
+  98%{opacity:1}
+}
+.home-title-wrap { text-align: center; position: relative; z-index: 2; margin-bottom: 2rem; }
+.home-year {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(5rem,15vw,12rem);
+  letter-spacing: -0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(0,255,65,0.4);
+  line-height: 0.85;
+}
+.home-shrdlu {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(3rem,10vw,7rem);
+  letter-spacing: 0.2em;
+  color: var(--green-crt);
+  text-shadow: 0 0 20px rgba(0,255,65,0.6);
+  margin-bottom: 0.2em;
+}
+.home-sub {
+  font-family: 'Space Mono', monospace;
+  font-size: clamp(0.55rem,2vw,0.85rem);
+  color: rgba(0,255,65,0.6);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+/* Grid de secciones en home */
+.sections-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+  max-width: 1100px;
+  width: 90%;
+  padding: 0 20px;
+  position: relative; z-index: 2;
+}
+
+.sec-card {
+  position: relative;
+  background: rgba(0,255,65,0.03);
+  border: 1px solid rgba(0,255,65,0.15);
+  border-radius: 4px;
+  padding: 18px 14px;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16,1,0.3,1);
+  overflow: hidden;
+  text-align: center;
+}
+.sec-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(0,255,65,0.06) 0%, transparent 60%);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.sec-card:hover {
+  background: rgba(0,255,65,0.08);
+  border-color: rgba(0,255,65,0.5);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 30px rgba(0,255,65,0.15), inset 0 0 20px rgba(0,255,65,0.03);
+}
+.sec-card:hover::before { opacity: 1; }
+
+.sec-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.8rem;
+  color: rgba(0,255,65,0.25);
+  line-height: 1;
+  display: block;
+}
+.sec-icon {
+  font-size: 1.5rem;
+  display: block;
+  margin: 4px 0;
+}
+.sec-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(0,255,65,0.7);
+  display: block;
+  margin-top: 4px;
+}
+
+.home-footer {
+  position: absolute; bottom: 20px;
+  font-size: 0.55rem;
+  letter-spacing: 0.2em;
+  color: rgba(0,255,65,0.3);
+  text-transform: uppercase;
+  font-family: 'Space Mono';
+}
+
+/* PARTÍCULAS DE FONDO */
+
+
+
+.particle {
+  position: absolute;
+  width: 2px;   /*  grosor */
+  height: 1px;
+  border-radius: 50%;
+  background: rgba(0,255,220,0.95);
+  pointer-events: none;
+  top: 50%;
+}
+
+/* Occidente → Oriente */
+.particle.west-east {
+  left: -620px;
+  animation: driftWE 2s linear infinite;
+}
+
+/* Oriente → Occidente */
+.particle.east-west {
+  right: -620px;
+  animation: driftEW 4s linear infinite;
+}
+
+@keyframes driftWE {
+  0% {
+    left: -620px;
+    opacity: 0;
+    box-shadow: 0 0 0 transparent;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  50% {
+    box-shadow: 0 0 45px cyan;
+    filter: brightness(3);
+  }
+
+  100% {
+    left: calc(100vw + 120px);
+    opacity: 0;
+    box-shadow: 0 0 0 transparent;
+  }
+}
+
+@keyframes driftEW {
+  0% {
+    right: -620px;
+    opacity: 0;
+    box-shadow: 0 0 0 transparent;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  50% {
+    box-shadow: 0 0 45px cyan;
+    filter: brightness(3);
+  }
+
+  100% {
+    right: calc(100vw + 120px);
+    opacity: 0;
+    box-shadow: 0 0 0 transparent;
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   OVERLAY / SECCIÓN INDIVIDUAL
+═══════════════════════════════════════════════ */
+.section-overlay {
+  position: fixed; inset: 0;
+  z-index: 100;
+  display: none;
+  opacity: 0;
+  transition: opacity 0.4s cubic-bezier(0.16,1,0.3,1);
+  overflow: hidden;
+}
+.section-overlay.active {
+  display: flex;
+  flex-direction: column;
+}
+.section-overlay.visible { opacity: 1; }
+
+.sec-close {
+  position: fixed;
+  top: 20px; right: 24px;
+  width: 44px; height: 44px;
+  background: rgba(0,0,0,0.8);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 50%;
+  color: white;
+  font-size: 1.2rem;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  z-index: 200;
+  transition: all 0.2s;
+  backdrop-filter: blur(10px);
+  font-family: 'Space Mono';
+}
+.sec-close:hover {
+  background: rgba(255,255,255,0.15);
+  transform: scale(1.1);
+}
+
+/* ═══════════════════════════════════════════════
+   SECCIÓN 1: INTRODUCCIÓN
+═══════════════════════════════════════════════ */
+#sec-intro {
+  background: var(--cream);
+  color: var(--ink);
+}
+.intro-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+}
+.intro-left {
+  background: var(--blue-deep);
+  padding: 60px 50px;
+  display: flex; flex-direction: column; justify-content: center;
+  position: relative; overflow: hidden;
+}
+.intro-left::before {
+  content: 'SHRDLU';
+  position: absolute;
+  font-family: 'Bebas Neue';
+  font-size: 20vw;
+  color: rgba(255,255,255,0.03);
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.intro-right {
+  background: var(--cream);
+  padding: 30px 55px;
+  display: flex; flex-direction: column; justify-content: center;
+  overflow-y: auto;
+}
+
+.intro-tag {
+  font-family: 'Space Mono';
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--green-crt);
+  margin-bottom: 20px;
+  background: rgba(0,255,65,0.1);
+  padding: 4px 12px;
+  border-radius: 2px;
+  border-left: 3px solid var(--green-crt);
+  display: inline-block;
+}
+.intro-headline {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.5rem,5vw,4.5rem);
+  font-weight: 500;
+  color: white;
+  line-height: 1.05;
+  margin-bottom: 24px;
+}
+.intro-headline em { color: var(--amber-light); font-style: normal; }
+
+.intro-meta-list {
+  list-style: none;
+  margin-top: 30px;
+}
+.intro-meta-list li {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  font-family: 'Space Mono';
+  font-size: 0.75rem;
+}
+.intro-meta-list li .key {
+  color: var(--amber-light);
+  min-width: 80px;
+  font-weight: 700;
+}
+.intro-meta-list li .val { color: rgba(255,255,255,0.75); }
+
+.intro-body-text {
+  font-family: 'Crimson Pro', serif;
+  font-size: 1.15rem;
+  line-height: 1.8;
+  color: #2a2015;
+  margin-bottom: 20px;
+}
+.intro-pull {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--teal);
+  border-left: 4px solid var(--amber);
+  padding-left: 24px;
+  margin: 30px 0;
+  line-height: 1.4;
+}
+
+/* ═══════════════════════════════════════════════
+   SECCIÓN 2: PLANOS Y ESQUEMAS
+═══════════════════════════════════════════════ */
+#sec-planes {
+  background: var(--paper);
+  color: var(--ink);
+}
+.planes-header {
+  background: var(--blue-mid);
+  padding: 60px;
+  text-align: center;
+  position: relative;
+}
+.planes-title {
+  font-family: 'Bebas Neue';
+  font-size: clamp(3rem,8vw,7rem);
+  color: white;
+  letter-spacing: 0.1em;
+}
+.planes-content {
+  padding: 60px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.blueprint-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px,1fr));
+  gap: 30px;
+  margin-bottom: 50px;
+}
+.blueprint-card {
+  background: #162a3a;
+  border-radius: 8px;
+  padding: 30px;
+  border: 1px solid rgba(0,200,255,0.2);
+  position: relative;
+  overflow: hidden;
+}
+.blueprint-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: 
+    linear-gradient(rgba(0,150,200,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,150,200,0.05) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.bp-num {
+  font-family: 'Bebas Neue';
+  font-size: 4rem;
+  color: rgba(0,200,255,0.15);
+  line-height: 1;
+  position: absolute; top: 10px; right: 20px;
+}
+.bp-title {
+  font-family: 'Space Mono';
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #5dccf0;
+  margin-bottom: 12px;
+  position: relative;
+}
+.bp-body { 
+  font-family: 'IBM Plex Mono';
+  font-size: 0.72rem;
+  color: rgba(200,230,255,0.8);
+  line-height: 1.7;
+  position: relative;
+}
+.bp-schema {
+  font-family: 'Space Mono';
+  font-size: 0.65rem;
+  color: #00ff41;
+  background: rgba(0,0,0,0.3);
+  padding: 10px;
+  border-radius: 4px;
+  margin-top: 12px;
+  white-space: pre;
+  line-height: 1.6;
+  position: relative;
+}
+
+/* Imagen placeholder estilo */
+.img-placeholder {
+  background: linear-gradient(135deg, #1a1a2e 0%, #162032 100%);
+  border-radius: 8px;
+  min-height: 220px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  border: 2px dashed rgba(0,200,255,0.25);
+  color: rgba(0,200,255,0.5);
+  font-family: 'Space Mono';
+  font-size: 0.7rem;
+  text-align: center;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+}
+.img-placeholder .img-icon { font-size: 2.5rem; opacity: 0.5; }
+.img-placeholder .img-label { letter-spacing: 0.15em; text-transform: uppercase; }
+/* COMENTARIO PARA IMÁGENES BASE64: 
+   Reemplaza el elemento .img-placeholder con:
+   <img src="../assets/img/SHRDLU (1971) · Terry Winograd_ok.avif" alt="..." 
+   style="width:100%;border-radius:8px;object-fit:cover;"  loading="lazy" decoding="async" />
+*/ 
+
+/* ═══════════════════════════════════════════════
+   SECCIÓN 3: SIMULADOR
+═══════════════════════════════════════════════ */
+#sec-simulador {
+  background: #0a0f14;
+  color: var(--green-crt);
+}
+.sim-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+}
+.sim-left {
+  padding: 60px 50px;
+  display: flex; flex-direction: column;
+  border-right: 1px solid rgba(0,255,65,0.1);
+}
+.sim-right {
+  padding: 60px 50px;
+  display: flex; flex-direction: column;
+  overflow-y: auto;
+}
+.sim-header {
+  font-family: 'Bebas Neue';
+  font-size: 3rem;
+  letter-spacing: 0.1em;
+  color: var(--green-crt);
+  text-shadow: 0 0 20px rgba(0,255,65,0.5);
+  margin-bottom: 8px;
+}
+.sim-sub {
+  font-size: 0.7rem;
+  color: rgba(0,255,65,0.5);
+  letter-spacing: 0.2em;
+  margin-bottom: 30px;
+}
+.canvas-wrap {
+  background: #050d08;
+  border: 1px solid rgba(0,255,65,0.2);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 20px;
+  box-shadow: 0 0 30px rgba(0,255,65,0.05), inset 0 0 20px rgba(0,0,0,0.5);
+}
+canvas#blocksCanvas {
+  display: block;
+  background: #060e0a;
+  border-radius: 4px;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+}
+.sim-btns {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;
+}
+.sim-btn {
+  background: transparent;
+  border: 1px solid rgba(0,255,65,0.3);
+  color: var(--green-crt);
+  font-family: 'Space Mono';
+  font-size: 0.62rem;
+  padding: 8px 14px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.1em;
+}
+.sim-btn:hover {
+  background: rgba(0,255,65,0.1);
+  border-color: rgba(0,255,65,0.7);
+  box-shadow: 0 0 12px rgba(0,255,65,0.2);
+}
+.chat-terminal {
+  background: #020a04;
+  border: 1px solid rgba(0,255,65,0.2);
+  border-radius: 4px;
+  padding: 16px;
+  height: 220px;
+  overflow-y: auto;
+  font-family: 'Space Mono';
+  font-size: 0.7rem;
+  line-height: 1.8;
+  color: rgba(0,255,65,0.85);
+  margin-bottom: 14px;
+}
+.chat-terminal .line-user { color: #ffffff; }
+.chat-terminal .line-sys { color: var(--green-crt); }
+.chat-terminal .line-sys::before { content: '> '; opacity: 0.5; }
+
+.terminal-input-wrap {
+  display: flex; gap: 10px;
+  background: #020a04;
+  border: 1px solid rgba(0,255,65,0.3);
+  border-radius: 2px;
+  padding: 10px 14px;
+  align-items: center;
+}
+.terminal-prompt { color: rgba(0,255,65,0.4); font-size: 0.85rem; margin-right: 4px; }
+.terminal-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: white;
+  font-family: 'Space Mono';
+  font-size: 0.72rem;
+  caret-color: var(--green-crt);
+}
+.terminal-send {
+  background: rgba(0,255,65,0.15);
+  border: 1px solid rgba(0,255,65,0.3);
+  color: var(--green-crt);
+  font-family: 'Space Mono';
+  font-size: 0.65rem;
+  padding: 6px 14px;
+  border-radius: 2px;
+  cursor: pointer;
+  letter-spacing: 0.1em;
+  transition: all 0.15s;
+}
+.terminal-send:hover {
+  background: rgba(0,255,65,0.25);
+}
+/* Árbol sintáctico */
+.parse-box {
+  background: rgba(0,255,65,0.04);
+  border: 1px solid rgba(0,255,65,0.15);
+  border-radius: 4px;
+  padding: 16px;
+  font-family: 'Space Mono';
+  font-size: 0.65rem;
+  color: rgba(0,255,65,0.7);
+  white-space: pre-wrap;
+  line-height: 1.7;
+  margin-top: 14px;
+}
+
+/* ═══════════════════════════════════════════════
+   SECCIÓN 4: SIMULADOR DIDÁCTICO
+═══════════════════════════════════════════════ */
+#sec-didactico {
+  background: linear-gradient(160deg, #1a0a2e 0%, #0d1a0e 50%, #001a1a 100%);
+  color: white;
+  overflow-y: auto;
+}
+.didac-header {
+  padding: 70px 60px 40px;
+  text-align: center;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.didac-title {
+  font-family: 'Playfair Display';
+  font-size: clamp(2.5rem,6vw,5rem);
+  font-weight: 900;
+  background: linear-gradient(135deg, #a78bfa, #34d399, #60a5fa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-bottom: 12px;
+}
+.didac-sub {
+  font-family: 'Space Mono';
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.5);
+  letter-spacing: 0.2em;
+}
+.didac-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(280px,1fr));
+  gap: 24px;
+  padding: 50px 60px;
+}
+.didac-step {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 30px;
+  position: relative;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+.didac-step:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+.didac-step-num {
+  font-family: 'Bebas Neue';
+  font-size: 5rem;
+  opacity: 0.08;
+  position: absolute; top: 10px; right: 20px;
+  line-height: 1;
+}
+.didac-step-icon { font-size: 2rem; margin-bottom: 14px; display: block; }
+.didac-step-title {
+  font-family: 'Space Mono';
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  color: #a78bfa;
+}
+.didac-step-body {
+  font-family: 'Crimson Pro';
+  font-size: 1rem;
+  line-height: 1.75;
+  color: rgba(255,255,255,0.75);
+}
+.didac-code {
+  font-family: 'IBM Plex Mono';
+  font-size: 0.65rem;
+  background: rgba(0,0,0,0.4);
+  border-radius: 6px;
+  padding: 12px;
+  margin-top: 14px;
+  color: #34d399;
+  white-space: pre;
+  line-height: 1.6;
+  border-left: 3px solid #34d399;
+  overflow-x: auto;
+}
+
+/* Mini demo interactiva dentro del didáctico */
+.didac-demo {
+  margin: 0 60px 60px;
+  background: rgba(0,0,0,0.3);
+  border-radius: 12px;
+  padding: 30px;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.didac-demo-title {
+  font-family: 'Space Mono';
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #60a5fa;
+  margin-bottom: 20px;
+}
+.step-buttons {
+  display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;
+}
+.step-btn {
+  background: rgba(96,165,250,0.1);
+  border: 1px solid rgba(96,165,250,0.3);
+  color: #60a5fa;
+  font-family: 'Space Mono';
+  font-size: 0.65rem;
+  padding: 10px 18px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.step-btn:hover, .step-btn.active {
+  background: rgba(96,165,250,0.25);
+  border-color: #60a5fa;
+}
+.step-display {
+  background: rgba(0,0,0,0.4);
+  border-radius: 8px;
+  padding: 20px;
+  font-family: 'IBM Plex Mono';
+  font-size: 0.72rem;
+  color: #34d399;
+  min-height: 120px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+/* ═══════════════════════════════════════════════
+   SECCIÓN 5: ALGORITMO
+═══════════════════════════════════════════════ */
+#sec-algoritmo {
+  background: #0f0f0f;
+  color: white;
+  overflow-y: auto;
+}
+.algo-hero {
+  background: linear-gradient(135deg, #1a1a1a 0%, #0f0f0f 100%);
+  padding: 80px 60px;
+  border-bottom: 1px solid #1f1f1f;
+  display: flex; gap: 60px; align-items: center; flex-wrap: wrap;
+}
+.algo-title {
+  font-family: 'Bebas Neue';
+  font-size: clamp(4rem,10vw,9rem);
+  letter-spacing: 0.05em;
+  color: white;
+  line-height: 0.9;
+}
+.algo-title span { color: var(--amber); }
+.algo-desc {
+  flex: 1; min-width: 280px;
+  font-family: 'Crimson Pro';
+  font-size: 1.1rem;
+  line-height: 1.8;
+  color: rgba(255,255,255,0.6);
+}
+.algo-pipeline {
+  padding: 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.algo-stage {
+  display: flex; gap: 30px; align-items: flex-start;
+  position: relative;
+  padding-bottom: 40px;
+}
+.algo-stage::before {
+  content: '';
+  position: absolute;
+  left: 24px; top: 50px;
+  width: 2px; height: calc(100% - 10px);
+  background: linear-gradient(to bottom, var(--amber), transparent);
+}
+.algo-stage:last-child::before { display: none; }
+.algo-node {
+  width: 50px; height: 50px; min-width: 50px;
+  background: var(--amber);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bebas Neue';
+  font-size: 1.3rem;
+  color: var(--ink);
+  position: relative; z-index: 1;
+  box-shadow: 0 0 20px rgba(212,136,10,0.4);
+}
+.algo-stage-content {
+  flex: 1;
+  padding-top: 10px;
+}
+.algo-stage-title {
+  font-family: 'Space Mono';
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--amber-light);
+  margin-bottom: 8px;
+}
+.algo-stage-body {
+  font-family: 'IBM Plex Mono';
+  font-size: 0.72rem;
+  color: rgba(255,255,255,0.65);
+  line-height: 1.7;
+  margin-bottom: 10px;
+}
+.algo-code {
+  font-family: 'IBM Plex Mono';
+  font-size: 0.65rem;
+  background: #161616;
+  border: 1px solid #2a2a2a;
+  border-left: 3px solid var(--amber);
+  border-radius: 4px;
+  padding: 14px;
+  color: #f0b429;
+  white-space: pre;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+.algo-code .comment { color: #555; }
+.algo-code .keyword { color: #ff6b6b; }
+.algo-code .string { color: #a8e6cf; }
+.algo-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 1px; background: #1a1a1a;
+  margin: 0 60px 60px;
+}
+.algo-panel {
+  background: #0f0f0f;
+  padding: 30px;
+}
+
+/* ═══════════════════════════════════════════════
+   SECCIÓN 6: HARDWARE
+═══════════════════════════════════════════════ */
+#sec-hardware {
+  background: #1a1008;
+  color: var(--cream);
+  overflow-y: auto;
+}
+.hw-hero {
+  background: linear-gradient(to bottom, #2a1a08, #1a1008);
+  padding: 80px 60px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 60px;
+  align-items: center;
+}
+.hw-title {
+  font-family: 'Playfair Display';
+  font-size: clamp(3rem,7vw,6rem);
+  font-weight: 900;
+  color: var(--amber-light);
+  line-height: 1.05;
+  margin-bottom: 20px;
+}
+.hw-body {
+  font-family: 'Crimson Pro';
+  font-size: 1.1rem;
+  line-height: 1.85;
+  color: rgba(240,230,210,0.8);
+}
+.hw-specs {
+  display: grid; gap: 0;
+  border: 1px solid rgba(212,136,10,0.3);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.hw-spec-row {
+  display: grid; grid-template-columns: 1fr 1.5fr;
+  border-bottom: 1px solid rgba(212,136,10,0.15);
+}
+.hw-spec-row:last-child { border-bottom: none; }
+.hw-spec-key {
+  padding: 14px 20px;
+  background: rgba(212,136,10,0.08);
+  font-family: 'Space Mono';
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--amber-light);
+  border-right: 1px solid rgba(212,136,10,0.15);
+}
+.hw-spec-val {
+  padding: 14px 20px;
+  font-family: 'IBM Plex Mono';
+  font-size: 0.72rem;
+  color: rgba(240,230,210,0.8);
+}
+.hw-gallery {
+  padding: 50px 60px;
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap: 20px;
+}
+.hw-img-card {
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(212,136,10,0.2);
+}
+.hw-img-caption {
+  background: rgba(0,0,0,0.4);
+  padding: 12px 16px;
+  font-family: 'Space Mono';
+  font-size: 0.6rem;
+  color: var(--amber-light);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════════
+   SECCIÓN 7: HISTORIA
+═══════════════════════════════════════════════ */
+#sec-historia {
+  background: var(--paper);
+  color: var(--ink);
+  overflow-y: auto;
+}
+.hist-masthead {
+  background: var(--ink);
+  color: var(--cream);
+  padding: 80px 60px;
+  position: relative;
+  overflow: hidden;
+}
+.hist-masthead::after {
+  content: '1971';
+  position: absolute;
+  font-family: 'Bebas Neue';
+  font-size: 30vw;
+  right: -50px; bottom: -80px;
+  opacity: 0.04;
+  line-height: 1;
+  pointer-events: none;
+}
+.hist-cat {
+  font-family: 'Space Mono';
+  font-size: 0.65rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--amber-light);
+  margin-bottom: 16px;
+}
+.hist-hl {
+  font-family: 'Playfair Display';
+  font-size: clamp(2.5rem,6vw,5.5rem);
+  font-weight: 900;
+  line-height: 1.05;
+  max-width: 700px;
+}
+.timeline {
+  padding: 60px;
+  position: relative;
+}
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 120px; top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--ink), var(--paper-dark));
+}
+.tl-item {
+  display: flex; gap: 40px; align-items: flex-start;
+  margin-bottom: 50px;
+  position: relative;
+}
+.tl-year {
+  width: 90px; min-width: 90px;
+  text-align: right;
+  font-family: 'Bebas Neue';
+  font-size: 1.5rem;
+  color: var(--ink);
+  padding-top: 2px;
+}
+.tl-dot {
+  width: 16px; height: 16px; min-width: 16px;
+  background: var(--ink);
+  border-radius: 50%;
+  margin-top: 6px;
+  position: relative; z-index: 1;
+  box-shadow: 0 0 0 4px var(--paper);
+}
+.tl-dot.highlight { background: var(--amber); box-shadow: 0 0 0 4px var(--paper), 0 0 12px rgba(212,136,10,0.4); }
+.tl-content {
+  flex: 1;
+  border-left: none;
+  padding: 0 0 0 10px;
+}
+.tl-title {
+  font-family: 'Playfair Display';
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.tl-body {
+  font-family: 'Crimson Pro';
+  font-size: 1rem;
+  line-height: 1.75;
+  color: #444;
+}
+
+/* ═══════════════════════════════════════════════
+   SECCIÓN 8: ENTORNO
+═══════════════════════════════════════════════ */
+#sec-entorno {
+  background: #0a0e1a;
+  color: white;
+  overflow-y: auto;
+}
+.entorno-hero {
+  padding: 80px 60px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 60px;
+}
+.entorno-title {
+  font-family: 'Bebas Neue';
+  font-size: clamp(3rem,8vw,7rem);
+  letter-spacing: 0.05em;
+  color: white;
+  line-height: 0.9;
+  margin-bottom: 20px;
+}
+.entorno-title span { color: #60a5fa; }
+.entorno-body {
+  font-family: 'Crimson Pro';
+  font-size: 1.1rem;
+  line-height: 1.85;
+  color: rgba(255,255,255,0.7);
+}
+.entorno-components {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr));
+  gap: 20px; padding: 0 60px 60px;
+}
+.entorno-comp {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 8px;
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+}
+.entorno-comp::after {
+  content: '';
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 3px;
+  background: linear-gradient(90deg, #60a5fa, #a78bfa);
+}
+.ec-icon { font-size: 1.8rem; margin-bottom: 12px; }
+.ec-title {
+  font-family: 'Space Mono';
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #60a5fa;
+  margin-bottom: 10px;
+}
+.ec-body {
+  font-family: 'IBM Plex Mono';
+  font-size: 0.7rem;
+  color: rgba(255,255,255,0.6);
+  line-height: 1.7;
+}
+
+/* ═══════════════════════════════════════════════
+   SECCIÓN 9: ENTORNO DE LA ÉPOCA
+═══════════════════════════════════════════════ */
+#sec-epoca {
+  background: linear-gradient(to bottom, #1a0f00, #0d0800);
+  color: var(--cream);
+  overflow-y: auto;
+}
+.epoca-banner {
+  background: var(--rust);
+  padding: 80px 60px;
+  position: relative;
+  overflow: hidden;
+}
+.epoca-banner::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 10px,
+    rgba(0,0,0,0.05) 10px,
+    rgba(0,0,0,0.05) 20px
+  );
+}
+.epoca-banner-title {
+  font-family: 'Playfair Display';
+  font-size: clamp(2.5rem,7vw,6rem);
+  font-weight: 900;
+  color: white;
+  position: relative; z-index: 1;
+}
+.epoca-banner-sub {
+  font-family: 'Space Mono';
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.7);
+  letter-spacing: 0.2em;
+  margin-top: 12px;
+  position: relative; z-index: 1;
+}
+.epoca-content {
+  padding: 60px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+}
+.epoca-card {
+  background: rgba(255,255,255,0.04);
+  border-radius: 8px;
+  padding: 30px;
+  border-left: 4px solid var(--amber);
+}
+.ec2-title {
+  font-family: 'Space Mono';
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--amber-light);
+  margin-bottom: 14px;
+}
+.ec2-body {
+  font-family: 'Crimson Pro';
+  font-size: 1rem;
+  line-height: 1.8;
+  color: rgba(240,230,210,0.8);
+}
+.epoca-facts {
+  padding: 0 60px 60px;
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 2px;
+  background: rgba(255,255,255,0.05);
+}
+.fact-box {
+  background: #0d0800;
+  padding: 30px;
+  text-align: center;
+}
+.fact-num {
+  font-family: 'Bebas Neue';
+  font-size: 3.5rem;
+  color: var(--amber-light);
+  display: block;
+  line-height: 1;
+}
+.fact-label {
+  font-family: 'Space Mono';
+  font-size: 0.6rem;
+  color: rgba(240,220,180,0.5);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-top: 6px;
+  display: block;
+}
+
+/* ═══════════════════════════════════════════════
+   SECCIÓN 10: LEGADO
+═══════════════════════════════════════════════ */
+#sec-legado {
+  background: linear-gradient(160deg, #0d1a0d 0%, #001a3d 50%, #1a000d 100%);
+  color: white;
+  overflow-y: auto;
+}
+.legado-cover {
+  padding: 80px 60px;
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.legado-title {
+  font-family: 'Playfair Display';
+  font-size: clamp(3.5rem,10vw,9rem);
+  font-weight: 900;
+  font-style: italic;
+  background: linear-gradient(135deg, #ffd700, #ff6b6b, #a78bfa, #34d399);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-bottom: 20px;
+  line-height: 1;
+}
+.legado-sub {
+  font-family: 'Space Mono';
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.5);
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  max-width: 600px;
+}
+.legado-grid {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(280px,1fr));
+  gap: 24px; padding: 60px;
+}
+.legado-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 12px;
+  padding: 30px;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+.legado-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+}
+.lc-icon { font-size: 2.5rem; display: block; margin-bottom: 16px; }
+.lc-title {
+  font-family: 'Space Mono';
+  font-size: 0.78rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #ffd700;
+  margin-bottom: 12px;
+}
+.lc-body {
+  font-family: 'Crimson Pro';
+  font-size: 1rem;
+  line-height: 1.8;
+  color: rgba(255,255,255,0.7);
+}
+.legado-quote {
+  margin: 0 60px 60px;
+  background: rgba(255,215,0,0.05);
+  border: 1px solid rgba(255,215,0,0.15);
+  border-radius: 12px;
+  padding: 50px;
+  text-align: center;
+}
+.lq-text {
+  font-family: 'Playfair Display';
+  font-size: clamp(1.3rem,3vw,2rem);
+  font-style: italic;
+  color: rgba(255,255,255,0.9);
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+.lq-attr {
+  font-family: 'Space Mono';
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  color: #ffd700;
+  text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════════
+   SECCIÓN 11: GALERÍA
+═══════════════════════════════════════════════ */
+#sec-galeria {
+  background: #050505;
+  color: white;
+  overflow-y: auto;
+}
+.gal-header {
+  padding: 80px 60px 40px;
+  display: flex; justify-content: space-between; align-items: flex-end;
+  border-bottom: 1px solid #111;
+}
+.gal-title {
+  font-family: 'Bebas Neue';
+  font-size: clamp(4rem,12vw,10rem);
+  letter-spacing: 0.05em;
+  color: white;
+  line-height: 0.85;
+}
+.gal-meta {
+  font-family: 'Space Mono';
+  font-size: 0.7rem;
+  color: rgba(255,255,255,0.4);
+  letter-spacing: 0.2em;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+/* Masonry-style gallery */
+.gal-masonry {
+  padding: 40px 60px;
+  columns: 3;
+  column-gap: 16px;
+}
+.gal-item {
+  break-inside: avoid;
+  margin-bottom: 16px;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.3s;
+}
+.gal-item:hover { transform: scale(1.02); }
+.gal-item:hover .gal-cap { opacity: 1; }
+.gal-cap {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.85), transparent);
+  padding: 20px 14px 12px;
+  font-family: 'Space Mono';
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.8);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+
+/* ═══════════════════════════════════════════════
+   SECCIÓN 12: VIDEO JUEGO
+═══════════════════════════════════════════════ */
+#sec-videojuego{background:#08020f;color:white;overflow:hidden;}
+.vg-layout{display:grid;grid-template-columns:320px 1fr 260px;height:100vh;overflow:hidden;}
+.vg-left{background:#0d0516;border-right:1px solid rgba(255,80,120,0.15);display:flex;flex-direction:column;overflow:hidden;}
+.vg-center{display:flex;flex-direction:column;overflow:hidden;background:#080212;}
+.vg-right{background:#0a0118;border-left:1px solid rgba(255,80,120,0.12);overflow-y:auto;}
+.vg-topbar{background:linear-gradient(90deg,#1a0030,#200040,#1a0030);border-bottom:1px solid rgba(255,80,120,0.25);padding:10px 18px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.vg-title-bar{font-family:'Bebas Neue';font-size:1rem;letter-spacing:0.25em;color:#ff5078;text-shadow:0 0 15px rgba(255,80,120,0.6);}
+.vg-stats{display:flex;gap:18px;}
+.vg-stat{font-family:'Space Mono';font-size:0.55rem;color:rgba(255,180,200,0.7);text-align:center;}
+.vg-stat strong{display:block;font-size:0.95rem;color:#ff5078;text-shadow:0 0 10px rgba(255,80,120,0.5);}
+.vg-canvas-wrap{flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:8px;}
+#gameCanvas{border:1px solid rgba(255,80,120,0.2);border-radius:4px;box-shadow:0 0 40px rgba(255,80,120,0.08);background:#060010;max-width:100%;max-height:100%;display:block;cursor:pointer;}
+.vg-hud{position:absolute;top:14px;left:14px;font-family:'Space Mono';font-size:0.55rem;color:rgba(255,80,120,0.4);letter-spacing:0.1em;pointer-events:none;line-height:1.8;}
+.vg-terminal-bar{background:#0a0018;border-top:1px solid rgba(255,80,120,0.2);padding:8px 14px;flex-shrink:0;}
+.vg-terminal-row{display:flex;gap:10px;align-items:center;}
+.vg-prompt{font-family:'Space Mono';font-size:0.85rem;color:#ff5078;flex-shrink:0;}
+.vg-input{flex:1;background:transparent;border:none;outline:none;color:white;font-family:'Space Mono';font-size:0.7rem;caret-color:#ff5078;}
+.vg-send{background:rgba(255,80,120,0.15);border:1px solid rgba(255,80,120,0.4);color:#ff5078;font-family:'Space Mono';font-size:0.6rem;padding:6px 12px;border-radius:2px;cursor:pointer;transition:all 0.15s;letter-spacing:0.1em;}
+.vg-send:hover{background:rgba(255,80,120,0.3);}
+.vg-cmd-hint{font-family:'Space Mono';font-size:0.52rem;color:rgba(255,80,120,0.3);margin-top:5px;letter-spacing:0.06em;}
+.vg-panel-title{font-family:'Space Mono';font-size:0.58rem;letter-spacing:0.2em;text-transform:uppercase;color:rgba(255,80,120,0.55);padding:12px 14px 8px;border-bottom:1px solid rgba(255,80,120,0.1);flex-shrink:0;}
+.vg-log{flex:1;overflow-y:auto;padding:8px 12px;font-family:'IBM Plex Mono';font-size:0.62rem;line-height:1.75;color:rgba(255,180,200,0.7);}
+.vg-log .log-ok{color:#00ff88;}
+.vg-log .log-err{color:#ff5555;}
+.vg-log .log-sys{color:rgba(255,80,120,0.65);}
+.vg-log .log-user{color:rgba(255,255,255,0.9);}
+.vg-goals{padding:8px 12px;flex-shrink:0;border-top:1px solid rgba(255,80,120,0.1);max-height:200px;overflow-y:auto;}
+.goal-item{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,80,120,0.05);font-family:'Space Mono';font-size:0.55rem;color:rgba(255,200,210,0.6);transition:color 0.3s;}
+.goal-item.done{color:#00ff88;text-decoration:line-through;opacity:0.55;}
+.goal-check{width:13px;height:13px;min-width:13px;border:1px solid rgba(255,80,120,0.4);border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:0.55rem;transition:all 0.3s;}
+.goal-item.done .goal-check{background:#00ff88;border-color:#00ff88;color:black;}
+.vg-levels{padding:12px;}
+.level-card{border:1px solid rgba(255,80,120,0.15);border-radius:4px;padding:10px;margin-bottom:8px;cursor:pointer;transition:all 0.2s;font-family:'Space Mono';font-size:0.58rem;}
+.level-card:hover{border-color:rgba(255,80,120,0.5);background:rgba(255,80,120,0.06);}
+.level-card.active{border-color:#ff5078;background:rgba(255,80,120,0.1);}
+.level-card.completed{border-color:rgba(0,255,136,0.4);}
+.lc-num{font-family:'Bebas Neue';font-size:1.4rem;color:rgba(255,80,120,0.28);line-height:1;}
+.lc-name{color:rgba(255,200,210,0.85);margin:3px 0;}
+.lc-diff{display:inline-block;padding:1px 7px;border-radius:20px;font-size:0.48rem;letter-spacing:0.1em;}
+.diff-easy{background:rgba(0,255,136,0.12);color:#00ff88;}
+.diff-medium{background:rgba(255,180,0,0.12);color:#ffb400;}
+.diff-hard{background:rgba(255,80,80,0.12);color:#ff5050;}
+.vg-ref{padding:12px;border-top:1px solid rgba(255,80,120,0.1);font-family:'Space Mono';font-size:0.52rem;color:rgba(255,200,210,0.45);line-height:2;}
+.vg-ref strong{color:rgba(255,80,120,0.65);}
+.vg-win-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.87);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.5s;z-index:50;}
+.vg-win-overlay.show{opacity:1;pointer-events:all;}
+.win-title{font-family:'Bebas Neue';font-size:5rem;letter-spacing:0.1em;background:linear-gradient(135deg,#ff5078,#ffd700,#00ff88);-webkit-background-clip:text;background-clip:text;color:transparent;animation:winPulse 1s ease-in-out infinite alternate;}
+@keyframes winPulse{from{filter:brightness(1);}to{filter:brightness(1.4) drop-shadow(0 0 20px #ff5078);}}
+.win-sub{font-family:'Space Mono';font-size:0.75rem;color:rgba(255,255,255,0.65);letter-spacing:0.2em;text-transform:uppercase;margin:8px 0 26px;text-align:center;}
+.win-btn{background:linear-gradient(135deg,#ff5078,#cc3060);border:none;color:white;font-family:'Space Mono';font-size:0.72rem;padding:12px 28px;border-radius:4px;cursor:pointer;letter-spacing:0.15em;box-shadow:0 0 30px rgba(255,80,120,0.4);transition:transform 0.2s;}
+.win-btn:hover{transform:scale(1.05);}
+.vg-score-breakdown{font-family:'IBM Plex Mono';font-size:0.65rem;color:rgba(255,255,255,0.5);text-align:center;margin-bottom:20px;line-height:1.8;}
+.vg-score-breakdown strong{color:#ffd700;}
+@media(max-width:900px){.vg-layout{grid-template-columns:1fr;}.vg-right{display:none;}.vg-left{max-height:160px;}}
+
+/* ═══════════════════════════════════════════════
+   UTILIDADES
+═══════════════════════════════════════════════ */
+.sec-scroll-content {
+  overflow-y: auto;
+  flex: 1;
+}
+.overflow-auto { overflow-y: auto; }
+
+/* Scrollbar custom */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .intro-grid, .sim-layout, .hw-hero, .entorno-hero, .epoca-content, .algo-grid {
+    grid-template-columns: 1fr;
+  }
+  .intro-left, .intro-right, .sim-left, .sim-right,
+  .planes-content, .didac-steps, .timeline, .hw-gallery,
+  .entorno-components, .legado-grid, .legado-quote,
+  .gal-header, .gal-masonry, .hw-hero, .entorno-hero,
+  .epoca-content, .algo-pipeline, .algo-hero, .didac-demo {
+    padding-left: 20px; padding-right: 20px;
+  }
+  .sections-grid { grid-template-columns: repeat(3,1fr); }
+  .gal-masonry { columns: 2; }
+  .home-shrdlu { letter-spacing: 0.1em; }
+  .timeline::before { left: 70px; }
+}
+@media (max-width: 480px) {
+  .sections-grid { grid-template-columns: repeat(2,1fr); }
+  .gal-masonry { columns: 1; }
+}
+/* ── LIGHTBOX ── */
+#lightbox {
+  display:none; position:fixed; inset:0; z-index:9999;
+  background:rgba(0,0,0,0.88); backdrop-filter:blur(8px);
+  align-items:center; justify-content:center; cursor:zoom-out;
+}
+#lightbox.open { display:flex; animation:fadeIn .2s; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+#lightbox img {
+  width:100vw;
+  height:100vh;
+  object-fit:contain;
+  border-radius:0;
+  box-shadow:none;
+  transform:scale(0.95);
+  animation:zoomIn .25s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes zoomIn { to{transform:scale(1)} }
+#lb-close {
+  position:fixed; top:20px; right:26px;
+  color:white; font-size:2rem; cursor:pointer;
+  background:rgba(255,255,255,.15); border:none;
+  width:46px; height:46px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+}
+#lb-close:hover { background:rgba(255,255,255,.25); }
+</style>
+</head>
+<body>
+
+<div class="scanlines"></div>
+<div class="crt-flicker"></div>
+
+<!-- ══════════════════════════════════════
+     PANTALLA PRINCIPAL
+══════════════════════════════════════ -->
+<div id="homeScreen">
+  <div class="home-title-wrap">
+    <div class="home-year">1971</div>
+    <div class="home-shrdlu">SHRDLU</div>
+    <div class="home-sub">Terry Winograd · MIT · Artificial Intelligence Laboratory</div>
+  </div>
+
+  <div class="sections-grid">
+    <div class="sec-card" onclick="openSection('sec-intro')">
+      <span class="sec-num">01</span>
+      <span class="sec-icon">📜</span>
+      <span class="sec-label">Introducción</span>
+    </div>
+    <div class="sec-card" onclick="openSection('sec-planes')">
+      <span class="sec-num">02</span>
+      <span class="sec-icon">📐</span>
+      <span class="sec-label">Planos & Esquemas</span>
+    </div>
+    <div class="sec-card" onclick="openSection('sec-simulador')">
+      <span class="sec-num">03</span>
+      <span class="sec-icon">⚡</span>
+      <span class="sec-label">Simulador</span>
+    </div>
+    <div class="sec-card" onclick="openSection('sec-didactico')">
+      <span class="sec-num">04</span>
+      <span class="sec-icon">🧩</span>
+      <span class="sec-label">Sim. Didáctico</span>
+    </div>
+    <div class="sec-card" onclick="openSection('sec-algoritmo')">
+      <span class="sec-num">05</span>
+      <span class="sec-icon">🔢</span>
+      <span class="sec-label">Algoritmo</span>
+    </div>
+    <div class="sec-card" onclick="openSection('sec-hardware')">
+      <span class="sec-num">06</span>
+      <span class="sec-icon">🖥️</span>
+      <span class="sec-label">Hardware</span>
+    </div>
+    <div class="sec-card" onclick="openSection('sec-historia')">
+      <span class="sec-num">07</span>
+      <span class="sec-icon">📚</span>
+      <span class="sec-label">Historia</span>
+    </div>
+    <div class="sec-card" onclick="openSection('sec-entorno')">
+      <span class="sec-num">08</span>
+      <span class="sec-icon">🌐</span>
+      <span class="sec-label">Entorno</span>
+    </div>
+    <div class="sec-card" onclick="openSection('sec-epoca')">
+      <span class="sec-num">09</span>
+      <span class="sec-icon">🕰️</span>
+      <span class="sec-label">Época</span>
+    </div>
+    <div class="sec-card" onclick="openSection('sec-legado')">
+      <span class="sec-num">10</span>
+      <span class="sec-icon">🏛️</span>
+      <span class="sec-label">Legado</span>
+    </div>
+    <div class="sec-card" onclick="openSection('sec-galeria')">
+      <span class="sec-num">11</span>
+      <span class="sec-icon">🖼️</span>
+      <span class="sec-label">Galería</span>
+    </div>
+    <div class="sec-card" onclick="openSection('sec-videojuego')" style="border-color:rgba(255,80,120,0.3);background:rgba(255,80,120,0.04);">
+      <span class="sec-num" style="color:rgba(255,80,120,0.4);">12</span>
+      <span class="sec-icon">🎮</span>
+      <span class="sec-label" style="color:rgba(255,120,150,0.85);">Video Juego</span>
+    </div>
+  </div>
+
+  <div class="home-footer">
+    Haz clic en una sección · Presiona ESC para cerrar · MIT AI Lab
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 1: INTRODUCCIÓN
+══════════════════════════════════════ -->
+<div class="section-overlay" id="sec-intro">
+  <button class="sec-close" onclick="closeSection('sec-intro')">✕</button>
+  <div class="intro-grid">
+    <div class="intro-left">
+      <div class="intro-tag">MIT AI Laboratory · 1971</div>
+      <h1 class="intro-headline">El primer sistema que <em>entendió</em> el lenguaje humano</h1>
+      <ul class="intro-meta-list">
+        <li><span class="key">Autor</span><span class="val">Terry Winograd</span></li>
+        <li><span class="key">Año</span><span class="val">1971 (tesis doctoral)</span></li>
+        <li><span class="key">Institución</span><span class="val">Massachusetts Institute of Technology</span></li>
+        <li><span class="key">Lenguaje</span><span class="val">Micro-Planner / LISP</span></li>
+        <li><span class="key">Dominio</span><span class="val">Blocks World (Mundo de Bloques)</span></li>
+        <li><span class="key">Paradigma</span><span class="val">IA Simbólica / GOFAI</span></li>
+        <li><span class="key">Nombre</span><span class="val">acrónimo tipográfico de teletype</span></li>
+      </ul>
+    </div>
+    <div class="intro-right">
+      <p class="intro-body-text">
+        SHRDLU fue un programa de computadora desarrollado por Terry Winograd como parte de su tesis doctoral en el MIT. Su nombre proviene de las letras más frecuentes en el idioma inglés según los teclados de linotipias antiguas: <strong>ETAOIN SHRDLU</strong>.
+      </p>
+      <div class="intro-pull">
+        "El sistema podía responder preguntas, ejecutar órdenes y razonar sobre un mundo virtual de bloques coloreados en una superficie plana."
+      </div>
+      <p class="intro-body-text">
+        Lo revolucionario no era la tarea en sí —mover bloques— sino la <strong>profundidad de comprensión lingüística</strong>: SHRDLU entendía pronombres, referencias anafóricas, contexto conversacional y podía explicar sus propios razonamientos. Era capaz de responder preguntas como "¿Por qué hiciste eso?" con explicaciones coherentes.
+      </p>
+      <p class="intro-body-text">
+        SHRDLU marcó el cénit del optimismo en la <em>Inteligencia Artificial simbólica</em>, demostrando que una máquina podía mantener una conversación contextual sobre un dominio cerrado con una fluidez nunca antes vista. Su publicación generó un entusiasmo extraordinario en la comunidad científica —y también, a largo plazo, una reflexión profunda sobre los límites de los sistemas de conocimiento explícito.
+      </p>
+      
+      <div class="img-placeholder" >   
+         <img id="Terry Winograd "src="img/extracted/shrdlu-terry-winograd-01.webp"  
+             class="img-full" alt="..."
+             alt=" Terry Winograd" 
+             onclick="openLB(this.src)"
+             style="width:95%; cursor:zoom-in;" loading="lazy" decoding="async">
+      </div>  
+        <span class="img-icon">📷</span>
+        <span class="img-label">Terry Winograd · MIT · 1971<br>Jɨáɨe náɨraɨ óñedɨmakɨ káɨ komúiya jiyákɨna. <br>
+          <em>   Nadie es distinto a nosotros<br>Lo mismo pueden venir de cualquier parte a enseñar de lo nuestro.  </em>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 2: PLANOS Y ESQUEMAS
+══════════════════════════════════════ -->
+<div class="section-overlay" id="sec-planes">
+  <button class="sec-close" onclick="closeSection('sec-planes')">✕</button>
+  <div style="overflow-y:auto; height:100%;">
+    <div class="planes-header">
+      <div class="planes-title">Planos & Esquemas</div>
+      <div style="font-family:'Space Mono';font-size:0.7rem;color:rgba(255,255,255,0.5);letter-spacing:0.2em;margin-top:10px;">ARQUITECTURA INTERNA · REPRESENTACIÓN LÓGICA · MICROWORLD</div>
+    </div>
+    <div class="planes-content">
+      <!-- IMAGEN 2: Diagrama de arquitectura de SHRDLU -->
+      <!-- IMAGEN 2: reemplaza el siguiente .img-placeholder con tu Base64 -->
+      
+      <div class="img-placeholder" >
+      <img id=" Diagrama de Arquitectura"src="img/extracted/shrdlu-terry-winograd-02.webp"
+            class="img-full" alt="..."
+            onclick="openLB(this.src)"
+            style="width:65%; cursor:zoom-in;"
+            margin-bottom:40px;" loading="lazy" decoding="async">
+        <span class="img-icon">🗺️Diagrama de Arquitectura SHRDLU</span>
+        <span class="img-label"> Analizador Sintáctico → Semántico → Planner <br>........
+         <br>  Bu dáma íe abɨ́ri metábiya, metábiñena, kɨóñena <br>
+          <em>Nadie se envicia de su propio cuerpo, eso no se puede, nunca se debe ver.<br>.......<br> 
+          </em>
+      </div> 
+
+      <div class="blueprint-grid">
+        <div class="blueprint-card">
+          <div class="bp-num">01</div>
+          <div class="bp-title">Analizador Sintáctico (Parsing)</div>
+          <div class="bp-body">Sistema de gramática ATN (Augmented Transition Network). Analiza la estructura gramatical de cada oración de entrada, identificando sujetos, verbos, objetos, modificadores y cláusulas subordinadas.</div>
+          <div class="bp-schema">S  → NP VP
+NP → DET N | N | NP PP
+VP → V | V NP | V PP
+PP → PREP NP
+V  → [pick up, put, find, ...]
+N  → [block, pyramid, cube, ...]</div>
+        </div>
+        <div class="blueprint-card">
+          <div class="bp-num">02</div>
+          <div class="bp-title">Representación Semántica</div>
+          <div class="bp-body">Traducción de la estructura sintáctica a predicados lógicos de primer orden. Cada oración se convierte en una fórmula que el sistema puede evaluar contra su modelo del mundo.</div>
+          <div class="bp-schema">¿Qué bloque soporta la pirámide?
+→ (FIND ?x (AND (BLOCK ?x)
+              (SUPPORTS ?x PYRAMID1)))</div>
+        </div>
+        <div class="blueprint-card">
+          <div class="bp-num">03</div>
+          <div class="bp-title">Micro-Planner (Motor de Inferencia)</div>
+          <div class="bp-body">Lenguaje de planificación basado en Planner de Carl Hewitt. Ejecuta teoremas, retrocede cuando falla (backtracking) y construye planes de acción para cumplir objetivos.</div>
+          <div class="bp-schema">(THGOAL (ON BLOCK-A BLOCK-B))
+→ CLEARTOP(BLOCK-B)?
+  → YES → MOVE(BLOCK-A, BLOCK-B)
+  → NO  → UNSTACK_TOP(BLOCK-B)
+           → RETRY</div>
+        </div>
+        <div class="blueprint-card">
+          <div class="bp-num">04</div>
+          <div class="bp-title">Modelo del Mundo (World Model)</div>
+          <div class="bp-body">Base de datos interna con el estado completo del Blocks World: posición de cada objeto, relaciones espaciales, propiedades (color, forma, tamaño) y historial de acciones.</div>
+          <div class="bp-schema">OBJECTS: {BLOCK-A, BLOCK-B, PYRAMID-1}
+ON(PYRAMID-1, BLOCK-A): TRUE
+COLOR(BLOCK-A): RED
+COLOR(BLOCK-B): GREEN
+CLEARTOP(BLOCK-B): TRUE</div>
+        </div>
+        <div class="blueprint-card">
+          <div class="bp-num">05</div>
+          <div class="bp-title">Generador de Respuestas (NLG)</div>
+          <div class="bp-body">Traduce los resultados lógicos de vuelta al inglés natural. Genera frases coherentes, usa pronombres correctamente y puede verbalizar explicaciones de sus propios razonamientos.</div>
+          <div class="bp-schema">QUERY result: [BLOCK-B]
+OUTPUT: "The green block
+         supports the pyramid."</div>
+        </div>
+        <div class="blueprint-card">
+          <div class="bp-num">06</div>
+          <div class="bp-title">Gestor de Diálogo (Context)</div>
+          <div class="bp-body">Mantiene el contexto conversacional entre turnos. Resuelve referencias anafóricas ("it", "that", "the one I just moved"), interpreta elipsis y conecta el discurso coherentemente.</div>
+          <div class="bp-schema">TURN 1: "Pick up the red block."
+CONTEXT: [FOCUS=RED-BLOCK]
+TURN 2: "Now put it on the table."
+→ RESOLVES "it" → RED-BLOCK</div>
+        </div>
+      </div>
+
+      <!-- IMAGEN 3: Foto del Blocks World en terminal PDP-6 original -->
+      <!-- IMAGEN 3: reemplaza el siguiente .img-placeholder -->
+      <div class="img-placeholder" >   
+         <img id="SHRDLU(Mundo de Bloques)" src="img/extracted/shrdlu-terry-winograd-03.webp"  
+             class="img-full" alt="..."
+             alt=" Diagrama ATN Parser" 
+             onclick="openLB(this.src)"
+             style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+      </div>    
+          <span class="img-icon">🖼️ SHRDLU(Mundo de Bloques).</span>
+          <span class="img-label"> <br>Pantalla PDP-6: Blocks World<br>Terminal original MIT 1971<br>
+            <em>......<br> </em> ¿Si no hacemos este ejercicio empiezan a resurgir afecciones y dolencias,<br> que puede durar meses o incluso años?</span>
+        </div>
+        <!-- IMAGEN 4: Esquema del ATN parser de Winograd -->
+        <!-- IMAGEN 4: reemplaza el siguiente .img-placeholder -->
+        	 <div class="img-placeholder" >   
+             <img id=" Diagrama ATN Parser "src="img/extracted/shrdlu-terry-winograd-04.webp"  
+                class="img-full" alt="..."
+                alt=" " 
+                onclick="openLB(this.src)"
+                style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+          <span class="img-icon">🌳Diagrama ATN Parser</span>
+          <span class="img-label">
+            <br> <br>Augmented Transition Network<br> <br>....... </br>
+            <em>Hacer  deporte o sentadillas el tiempo se ralentizará y
+            <br> lo apreciaremos, cada  247 zeptosegundos que estamos en este planeta azul, verde </em><br>..........<br>
+           </span>
+            
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 3: SIMULADOR
+══════════════════════════════════════ -->
+<div class="section-overlay" id="sec-simulador">
+  <button class="sec-close" onclick="closeSection('sec-simulador')">✕</button>
+  <div class="sim-layout" style="height:100%;overflow:hidden;">
+    <div class="sim-left" style="overflow-y:auto;">
+      <div class="sim-header">SIMULADOR</div>
+      <div class="sim-sub">SHRDLU · BLOCKS WORLD · TERMINAL INTERACTIVA</div>
+      <div class="canvas-wrap">
+        <canvas id="blocksCanvas" width="540" height="320"></canvas>
+      </div>
+      <div class="sim-btns">
+        <button class="sim-btn" id="btnMoverPiramide">▶ Mover pirámide → verde</button>
+        <button class="sim-btn" id="btnApilarRojo">▶ Apilar rojo sobre verde</button>
+        <button class="sim-btn" id="btnResetMundo">↺ Reset mundo</button>
+      </div>
+      <div style="background:rgba(0,255,65,0.04);border:1px solid rgba(0,255,65,0.1);border-radius:4px;padding:14px;font-family:'Space Mono';font-size:0.62rem;color:rgba(0,255,65,0.5);line-height:1.7;">
+        LÓGICA ACTIVA:<br>
+        ∀x (Bloque(x) ∧ ¬Pirámide(x) → PuedeSoportar(x))<br>
+        ∃x,y: Sobre(x,y) ↔ Apoya(y,x)<br>
+        (CLEARTOP ?b) ↔ ¬∃z: (ON ?z ?b)
+      </div>
+    </div>
+    <div class="sim-right" style="overflow-y:auto;">
+      <div style="font-family:'Space Mono';font-size:0.7rem;color:rgba(0,255,65,0.5);letter-spacing:0.2em;margin-bottom:14px;">INTERFAZ LENGUAJE NATURAL</div>
+      <div class="chat-terminal" id="chatLog"></div>
+      <div class="terminal-input-wrap">
+        <span class="terminal-prompt">$</span>
+        <input class="terminal-input" id="userInput" type="text" placeholder="Escribe una pregunta u orden..." autocomplete="off">
+        <button class="terminal-send" id="sendBtn">ENTER</button>
+      </div>
+      <div style="margin-top:14px;font-family:'Space Mono';font-size:0.6rem;color:rgba(0,255,65,0.35);line-height:1.9;">
+        COMANDOS SUGERIDOS:<br>
+        · ¿Qué color tiene la pirámide?<br>
+        · ¿Qué bloque sostiene la pirámide?<br>
+        · Apila el bloque rojo sobre el verde<br>
+        · Mover pirámide azul sobre verde<br>
+        · ¿Cuántos cubos hay?<br>
+        · ¿Hay algo encima del bloque rojo?<br>
+        · Reset / Reiniciar
+      </div>
+      <div class="parse-box" id="syntaxTreeDisplay">
+[S → NP VP]  |  [NP → DET N | N]  |  [VP → VERB NP]
+<span id="dynamicParse">⚡ Esperando consulta del usuario...</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 4: SIMULADOR DIDÁCTICO
+══════════════════════════════════════ -->
+<div class="section-overlay" id="sec-didactico">
+  <button class="sec-close" onclick="closeSection('sec-didactico')">✕</button>
+  <div style="overflow-y:auto;height:100%;">
+    <div class="didac-header">
+      <div class="didac-title">Simulador Didáctico</div>
+      <div class="didac-sub">Paso a paso · Cómo razona SHRDLU</div>
+    </div>
+    <div class="didac-steps">
+      <div class="didac-step">
+        <div class="didac-step-num">1</div>
+        <span class="didac-step-icon">📥</span>
+        <div class="didac-step-title">Entrada del Usuario</div>
+        <div class="didac-step-body">El usuario escribe una oración en inglés natural. SHRDLU tokeniza la entrada y la prepara para el análisis sintáctico.</div>
+        <div class="didac-code">INPUT: "Pick up a big red block."
+TOKENS: [Pick][up][a][big][red][block][.]
+LEXICON-LOOKUP: VERB=pick-up, 
+  DET=a, ADJ=[big,red], N=block</div>
+      </div>
+      <div class="didac-step">
+        <div class="didac-step-num">2</div>
+        <span class="didac-step-icon">🌳</span>
+        <div class="didac-step-title">Análisis Sintáctico ATN</div>
+        <div class="didac-step-body">La red de transición aumentada recorre el árbol gramatical, identificando la estructura de constituyentes de la oración.</div>
+        <div class="didac-code">[S [VP [V pick-up]
+       [NP [DET a]
+           [ADJP [ADJ big]
+                 [ADJ red]]
+           [N block]]]]</div>
+      </div>
+      <div class="didac-step">
+        <div class="didac-step-num">3</div>
+        <span class="didac-step-icon">🧠</span>
+        <div class="didac-step-title">Interpretación Semántica</div>
+        <div class="didac-step-body">El analizador semántico convierte el árbol sintáctico en una expresión lógica que el sistema puede evaluar.</div>
+        <div class="didac-code">(FIND ?x 
+  (AND (BLOCK ?x)
+       (COLOR ?x RED)
+       (SIZE ?x BIG)
+       (CLEARTOP ?x)))</div>
+      </div>
+      <div class="didac-step">
+        <div class="didac-step-num">4</div>
+        <span class="didac-step-icon">🔍</span>
+        <div class="didac-step-title">Consulta al Modelo del Mundo</div>
+        <div class="didac-step-body">Micro-Planner evalúa la fórmula lógica contra la base de datos interna del mundo. Busca el objeto que satisface todas las condiciones.</div>
+        <div class="didac-code">WORLD-DB:
+  BLOCK-A: COLOR=RED, SIZE=LARGE ✓
+  BLOCK-B: COLOR=GREEN, SIZE=SM  ✗
+  BLOCK-C: COLOR=RED, SIZE=SM    ✗
+→ FOUND: BLOCK-A (único candidato)</div>
+      </div>
+      <div class="didac-step">
+        <div class="didac-step-num">5</div>
+        <span class="didac-step-icon">📋</span>
+        <div class="didac-step-title">Planificación de Acciones</div>
+        <div class="didac-step-body">Si la orden requiere acciones, el planificador genera una secuencia de pasos para cumplir el objetivo, con backtracking si falla.</div>
+        <div class="didac-code">GOAL: (HOLDING BLOCK-A)
+PLAN:
+  1. (CLEARTOP BLOCK-A)? → TRUE
+  2. (PICKUP BLOCK-A)
+  3. UPDATE-WORLD: 
+     (HOLDING ROBOT BLOCK-A)</div>
+      </div>
+      <div class="didac-step">
+        <div class="didac-step-num">6</div>
+        <span class="didac-step-icon">💬</span>
+        <div class="didac-step-title">Generación de Respuesta</div>
+        <div class="didac-step-body">El generador de lenguaje natural convierte el resultado lógico en una respuesta en inglés coherente y contextualmente apropiada.</div>
+        <div class="didac-code">RESULT: (HOLDING ROBOT BLOCK-A)
+→ NLG-TEMPLATE: "OK."
+   [or "I have picked up 
+    the big red block."]
+OUTPUT: "OK."</div>
+      </div>
+    </div>
+    <div class="didac-demo">
+      <div class="didac-demo-title">▶ Demo Paso a Paso Interactiva</div>
+      <div class="step-buttons" id="stepBtns">
+        <button class="step-btn" onclick="showStep(0)">1. Entrada</button>
+        <button class="step-btn" onclick="showStep(1)">2. Tokens</button>
+        <button class="step-btn" onclick="showStep(2)">3. Sintaxis</button>
+        <button class="step-btn" onclick="showStep(3)">4. Semántica</button>
+        <button class="step-btn" onclick="showStep(4)">5. Consulta</button>
+        <button class="step-btn" onclick="showStep(5)">6. Plan</button>
+        <button class="step-btn" onclick="showStep(6)">7. Respuesta</button>
+      </div>
+      <div class="step-display" id="stepDisplay">Selecciona un paso para ver el procesamiento interno de SHRDLU...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 5: ALGORITMO
+══════════════════════════════════════ -->
+<div class="section-overlay" id="sec-algoritmo">
+  <button class="sec-close" onclick="closeSection('sec-algoritmo')">✕</button>
+  <div style="overflow-y:auto;height:100%;">
+    <div class="algo-hero">
+      <div>
+        <div class="algo-title">ALGO<span>RITMO</span></div>
+      </div>
+      <div class="algo-desc">
+        SHRDLU implementa un sistema de procesamiento de lenguaje natural en cadena: cada capa transforma la representación de la oración, desde texto crudo hasta acciones físicas en el mundo virtual. El corazón es Micro-Planner, un lenguaje de programación lógica que precede a Prolog en casi una década.
+      </div>
+    </div>
+    <div class="algo-pipeline">
+      <div class="algo-stage">
+        <div class="algo-node">A</div>
+        <div class="algo-stage-content">
+          <div class="algo-stage-title">Lexical Analysis · Análisis Léxico</div>
+          <div class="algo-stage-body">Cada palabra es clasificada según el diccionario interno. SHRDLU conoce sustantivos (block, pyramid, table), verbos (pick up, put down, find, stack), determinantes, adjetivos de color y tamaño, pronombres y conectivos lógicos (and, or, not).</div>
+          <div class="algo-code"><span class="comment">; Diccionario SHRDLU (fragmento en LISP)</span>
+(DEFINE LEXICON
+  '((BLOCK    (NOUN PHYSICAL-OBJECT))
+    (PYRAMID  (NOUN PHYSICAL-OBJECT PYRAMID))
+    (RED      (ADJ  (COLOR RED)))
+    (PICK-UP  (VERB (ACTION GRASP)))
+    (ON       (PREP (RELATION SUPPORTS)))))
+</div>
+        </div>
+      </div>
+      <div class="algo-stage">
+        <div class="algo-node">B</div>
+        <div class="algo-stage-content">
+          <div class="algo-stage-title">ATN Parsing · Red de Transición Aumentada</div>
+          <div class="algo-stage-body">El parser ATN de Winograd navega un grafo de estados para construir el árbol de constituyentes. Si un camino falla, retrocede y prueba alternativas. Es un parser top-down con backtracking.</div>
+          <div class="algo-code"><span class="comment">; Fragmento de reglas ATN</span>
+(DEFINE-ATN NP
+  (STATE START
+    (CAT DET → NP/DET)
+    (CAT N   → NP/DONE)
+    (PUSH ADJP → NP/ADJP))
+  (STATE NP/DET
+    (PUSH ADJP → NP/ADJP)
+    (CAT N → NP/DONE)))</div>
+        </div>
+      </div>
+      <div class="algo-stage">
+        <div class="algo-node">C</div>
+        <div class="algo-stage-content">
+          <div class="algo-stage-title">Semantic Interpretation · Semántica Composicional</div>
+          <div class="algo-stage-body">La semántica se construye composicionalmente: el significado de una frase es función del significado de sus partes. Se usan predicados de primer orden para representar objetos, propiedades y relaciones.</div>
+          <div class="algo-code"><span class="comment">; "the big red block that supports the pyramid"</span>
+(THE ?x
+  (AND (BLOCK ?x)
+       (BIG ?x)
+       (RED ?x)
+       (SUPPORTS ?x PYRAMID1)))
+
+<span class="comment">; Cuantificador THE = descripción definida única</span></div>
+        </div>
+      </div>
+      <div class="algo-stage">
+        <div class="algo-node">D</div>
+        <div class="algo-stage-content">
+          <div class="algo-stage-title">Micro-Planner · Motor de Inferencia y Planificación</div>
+          <div class="algo-stage-body">Micro-Planner es el núcleo ejecutivo. Usa teoremas (THGOAL, THASSERT, THDELETE) para probar objetivos y modificar la base de datos del mundo. Implementa búsqueda con backtracking automático.</div>
+          <div class="algo-code"><span class="comment">; Teorema: cómo limpiar la cima de un bloque</span>
+(THCONC (CLEARTOP ?X)
+  (THGOAL (NOTHING-ON ?X))
+  (THPROG ()
+    (THFIND ALL ?OBJ (ON ?OBJ ?X)
+      (THGOAL (GET-RID-OF ?OBJ)))))
+
+<span class="keyword">(THGOAL (ON BLOCK-A TABLE1))</span>
+<span class="comment">→ Prueba precondiciones, ejecuta plan</span></div>
+        </div>
+      </div>
+      <div class="algo-stage">
+        <div class="algo-node">E</div>
+        <div class="algo-stage-content">
+          <div class="algo-stage-title">World Model Update · Actualización del Mundo</div>
+          <div class="algo-stage-body">Tras cada acción exitosa, SHRDLU actualiza su representación interna del mundo: agrega nuevas relaciones (THASSERT), elimina las invalidadas (THDELETE) y mantiene coherencia lógica.</div>
+          <div class="algo-code"><span class="comment">; Antes de mover BLOCK-A a TABLE1:</span>
+<span class="keyword">(THDELETE (ON BLOCK-A BLOCK-B))</span>
+<span class="keyword">(THASSERT (ON BLOCK-A TABLE1))</span>
+<span class="keyword">(THASSERT (CLEARTOP BLOCK-B))</span>
+<span class="string">"OK." ; Respuesta al usuario</span></div>
+        </div>
+      </div>
+      <div class="algo-stage">
+        <div class="algo-node">F</div>
+        <div class="algo-stage-content">
+          <div class="algo-stage-title">Discourse Model · Modelo de Discurso</div>
+          <div class="algo-stage-body">El modelo de discurso rastrea el foco de atención, resuelve pronombres y elipsis, y conecta turnos conversacionales. Es lo que permite responder "¿Por qué lo hiciste?" con coherencia.</div>
+          <div class="algo-code"><span class="comment">; Resolución de "it" en contexto</span>
+PREV-FOCUS: BLOCK-A (rojo grande)
+USER: <span class="string">"Put it on the table."</span>
+→ RESOLVE: <span class="keyword">"it"</span> = BLOCK-A
+→ GOAL: (ON BLOCK-A TABLE1)</div>
+        </div>
+      </div>
+    </div>
+    <div class="algo-grid">
+      <div class="algo-panel">
+        <div style="font-family:'Space Mono';font-size:0.72rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--amber);margin-bottom:16px;">Complejidad del Sistema</div>
+        <div style="font-family:'IBM Plex Mono';font-size:0.7rem;color:rgba(255,255,255,0.6);line-height:1.8;">
+          • ~250 reglas gramaticales ATN<br>
+          • ~50 teoremas de Micro-Planner<br>
+          • Diccionario de ~200 palabras<br>
+          • ~9,700 líneas de código LISP<br>
+          • Tiempo respuesta: 1-5 segundos<br>
+          • Memoria requerida: 256 KB
+        </div>
+      </div>
+      <div class="algo-panel">
+        <div style="font-family:'Space Mono';font-size:0.72rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--amber);margin-bottom:16px;">Innovaciones Algorítmicas</div>
+        <div style="font-family:'IBM Plex Mono';font-size:0.7rem;color:rgba(255,255,255,0.6);line-height:1.8;">
+          • Primera semántica composicional<br>
+          • Resolución anafórica en diálogo<br>
+          • Planificación con backtracking<br>
+          • Metarazonamiento ("¿Por qué?")<br>
+          • Base de datos dinámica coherente<br>
+          • Integración sintaxis-semántica
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 6: HARDWARE
+══════════════════════════════════════ -->
+<div class="section-overlay" id="sec-hardware">
+  <button class="sec-close" onclick="closeSection('sec-hardware')">✕</button>
+  <div style="overflow-y:auto;height:100%;">
+    <div class="hw-hero">
+      <div>
+        <div class="hw-title">El Hardware de 1971</div>
+        <div class="hw-body">
+          SHRDLU corrió en una de las máquinas más poderosas de su época: el <strong>PDP-6</strong> y posteriormente el <strong>PDP-10</strong> de Digital Equipment Corporation. Estas máquinas, instaladas en el MIT AI Lab, eran compartidas por docenas de investigadores mediante tiempo compartido (time-sharing).
+        </div>
+        <div class="hw-body" style="margin-top:16px;"><br>......<br>
+          Lo que hoy cabe en un chip de silicio del tamaño de una uña ocupaba entonces armarios enteros con 256 kilobytes de memoria de núcleos magnéticos. El procesador operaba a 1 MHz. Y en ese contexto, SHRDLU tardaba entre 1 y 5 segundos en responder —lo que se consideraba notablemente rápido.
+        </div>
+      </div>
+      <div class="hw-specs">
+        <div class="hw-spec-row">
+          <div class="hw-spec-key">Computadora</div>
+          <div class="hw-spec-val">DEC PDP-6 / PDP-10</div>
+        </div>
+        <div class="hw-spec-row">
+          <div class="hw-spec-key">Fabricante</div>
+          <div class="hw-spec-val">Digital Equipment Corporation</div>
+        </div>
+        <div class="hw-spec-row">
+          <div class="hw-spec-key">RAM</div>
+          <div class="hw-spec-val">256 KB (núcleos magnéticos)</div>
+        </div>
+        <div class="hw-spec-row">
+          <div class="hw-spec-key">CPU</div>
+          <div class="hw-spec-val">36-bit word, ~1 MHz equiv.</div>
+        </div>
+        <div class="hw-spec-row">
+          <div class="hw-spec-key">SO</div>
+          <div class="hw-spec-val">ITS (Incompatible Timesharing System)</div>
+        </div>
+        <div class="hw-spec-row">
+          <div class="hw-spec-key">Terminal</div>
+          <div class="hw-spec-val">Teletipo ASR-33 / VT05</div>
+        </div>
+        <div class="hw-spec-row">
+          <div class="hw-spec-key">Lenguaje</div>
+          <div class="hw-spec-val">LISP 1.5 / Micro-Planner</div>
+        </div>
+        <div class="hw-spec-row">
+          <div class="hw-spec-key">Peso máquina</div>
+          <div class="hw-spec-val">~900 kg (armario completo)</div>
+        </div>
+        <div class="hw-spec-row">
+          <div class="hw-spec-key">Costo (1971)</div>
+          <div class="hw-spec-val">~$200,000 USD</div>
+        </div>
+        <div class="hw-spec-row">
+          <div class="hw-spec-key">Visualización</div>
+          <div class="hw-spec-val">Pantalla vectorial / teletipo</div>
+        </div>
+      </div>
+    </div>
+    <div class="hw-gallery">
+      <!-- IMAGEN 5: Foto del PDP-10 en el MIT AI Lab -->
+      <!-- IMAGEN 5: reemplaza este bloque -->
+      <div class="img-placeholder" >   
+         <img id="SHRDLU(Mundo de Bloques)" src="img/extracted/shrdlu-terry-winograd-05.webp"  
+             class="img-full" alt="..."
+             alt=" Diagrama ATN Parser" 
+             onclick="openLB(this.src)"
+             style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+          <span class="img-icon">🖥️DEC PDP-10 · MIT AI Lab</span>
+          <span class="img-label"> <br>DEC PDP-10 · <br>MIT Artificial Intelligence Laboratory · ca. 1971<br>........ <br>
+          <em>Ego verdadero: Es Agachar la cabeza a si pudiéramos tenerla bien de frente, <br>sentiremos el placer de la sencilles, perfil bajo y modestia que engrandece.</em> .<br>.......<br>
+          </span>
+        </div>
+        
+      </div>
+      <!-- IMAGEN 6: Teletipo ASR-33 -->
+      <!-- IMAGEN 6: reemplaza este bloque -->
+      <div class="hw-img-card">
+         <div class="img-placeholder" >   
+         <img id="Teletipo ASR-33" src="img/extracted/shrdlu-terry-winograd-06.webp"  
+             class="img-full" alt="..."
+             alt=" Diagrama ATN Parser" 
+             onclick="openLB(this.src)"
+             style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+          <span class="img-icon">⌨️Teletipo ASR-33<br>Terminal de la época</span>
+          <span class="img-label">Teletipo ASR-33 · Dispositivo de entrada/salida estándar · 1971<br>......<br> Lo espiritual Tener la conexión con lo mágico, celestial.
+             <br>.La naturaleza y lo que nos rodea sin comentar, pero disfrutarlo <em>
+              <br>...... </em></span>
+        </div>
+      </div>
+      <!-- IMAGEN 7: Núcleos magnéticos de memoria -->
+      <!-- IMAGEN 7: reemplaza este bloque -->
+      <div class="hw-img-card">
+        <div class="img-placeholder" >   
+         <img id="Núcleos Magnéticos de Memoria" src="img/extracted/shrdlu-terry-winograd-07.webp"  
+             class="img-full" alt="..."
+             alt=" Diagrama ATN Parser" 
+             onclick="openLB(this.src)"
+             style="width:65%; cursor:zoom-in;" loading="lazy" decoding="async">
+          <span class="img-icon">🧲Memoria de núcleos magnéticos·<br>(core memory)Tecnología RAM de la era</span>
+          <span class="img-label">......<br>La mayoría de mis propósitos tras hacer práctica, error, acierto se potenciará sin darnos cuenta  
+            <br>Tras sobrevivir a la incertidumbre, estos cambios darán compresión. 
+             <br> Resaltarán lo mejor de nuestra existencia <br>.....</span>
+        </div>
+        <div class="hw-img-caption">La genialidad de lo imperfecto:<br> es que te dará un sentido o la dulce miel de tratar de convertirlo en lo que tú crees que es perfecto, pero lógico la perfección no existe </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 7: HISTORIA
+══════════════════════════════════════ -->
+<div class="section-overlay" id="sec-historia">
+  <button class="sec-close" onclick="closeSection('sec-historia')">✕</button>
+  <div style="overflow-y:auto;height:100%;">
+    <div class="hist-masthead">
+      <div class="hist-cat">Cronología · Historia de la Inteligencia Artificial</div>
+      <h2 class="hist-hl">De Turing a SHRDLU: el camino hacia la comprensión del lenguaje</h2>
+    </div>
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-year">1950</div>
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-title">Test de Turing · Alan Turing</div>
+          <div class="tl-body">Alan Turing publica "Computing Machinery and Intelligence", proponiendo el Test de Turing como criterio de inteligencia. Plantea la pregunta: "¿Puede una máquina pensar?" Sienta las bases filosóficas para los sistemas conversacionales.</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">1956</div>
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-title">Conferencia de Dartmouth · Nace la IA</div>
+          <div class="tl-body">McCarthy, Minsky, Shannon y otros acuñan el término "Inteligencia Artificial". Promesas ambiciosas: en 20 años las máquinas harán todo lo que un humano. Se inicia la era dorada de la IA simbólica.</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">1958</div>
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-title">LISP · John McCarthy</div>
+          <div class="tl-body">McCarthy desarrolla LISP (LISt Processing), el lenguaje que se convierte en la lengua franca de la IA. Su capacidad de manipular símbolos lo hace ideal para representar conocimiento. SHRDLU heredará esta base.</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">1966</div>
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-title">ELIZA · Joseph Weizenbaum (MIT)</div>
+          <div class="tl-body">El primer chatbot de la historia simula un psicoterapeuta usando patrones de sustitución. Impresiona a usuarios sin entender nada. Weizenbaum quedará perturbado por la ingenuidad de quienes creen estar hablando con una entidad real.</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">1969</div>
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-title">Micro-Planner · Carl Hewitt (MIT)</div>
+          <div class="tl-body">Hewitt crea Micro-Planner, un lenguaje de programación lógica con backtracking automático. Winograd lo adopta como motor de inferencia para SHRDLU. Es un precursor directo de Prolog (1972).</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year tl-year-hl" style="color:var(--amber);">1971</div>
+        <div class="tl-dot highlight"></div>
+        <div class="tl-content">
+          <div class="tl-title" style="font-size:1.5rem;">✦ SHRDLU · Terry Winograd (MIT)</div>
+          <div class="tl-body">Winograd defiende su tesis doctoral. SHRDLU es presentado al mundo. La comunidad científica queda maravillada: por primera vez una máquina mantiene conversaciones coherentes y contextuales sobre un dominio. <em>Time Magazine</em> y publicaciones mainstream cubren el evento.</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">1973</div>
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-title">Informe Lighthill · Primer Invierno de la IA</div>
+          <div class="tl-body">James Lighthill publica una crítica devastadora de la IA para el Consejo de Investigación del Reino Unido. Los gobiernos recortan fondos. El optimismo de los años 60 choca con la realidad de los sistemas frágiles fuera de dominios cerrados.</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">1975</div>
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-title">Winograd abandona la IA simbólica</div>
+          <div class="tl-body">Profundamente influenciado por Dreyfus y por las reflexiones de Heidegger, Winograd comienza a dudar del enfoque simbólico. Concluye que el lenguaje no puede reducirse a reglas formales: depende del cuerpo, la experiencia y el contexto cultural.</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">1986</div>
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-title">Understanding Computers and Cognition</div>
+          <div class="tl-body">Winograd y Fernando Flores publican una crítica filosófica profunda de la IA racionalista. El libro se vuelve canónico e influye enormemente en la interacción humano-computadora y el diseño de software.</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">2012+</div>
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-title">El esquema Winograd / Winogrande</div>
+          <div class="tl-body">Para evaluar la comprensión del lenguaje en sistemas modernos, Levesque propone el "Winograd Schema Challenge": frases que requieren sentido común. Winogrande (2019) escala este benchmark. El legado de SHRDLU vive en la evaluación de LLMs modernos.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 8: ENTORNO
+══════════════════════════════════════ -->
+<div class="section-overlay" id="sec-entorno">
+  <button class="sec-close" onclick="closeSection('sec-entorno')">✕</button>
+  <div style="overflow-y:auto;height:100%;">
+    <div class="entorno-hero">
+      <div>
+        <div class="entorno-title">Entorno<br><span>Técnico</span></div>
+        <div class="entorno-body">
+          SHRDLU opera dentro de un entorno perfectamente definido: el <em>Blocks World</em>. Un universo minimalista pero lógicamente completo, donde cada objeto, relación y acción puede representarse en lógica de predicados. Esta restricción intencional del dominio es lo que permitió el éxito del sistema.
+        </div>
+        <div class="entorno-body" style="margin-top:16px;">
+          El entorno técnico incluye la PDP-10, el sistema operativo ITS del MIT, el intérprete LISP, el lenguaje Micro-Planner, y la interfaz de teletipo o terminal de texto. Todo interconectado para dar vida al primer diálogo machine-humano verdaderamente impresionante.
+        </div>
+      </div>
+      <div>
+        <div style="background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.15);border-radius:8px;padding:24px;font-family:'IBM Plex Mono';font-size:0.68rem;color:rgba(200,230,255,0.8);line-height:1.8;">
+BLOCKS WORLD — ESTADO DEL MUNDO
+═══════════════════════════════
+OBJETOS:
+  BLOCK-A  [color=RED,   size=LARGE]
+  BLOCK-B  [color=GREEN, size=SMALL]
+  BLOCK-C  [color=BLUE,  size=LARGE]
+  PYRAMID1 [color=BLUE,  type=PYRAMID]
+  TABLE1   [type=SURFACE]
+
+RELACIONES:
+  (ON PYRAMID1 BLOCK-A) ← TRUE
+  (ON BLOCK-A TABLE1)   ← TRUE
+  (ON BLOCK-B TABLE1)   ← TRUE
+  (CLEARTOP BLOCK-B)    ← TRUE
+  (CLEARTOP PYRAMID1)   ← TRUE
+
+ROBOT-ARM:
+  (HOLDING ROBOT NOTHING)
+        </div>
+      </div>
+    </div>
+    <div class="entorno-components">
+      <div class="entorno-comp">
+        <div class="ec-icon">🧊</div>
+        <div class="ec-title">Blocks World (Micro-mundo)</div>
+        <div class="ec-body">Superficie plana + objetos geométricos (cubos, pirámides). Todo modelado como hechos lógicos en una base de datos. Dominio cerrado: garantía de completitud representacional.</div>
+      </div>
+      <div class="entorno-comp">
+        <div class="ec-icon">🦾</div>
+        <div class="ec-title">Robot Arm (Brazo Virtual)</div>
+        <div class="ec-body">El agente ejecutor. Puede coger (GRASP), soltar (UNGRASP) y mover (MOVE) bloques. Obedece restricciones físicas: no puede sostener más de un objeto, no puede mover lo que está debajo de otro.</div>
+      </div>
+      <div class="entorno-comp">
+        <div class="ec-icon">💻</div>
+        <div class="ec-title">Interfaz NLP (Lenguaje Natural)</div>
+        <div class="ec-body">El punto de entrada. Acepta texto en inglés, lo tokeniza y lo pasa al analizador ATN. Soporta preguntas (interrogativas directas e indirectas), órdenes (imperativas), afirmaciones y consultas sobre el propio sistema.</div>
+      </div>
+      <div class="entorno-comp">
+        <div class="ec-icon">🗃️</div>
+        <div class="ec-title">Base de Conocimiento</div>
+        <div class="ec-body">Repositorio dinámico de hechos sobre el mundo. Se actualiza tras cada acción exitosa. Permite consultas sobre el estado pasado, presente y la justificación de acciones ("¿Por qué hiciste eso?").</div>
+      </div>
+      <div class="entorno-comp">
+        <div class="ec-icon">🔄</div>
+        <div class="ec-title">Ciclo Percepción-Acción</div>
+        <div class="ec-body">INPUT (texto) → PARSE → INTERPRET → QUERY/PLAN → EXECUTE → UPDATE → RESPOND. El ciclo completo en cada turno conversacional. Un prototipo del loop agente-entorno que define la IA moderna.</div>
+      </div>
+      <div class="entorno-comp">
+        <div class="ec-icon">📊</div>
+        <div class="ec-title">Visualización</div>
+        <div class="ec-body">Originalmente en teletipo ASCII. Versiones posteriores con pantalla vectorial CRT mostraban los bloques en perspectiva 3D isométrica. La GUI era secundaria; el diálogo era el centro.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 9: ENTORNO DE LA ÉPOCA
+══════════════════════════════════════ -->
+<div class="section-overlay" id="sec-epoca">
+  <button class="sec-close" onclick="closeSection('sec-epoca')">✕</button>
+  <div style="overflow-y:auto;height:100%;">
+    <div class="epoca-banner">
+      <div class="epoca-banner-title">El Mundo en 1971</div>
+      <div class="epoca-banner-sub">Contexto Cultural, Científico y Tecnológico de la Era</div>
+    </div>
+    <div class="epoca-facts">
+      <div class="fact-box">
+        <span class="fact-num">4KB</span>
+        <span class="fact-label">RAM del Intel 4004 (primer microprocesador, 1971)</span>
+      </div>
+      <div class="fact-box">
+        <span class="fact-num">$200K</span>
+        <span class="fact-label">Costo de una computadora universitaria</span>
+      </div>
+      <div class="fact-box">
+        <span class="fact-num">2</span>
+        <span class="fact-label">Años desde Apollo 11 en la Luna</span>
+      </div>
+      <div class="fact-box">
+        <span class="fact-num">ARPA</span>
+        <span class="fact-label">Precursor de Internet: ARPANet tiene 23 nodos</span>
+      </div>
+      <div class="fact-box">
+        <span class="fact-num">10K</span>
+        <span class="fact-label">Usuarios de computadora en todo EE.UU.</span>
+      </div>
+      <div class="fact-box">
+        <span class="fact-num">UNIX</span>
+        <span class="fact-label">Bell Labs lanza UNIX ese mismo año</span>
+      </div>
+    </div>
+    <div class="epoca-content">
+      <div class="epoca-card">
+        <div class="ec2-title">El MIT AI Lab en 1971</div>
+        <div class="ec2-body">El Laboratorio de Inteligencia Artificial del MIT, fundado por Minsky y McCarthy, era el epicentro mundial de la investigación en IA. Financiado por DARPA con generosidad inusitada, reunía a los mejores matemáticos, lingüistas y programadores de la época. El ambiente era utópico: se creía genuinamente que en una década las máquinas superarían la inteligencia humana.</div>
+      </div>
+      <div class="epoca-card">
+        <div class="ec2-title">La Guerra Fría y la Carrera Tecnológica</div>
+        <div class="ec2-body">Vietnam, la carrera espacial y la tensión nuclear alimentaban la inversión masiva en tecnología. DARPA (entonces ARPA) financiaba la IA como herramienta estratégica: traductores automáticos para espionaje, sistemas de reconocimiento de habla para inteligencia militar. El optimismo era también geopolítico.</div>
+      </div>
+      <div class="epoca-card">
+        <div class="ec2-title">El Florecimiento de la Lingüística Computacional</div>
+        <div class="ec2-body">Chomsky había revolucionado la lingüística con su gramática generativa (1957). La idea de que el lenguaje podía describirse con reglas formales era el fundamento teórico de toda la NLP de la época. SHRDLU era la culminación práctica de esa visión: si hay reglas, una máquina puede aprenderlas y usarlas.</div>
+      </div>
+      <div class="epoca-card">
+        <div class="ec2-title">La Filosofía del Optimismo Racionalista</div>
+        <div class="ec2-body">El clima filosófico era de un racionalismo audaz: la mente como máquina de cómputo, el lenguaje como sistema formal, el conocimiento como conjunto de hechos representables. Descartes y Leibniz resurgen en forma de programas LISP. No faltará mucho para que Dreyfus y Winograd mismo desafíen esa visión desde Heidegger y Wittgenstein.</div>
+      </div>
+      <div class="epoca-card">
+        <div class="ec2-title">La Cultura Hacker del MIT</div>
+        <div class="ec2-body">El AI Lab cultivaba una cultura de libertad radical: código abierto antes de que existiera el término, acceso irrestricto a las máquinas, colaboración sin jerarquías. Los hackers del MIT compartían programas, ideas y pizza a las 3am frente a terminales de teletipo. SHRDLU nació en ese ambiente de creatividad febril.</div>
+      </div>
+      <div class="epoca-card">
+        <div class="ec2-title">La Reacción del Mundo</div>
+        <div class="ec2-body">La recepción de SHRDLU fue electrizante. La prensa popular lo cubrió como si la inteligencia artificial hubiera llegado. Investigadores de todo el mundo visitaban el MIT para ver las demostraciones. La tesis de Winograd se distribuyó en fotocopias por todo el planeta antes de publicarse formalmente. Era el ChatGPT de 1971.</div>
+      </div>
+    </div>
+
+    <!-- IMAGEN 8: Foto del MIT AI Lab años 70 -->
+    <!-- IMAGEN 8: reemplaza este bloque -->
+    <div class="img-placeholder" >   
+         <img id="SHRDLU(Mundo de Bloques)" src="img/extracted/shrdlu-terry-winograd-08.webp"  
+             class="img-full" alt="..."
+             alt=" Diagrama ATN Parser" 
+             onclick="openLB(this.src)"
+             style="width:65%; cursor:zoom-in;" loading="lazy" decoding="async">
+        <span class="img-icon">🏛️INVESTIGADORES MARVIN MINSKY, JHON MCCARTHY (TERMINALES PDP) </span>
+        <span class="img-label"> MIT Artificial Intelligence Laboratory · Años 1971
+          <br>.....<br> Dar sin esperar recibir es aumentar tu vibra de la riqueza,<br> aumentas de forma drástica de contribuir a las sonrisas de tu entorno<br>Familiares, amigos, compañeros de la vida o un extraño <br>....</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 10: LEGADO
+══════════════════════════════════════ -->
+<div class="section-overlay" id="sec-legado">
+  <button class="sec-close" onclick="closeSection('sec-legado')">✕</button>
+  <div style="overflow-y:auto;height:100%;">
+    <div class="legado-cover">
+      <div class="legado-title">Legado</div>
+      <div class="legado-sub">El impacto duradero de SHRDLU en la ciencia, la filosofía y la tecnología moderna</div>
+    </div>
+    <div class="legado-grid">
+      <div class="legado-card">
+        <span class="lc-icon">🧬</span>
+        <div class="lc-title">NLP Moderno</div>
+        <div class="lc-body">SHRDLU estableció los conceptos fundamentales del procesamiento de lenguaje natural: análisis sintáctico, semántica composicional, resolución de referencias, gestión del discurso. Toda la cadena NLP actual —incluyendo los transformers— puede trazarse conceptualmente hasta estas ideas.</div>
+      </div>
+      <div class="legado-card">
+        <span class="lc-icon">🤖</span>
+        <div class="lc-title">Agentes Conversacionales</div>
+        <div class="lc-body">SHRDLU es el ancestro directo de Siri, Alexa, Google Assistant y ChatGPT. No tecnológicamente —los enfoques son radicalmente distintos— sino conceptualmente: la visión de una máquina que entiende lenguaje y actúa en consecuencia nació aquí.</div>
+      </div>
+      <div class="legado-card">
+        <span class="lc-icon">🎓</span>
+        <div class="lc-title">Esquema Winograd</div>
+        <div class="lc-body">En 2011, Hector Levesque propone el "Winograd Schema Challenge" como alternativa al Test de Turing para medir comprensión del lenguaje. Oraciones ambiguas que requieren sentido común para resolverse. Los LLMs modernos siguen siendo evaluados con variantes de este benchmark.</div>
+      </div>
+      <div class="legado-card">
+        <span class="lc-icon">🔬</span>
+        <div class="lc-title">Lingüística Computacional</div>
+        <div class="lc-body">La tesis de Winograd se convirtió en texto fundacional de la lingüística computacional. Sus formalisms para la gramática, la semántica y el discurso influyeron en décadas de investigación académica, desde las gramáticas HPSG hasta las redes semánticas.</div>
+      </div>
+      <div class="legado-card">
+        <span class="lc-icon">💭</span>
+        <div class="lc-title">Crítica Filosófica</div>
+        <div class="lc-body">La propia trayectoria de Winograd —de crear SHRDLU a rechazar la IA simbólica— se volvió el argumento más poderoso contra el racionalismo en la IA. Su libro con Flores (1986) inspiró una generación de filósofos, diseñadores y científicos cognitivos.</div>
+      </div>
+      <div class="legado-card">
+        <span class="lc-icon">🌐</span>
+        <div class="lc-title">Diseño Centrado en el Usuario</div>
+        <div class="lc-body">Winograd pasó a Stanford, donde fundó el grupo de HCI y co-fundó el programa de diseño. Larry Page y Sergey Brin fueron sus estudiantes. El pensamiento sobre cómo los humanos interactúan con sistemas —influenciado por SHRDLU y su crítica— moldea Google hasta hoy.</div>
+      </div>
+      <div class="legado-card">
+        <span class="lc-icon">🧱</span>
+        <div class="lc-title">Mundo de Bloques como Benchmark</div>
+        <div class="lc-body">El Blocks World se convirtió en dominio canónico para la IA y la robótica. Décadas de investigación en planificación, razonamiento espacial y manipulación robótica han usado este entorno como laboratorio de ideas. Su simplicidad es su genialidad.</div>
+      </div>
+      <div class="legado-card">
+        <span class="lc-icon">⚠️</span>
+        <div class="lc-title">La Lección del Dominio Cerrado</div>
+        <div class="lc-body">SHRDLU también nos enseñó los límites de los sistemas simbólicos: funcionan brillantemente en mundos cerrados y perfectamente definidos, pero se quiebran ante la apertura y ambigüedad del mundo real. Esta lección sigue siendo central en el debate sobre la generalización de la IA.</div>
+      </div>
+    </div>
+    <div class="legado-quote">
+      <div class="lq-text">"SHRDLU demostró que una máquina podía participar en un diálogo coherente sobre un dominio. También demostró que ese dominio tenía que ser perfectamente artificial para que funcionara. La pregunta que aún no hemos resuelto es si el mundo real puede volverse artificial lo suficiente."</div>
+      <div class="lq-attr">— Reflexión sobre SHRDLU · Legado en la IA Contemporánea</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 11: GALERÍA
+══════════════════════════════════════ -->
+<div class="section-overlay" id="sec-galeria">
+  <button class="sec-close" onclick="closeSection('sec-galeria')">✕</button>
+  <div style="overflow-y:auto;height:100%;">
+    <div class="gal-header">
+      <div class="gal-title">Galería</div>
+      <div class="gal-meta">SHRDLU · 1971<br>Archivo Visual<br>MIT AI Laboratory</div>
+    </div>
+    <div class="gal-masonry">
+
+      <!-- IMAGEN 1 (galería): Terminal con conversación SHRDLU -->
+      <!-- IMAGEN 9: reemplaza el .img-placeholder con tu Base64 -->
+      <div class="gal-item" style="height:600px;">
+        <div class="img-placeholder" >   
+         <img id="SHRDLU(Mundo de Bloques)" src="img/extracted/shrdlu-terry-winograd-09.webp"  
+             class="img-full" alt="..."
+             alt=" Diagrama ATN Parser" 
+             onclick="openLB(this.src)"
+             style="width:95%; cursor:zoom-in;" loading="lazy" decoding="async">
+          <span class="img-icon">🖥️Terminal original</span>
+          <span class="img-label">las primeras palabras de comunicación RECOGE EL GRAN BLOQUE ROJO Conversación de SHRDLU
+          <br> <em> </em>
+        </span>
+        <br>....<br>
+        </div>
+        <div class="gal-cap">Diálogo SHRDLU-usuario (RECOGE EL GRAN BLOQUE ROJO)· Terminal teletipo · MIT 1971</div>
+      </div>
+
+      <!-- IMAGEN 2 (galería): Winograd en su oficina -->
+      <!-- (reutiliza IMAGEN 1 del intro o usa otra) -->
+      <div class="gal-item" style="height:600px;">
+        <div class="img-placeholder" >   
+         <img id="Terry Winograd" src="img/extracted/shrdlu-terry-winograd-10.webp"  
+             class="img-full" alt="..."
+             alt=" Diagrama ATN Parser" 
+             onclick="openLB(this.src)"
+             style="width:95%; cursor:zoom-in;" loading="lazy" decoding="async">
+          <span class="img-icon">👨‍💻Terry Winograd</span>
+          <span class="img-label">Creador del programa Procesamiento <br> del Lenguaje Natural (PLN)<br>
+             y la Inteligencia Artificial (IA)
+             <br>....<br> <br>
+            <em> diseñado para comprender y ejecutar <br>comandos en un "micromundo" de bloques virtuales </em>
+           
+           </span> 
+           <br>....<br>
+        </div>
+        <div class="gal-cap">Terry Winograd · Autor de SHRDLU · MIT</div>
+      </div>
+
+      <!-- IMAGEN 3 (galería): PDP-10 -->
+      <div class="gal-item" style="height:620px;">
+        <div class="img-placeholder" >   
+         <img id="SHRDLU(Mundo de Bloques)" src="img/extracted/shrdlu-terry-winograd-11.webp"  
+             class="img-full" alt="..."
+             alt=" Diagrama ATN Parser" 
+             onclick="openLB(this.src)"
+             style="width:85%; cursor:zoom-in;" loading="lazy" decoding="async">
+          <span class="img-icon">🖥️DEC PDP-10 · La PC que ejecutó SHRDLU</span>
+          <span class="img-label">Sistemas Operativos: Soportaba sistemas avanzados para<br>
+             TOPS-10, ITS (MIT) y TENEX  Fue fundamental para hacer común  la época como<br>
+             el tiempo compartido (time-sharing), permitiendo que múltiples 
+            <br>usuarios interactuaran con la máquina simultáneamente <br>Fue una máquina de 36 bits<br>
+            <em> </em>
+          </span>
+          <br>....<br>
+        </div>
+        <div class="gal-cap">DEC PDP-10 · La máquina que ejecutó SHRDLU</div>
+      </div>
+
+      <!-- IMAGEN 4 (galería): Blocks World visualización -->
+      <div class="gal-item" style="height:600px;">
+        <div class="img-placeholder" >   
+         <img id="SHRDLU(Mundo de Bloques)" src="img/extracted/shrdlu-terry-winograd-12.webp"  
+             class="img-full" alt="..."
+             alt=" Diagrama ATN Parser" 
+             onclick="openLB(this.src)"
+             style="width:95%; cursor:zoom-in;" loading="lazy" decoding="async">
+          <span class="img-icon">🧊Blocks World·Visualización en CRT</span>
+          <span class="img-label"><br>Blocks World<br>Visualización original Se mostraba una mesa virtual donde se colocaban 
+            <br>objetos geométricos simples, principalmente cubos, pirámides y conos.
+            <em> </em>
+          </span>
+          <br>....<br>
+        </div>
+        <div class="gal-cap">Blocks World · Visualización en CRT</div>
+      </div>
+
+      <!-- IMAGEN 5 (galería): Diagrama arquitectura -->
+      <div class="gal-item" style="height:600px;">
+        <div class="img-placeholder" >   
+         <img id="SHRDLU(Mundo de Bloques)" src="img/extracted/shrdlu-terry-winograd-13.webp"  
+             class="img-full" alt="..."
+             alt=" Diagrama ATN Parser" 
+             onclick="openLB(this.src)"
+             style="width:95%; cursor:zoom-in;" loading="lazy" decoding="async">
+          <span class="img-icon">📐 SHRDLU · Diagrama original de Winograd</span>
+          <span class="img-label"> <br>Diagrama Arquitectura<br>SHRDLU · Sistema completo<br>
+            <em> </em>
+          </span>
+          <br>....<br>
+        </div>
+        <div class="gal-cap">Arquitectura SHRDLU · Diagrama original de Winograd</div>
+      </div>
+
+      <!-- IMAGEN 6 (galería): MIT AI Lab -->
+      <div class="gal-item" style="height:600px;">
+        <div class="img-placeholder" >   
+         <img id="SHRDLU(Mundo de Bloques)" src="img/extracted/shrdlu-terry-winograd-14.webp"  
+             class="img-full" alt="..."
+             alt=" Diagrama ATN Parser" 
+             onclick="openLB(this.src)"
+             style="width:95%; cursor:zoom-in;" loading="lazy" decoding="async">
+          <span class="img-icon">🏛️MIT AI Lab</span>
+          <span class="img-label">MIT AI Lab · 1971 vs 2026 <br>un grupo de investigación pionero y con presupuestos muy ajustados en 1971,
+            <br> centrado en el razonamiento simbólico, hasta convertirse en el enorme y multidisciplinario 
+            <em>Laboratorio de Ciencias de la Computación e Inteligencia Artificial del MIT (CSAIL) en 2026 </em>
+          </span>
+          <br>....<br>
+        </div>
+        <div class="gal-cap">MIT AI Laboratory · Cambridge, Massachusetts</div>
+      </div>
+
+      <!-- IMAGEN 7 (galería): Tesis de Winograd -->
+      <!-- IMAGEN 10: reemplaza este bloque -->
+      <div class="gal-item" style="height:600px;">
+        <div class="img-placeholder" >   
+         <img id="SHRDLU(Mundo de Bloques)" src="img/extracted/shrdlu-terry-winograd-15.webp"  
+             class="img-full" alt="..."
+             alt=" Diagrama ATN Parser" 
+             onclick="openLB(this.src)"
+             style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+          <span class="img-icon">📖Portada T.D T.W· MIT 1971</span>
+          <span class="img-label">Portada Tesis Doctoral Terry Winograd ·<br>MIT 1971 <br> 
+          <em> </em>
+          </span>
+          <br>....<br>
+        </div>
+        <div class="gal-cap">Tesis Doctoral SHRDLU · MIT · 1971</div>
+      </div>
+
+      <!-- IMAGEN 8 (galería): ATN diagram -->
+      <div class="gal-item" style="height:600px;">
+        <div class="img-placeholder" >   
+         <img id="SHRDLU(Mundo de Bloques)" src="img/extracted/shrdlu-terry-winograd-16.webp"  
+             class="img-full" alt="..."
+             alt=" Diagrama ATN Parser" 
+             onclick="openLB(this.src)"
+             style="width:95%; cursor:zoom-in;" loading="lazy" decoding="async">
+          <span class="img-icon">🌳ATN Parser </span>
+          <span class="img-label">Procedimientos como representación de datos en<br> un programa informático para la comprensión del lenguaje natural 
+            <br><em> ATN Parser Diagram</em>
+          </span>
+          <br>....<br>
+        </div>
+        <div class="gal-cap">ATN Parser · Augmented Transition Network</div>
+      </div>
+
+      <!-- IMAGEN 9 (galería): Core memory -->
+      <div class="gal-item" style="height:600px;">
+        <div class="img-placeholder" >   
+         <img id="SHRDLU(Mundo de Bloques)" src="img/extracted/shrdlu-terry-winograd-17.webp"  
+             class="img-full" alt="..."
+             alt=" Diagrama ATN Parser" 
+             onclick="openLB(this.src)"
+             style="width:95%; cursor:zoom-in;" loading="lazy" decoding="async">
+          <span class="img-icon">🧲núcleos magnéticos</span>
+          <span class="img-label"> <br>Tecnología RAM 1971 Core Memory<br>Memoria de núcleos magnéticos
+            <em></em>
+          </span>
+            <br>....<br>
+        </div>
+        <div class="gal-cap">Memoria de núcleos magnéticos · Tecnología RAM 1971</div>
+      </div>
+
+    </div>
+    <div style="padding:20px 60px 40px;font-family:'Space Mono';font-size:0.6rem;color:rgba(255,255,255,0.2);text-align:center;letter-spacing:0.2em;text-transform:uppercase;border-top:1px solid #111;">
+      El peso más grande no está en nuestro trabajo diario, está en nuestro actuar en nuestra conciencia, 
+      no hay peor juez que tu propio ser interior.  Ser transparente es sonreír de una forma tranquila que dignafica
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════ -->
+<script>
+/* ──────── SISTEMA DE NAVEGACIÓN ──────── */
+let currentSection = null;
+
+function openSection(id) {
+  if (currentSection) closeSection(currentSection, false);
+  const el = document.getElementById(id);
+  el.style.display = 'flex';
+  requestAnimationFrame(() => {
+    el.classList.add('active');
+    requestAnimationFrame(() => el.classList.add('visible'));
+  });
+  currentSection = id;
+  document.getElementById('homeScreen').style.opacity = '0';
+  document.getElementById('homeScreen').style.pointerEvents = 'none';
+  // init simulador si es esa sección
+  if (id === 'sec-simulador') initSimulador();
+}
+
+function closeSection(id, restoreHome = true) {
+  const el = document.getElementById(id);
+  el.classList.remove('visible');
+  setTimeout(() => {
+    el.classList.remove('active');
+    el.style.display = 'none';
+  }, 400);
+  currentSection = null;
+  if (restoreHome) {
+    document.getElementById('homeScreen').style.opacity = '1';
+    document.getElementById('homeScreen').style.pointerEvents = 'all';
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && currentSection) closeSection(currentSection);
+});
+
+//* ──────── PARTÍCULAS CON ESTALLIDO REAL ──────── */
+(function createParticles() {
+  const home = document.getElementById('homeScreen');
+  if (!home) return;
+
+  function explode(x, y) {
+    for (let i = 0; i < 20; i++) {
+      const burst = document.createElement('div');
+
+      burst.style.position = 'absolute';
+      burst.style.left = `${x}px`;
+      burst.style.top = `${y}px`;
+      burst.style.width = '3px';
+      burst.style.height = '3px';
+      burst.style.borderRadius = '50%';
+      burst.style.background = 'cyan';
+      burst.style.boxShadow = '0 0 12px cyan';
+      burst.style.pointerEvents = 'none';
+
+      const angle = (Math.PI * 2 * i) / 20;
+      const distance = Math.random() * 60 + 30;
+
+      burst.animate([
+        {
+          transform: 'translate(0,0)',
+          opacity: 1
+        },
+        {
+          transform: `translate(${Math.cos(angle)*distance}px, ${Math.sin(angle)*distance}px)`,
+          opacity: 0
+        }
+      ], {
+        duration: 700,
+        easing: 'ease-out'
+      });
+
+      home.appendChild(burst);
+
+      setTimeout(() => burst.remove(), 700);
+    }
+  }
+
+  for (let i = 0; i < 40; i++) {
+    const p = document.createElement('div');
+
+    const west = i % 2 === 0;
+
+    p.className = west
+      ? 'particle west-east'
+      : 'particle east-west';
+
+    p.style.top = `${Math.random() * 100}%`;
+
+    const size = Math.random() * 2 + 2;
+    p.style.width = `${size}px`;
+    p.style.height = `${size}px`;
+
+    const delay = Math.random() * 2;
+    p.style.animationDelay = `${delay}s`;
+
+    home.appendChild(p);
+
+    // tiempo exacto según tu CSS
+    const duration = west ? 2000 : 4000;
+
+    setInterval(() => {
+      const rect = p.getBoundingClientRect();
+      explode(rect.left, rect.top);
+    }, duration);
+  }
+
+})();
+/* ──────── SIMULADOR DE BLOQUES ──────── */
+let simuladorIniciado = false;
+let blocks = [];
+
+function initSimulador() {
+  if (simuladorIniciado) return;
+  simuladorIniciado = true;
+  resetMundo(false);
+  drawBlocksWorld();
+  initChat();
+  agregarMensaje('SHRDLU ONLINE. Sistema listo.', false);
+  agregarMensaje('Puedo responder preguntas y ejecutar órdenes sobre el mundo de bloques.', false);
+}
+
+function resetMundo(redraw = true) {
+  blocks = [
+    { id:0, type:'cube',    color:'#c0392b', colorName:'rojo',     label:'Rojo',    onTopOf:null, x:90,  y:220, w:55, h:40 },
+    { id:1, type:'cube',    color:'#27ae60', colorName:'verde',    label:'Verde',   onTopOf:null, x:200, y:220, w:55, h:40 },
+    { id:2, type:'pyramid', color:'#2980b9', colorName:'azul',     label:'Pirámide', onTopOf:0,  x:100, y:180, w:46, h:46 },
+    { id:3, type:'cube',    color:'#f39c12', colorName:'amarillo', label:'Amarillo',onTopOf:null, x:310, y:220, w:55, h:40 },
+    { id:4, type:'cube',    color:'#8e44ad', colorName:'morado',   label:'Morado',  onTopOf:null, x:400, y:220, w:55, h:40 }
+  ];
+  actualizarPosiciones();
+  if (redraw) drawBlocksWorld();
+}
+
+function actualizarPosiciones() {
+  const baseY = 220;
+  for (let b of blocks) if (b.onTopOf === null) b.y = baseY;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let b of blocks) {
+      if (b.onTopOf !== null) {
+        const base = blocks.find(bl => bl.id === b.onTopOf);
+        if (base) {
+          const ny = base.y - (b.type === 'pyramid' ? 42 : 38);
+          const nx = b.type === 'pyramid' ? base.x + base.w/2 - 23 : base.x + base.w/2 - 27;
+          if (b.y !== ny || b.x !== nx) { b.y = ny; b.x = nx; changed = true; }
+        }
+      }
+    }
+  }
+}
+
+const CANVAS_W = 540, CANVAS_H = 320;
+function drawBlocksWorld() {
+  const canvas = document.getElementById('blocksCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+  // Fondo
+  ctx.fillStyle = '#060e0a';
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  // Grid
+  ctx.strokeStyle = 'rgba(0,255,65,0.04)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < CANVAS_W; x += 30) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,CANVAS_H); ctx.stroke(); }
+  for (let y = 0; y < CANVAS_H; y += 30) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(CANVAS_W,y); ctx.stroke(); }
+  // Mesa
+  ctx.fillStyle = '#1a2e1a';
+  ctx.fillRect(0, 262, CANVAS_W, 58);
+  ctx.fillStyle = 'rgba(0,255,65,0.15)';
+  ctx.fillRect(0, 262, CANVAS_W, 2);
+  ctx.font = 'bold 10px "Space Mono"';
+  ctx.fillStyle = 'rgba(0,255,65,0.3)';
+  ctx.fillText('MESA / TABLE', 16, 282);
+  // Etiqueta lógica
+  ctx.font = 'italic 8px "IBM Plex Mono"';
+  ctx.fillStyle = 'rgba(0,255,65,0.25)';
+  ctx.fillText('∀x (Bloque(x) → PosiciónMesa(x) ∨ ∃y Sobre(x,y))', 14, CANVAS_H - 10);
+  // Ordenar por onTopOf para dibujar bases primero
+  const sorted = [...blocks].sort((a,b) => {
+    const da = blocks.filter(x=>x.onTopOf===a.id).length;
+    const db = blocks.filter(x=>x.onTopOf===b.id).length;
+    return db - da;
+  });
+  for (const b of sorted) {
+    ctx.save();
+    if (b.type === 'cube') {
+      // Sombra
+      ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+      ctx.fillStyle = b.color;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.restore(); ctx.save();
+      // Borde brillante
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      // Reflejo superior
+      const grad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h/2);
+      grad.addColorStop(0, 'rgba(255,255,255,0.15)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(b.x, b.y, b.w, b.h/2);
+      // Etiqueta
+      ctx.font = 'bold 11px "IBM Plex Mono"';
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.label[0].toUpperCase(), b.x + b.w/2, b.y + b.h/2 + 4);
+    } else {
+      ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.moveTo(b.x + 23, b.y);
+      ctx.lineTo(b.x + 46, b.y + 42);
+      ctx.lineTo(b.x, b.y + 42);
+      ctx.closePath(); ctx.fill();
+      ctx.restore(); ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('△', b.x + 23, b.y + 28);
+    }
+    ctx.restore();
+    // Relación label
+    if (b.onTopOf !== null) {
+      const base = blocks.find(bl => bl.id === b.onTopOf);
+      if (base) {
+        ctx.font = 'italic 8px "Space Mono"';
+        ctx.fillStyle = 'rgba(0,255,65,0.5)';
+        ctx.textAlign = 'left';
+        ctx.fillText(`sobre(${b.label},${base.label})`, b.x + (b.type==='pyramid'?-10:0), b.y - 6);
+      }
+    }
+  }
+}
+
+/* ──────── CHAT TERMINAL ──────── */
+function initChat() {
+  const sendBtn = document.getElementById('sendBtn');
+  const userInput = document.getElementById('userInput');
+  if (!sendBtn || !userInput) return;
+  sendBtn.onclick = handleCmd;
+  userInput.onkeypress = e => { if (e.key==='Enter') handleCmd(); };
+}
+
+function handleCmd() {
+  const input = document.getElementById('userInput');
+  const q = input?.value.trim();
+  if (!q) return;
+  agregarMensaje(q, true);
+  input.value = '';
+  updateParseDisplay(q);
+  const resp = procesarNL(q);
+  setTimeout(() => agregarMensaje(resp, false), 200);
+  drawBlocksWorld();
+}
+
+function agregarMensaje(text, isUser) {
+  const log = document.getElementById('chatLog');
+  if (!log) return;
+  const d = document.createElement('div');
+  d.className = isUser ? 'line-user' : 'line-sys';
+  d.textContent = (isUser ? '> ' : '') + text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+
+function updateParseDisplay(q) {
+  const el = document.getElementById('dynamicParse');
+  if (!el) return;
+  const lower = q.toLowerCase();
+  if (/qué|cuál|cuántos|hay|quién/.test(lower)) {
+    el.textContent = '🌿 [S → [NP WH-word] [VP cópula [NP?]]] | QUERY MODE | semántica: evalúa predicado';
+  } else if (/apil|pon|mover|mueve|coloca|deja/.test(lower)) {
+    el.textContent = '📐 [S → [VP V-imperativo [NP objeto] [PP locación]]] | COMMAND MODE | planificador activo';
+  } else if (/reset|reinici/.test(lower)) {
+    el.textContent = '🔄 [S → [VP V-sistema]] | SYSTEM COMMAND | reset world state';
+  } else {
+    el.textContent = '🏛️ [S → NP VP] | análisis léxico completo | reglas: BLOCKS·COLORS·RELATIONS';
+  }
+}
+
+function procesarNL(q) {
+  const l = q.toLowerCase();
+  // Reset
+  if (/reset|reinici/.test(l)) { resetMundo(); return 'Mundo de bloques reiniciado a configuración inicial. OK.'; }
+  // Color pirámide
+  if (/color.*(pirámide|pyramid)|(pirámide|pyramid).*color/.test(l)) {
+    const p = blocks.find(b=>b.type==='pyramid');
+    return p ? `La pirámide es de color ${p.colorName}.` : 'No encuentro una pirámide en el mundo.';
+  }
+  // Qué sostiene la pirámide
+  if (/(qué|que).*(sostiene|apoya|soporta|debajo).*(pirámide|pyramid)|(pirámide|pyramid).*(sobre|encima|sostenida)/.test(l)) {
+    const p = blocks.find(b=>b.type==='pyramid');
+    if (p && p.onTopOf !== null) {
+      const base = blocks.find(b=>b.id===p.onTopOf);
+      return `El bloque ${base?.label || '?'} (${base?.colorName || '?'}) sostiene la pirámide.`;
+    }
+    return 'La pirámide está directamente sobre la mesa. Ningún bloque la sostiene.';
+  }
+  // Cuántos bloques/cubos
+  if (/cuántos|cuantos/.test(l)) {
+    const cubos = blocks.filter(b=>b.type==='cube').length;
+    const total = blocks.length;
+    return `Hay ${cubos} cubos y ${total - cubos} pirámide(s). Total: ${total} objetos en el mundo.`;
+  }
+  // Qué hay encima de X
+  if (/(qué|que).*(encima|sobre|arriba).*(bloque|cubo|rojo|verde|azul|amarillo|morado)/.test(l)) {
+    const col = extraerColor(l);
+    if (col) {
+      const base = blocks.find(b => b.colorName === col && b.type !== 'pyramid');
+      if (base) {
+        const encima = blocks.find(b => b.onTopOf === base.id);
+        return encima ? `El bloque ${encima.label} está encima del bloque ${base.label}.` : `Nada hay encima del bloque ${base.label}. Su superficie está libre (CLEARTOP=TRUE).`;
+      }
+    }
+    return 'No pude identificar el bloque al que te refieres.';
+  }
+  // Mover pirámide sobre verde
+  if (/(mover|mueve|pon|coloca).*(pirámide|pyramid).*(verde|green)|(pirámide|pyramid).*(verde|green)/.test(l) ||
+      (/(mover|mueve)/.test(l) && /pirámide/.test(l))) {
+    const pyramid = blocks.find(b=>b.type==='pyramid');
+    const green = blocks.find(b=>b.colorName==='verde' && b.type==='cube');
+    if (!pyramid || !green) return 'No encuentro los objetos necesarios.';
+    pyramid.onTopOf = green.id;
+    actualizarPosiciones(); drawBlocksWorld();
+    return `Pirámide movida sobre el bloque verde. (ON PYRAMID1 BLOCK-GREEN) → ASSERTED.`;
+  }
+  // Apilar rojo sobre verde
+  if (/(apil|pon|coloca|mover|mueve|deja).*(rojo|red).*(verde|green)|(rojo|red).*(sobre|encima).*(verde|green)/.test(l)) {
+    const red = blocks.find(b=>b.colorName==='rojo' && b.type==='cube');
+    const green = blocks.find(b=>b.colorName==='verde' && b.type==='cube');
+    if (!red || !green) return 'No encuentro los bloques especificados.';
+    if (blocks.some(b => b.onTopOf === green.id)) return `No puedo: el bloque verde ya tiene algo encima. Primero debes despejarlo.`;
+    red.onTopOf = green.id;
+    actualizarPosiciones(); drawBlocksWorld();
+    return `Bloque rojo apilado sobre el verde. Plan ejecutado: PICKUP(ROJO), PLACE(ROJO, VERDE).`;
+  }
+  // Pirámide a la mesa
+  if (/(pon|coloca|deja|mover|mueve).*(pirámide|pyramid).*(mesa|table)|pirámide.*(mesa|suelo)/.test(l)) {
+    const p = blocks.find(b=>b.type==='pyramid');
+    if (p) { p.onTopOf = null; p.x = 460; actualizarPosiciones(); drawBlocksWorld(); return 'Pirámide colocada sobre la mesa. (ON PYRAMID1 TABLE) → ASSERTED.'; }
+  }
+  // Lista de objetos
+  if (/list|qué.*(hay|objetos|bloques)|inventario|mundo/.test(l)) {
+    const desc = blocks.map(b => {
+      const sobre = b.onTopOf !== null ? ` sobre bloque ${blocks.find(x=>x.id===b.onTopOf)?.label}` : ' sobre mesa';
+      return `${b.label} (${b.type}${sobre})`;
+    }).join(' | ');
+    return `Objetos en el mundo: ${desc}.`;
+  }
+  // Por qué
+  if (/por.?qué|explain|explica/.test(l)) {
+    return 'Ejecuté la acción porque satisfacía el objetivo dado. El planificador verificó: (1) precondiciones cumplidas, (2) acciones disponibles, (3) éxito en simulación. Esto es razonamiento hacia atrás (backward chaining).';
+  }
+  return 'No he entendido el comando. Puedes preguntar por colores, relaciones (sobre/encima), contar bloques, o dar órdenes como "apila rojo sobre verde" o "mover pirámide".';
+}
+
+function extraerColor(l) {
+  if (/rojo|red/.test(l)) return 'rojo';
+  if (/verde|green/.test(l)) return 'verde';
+  if (/azul|blue/.test(l)) return 'azul';
+  if (/amarillo|yellow/.test(l)) return 'amarillo';
+  if (/morado|purple/.test(l)) return 'morado';
+  return null;
+}
+
+// Botones del simulador
+setTimeout(() => {
+  const btnMov = document.getElementById('btnMoverPiramide');
+  const btnApi = document.getElementById('btnApilarRojo');
+  const btnRes = document.getElementById('btnResetMundo');
+  if (btnMov) btnMov.onclick = () => {
+    procesarNL('mover pirámide azul sobre verde');
+    agregarMensaje('COMANDO: mover pirámide sobre verde', true);
+    const r = procesarNL('mover pirámide azul sobre verde');
+    agregarMensaje(r, false);
+    drawBlocksWorld();
+  };
+  if (btnApi) btnApi.onclick = () => {
+    agregarMensaje('COMANDO: apilar rojo sobre verde', true);
+    const r = procesarNL('apila rojo sobre verde');
+    agregarMensaje(r, false);
+    drawBlocksWorld();
+  };
+  if (btnRes) btnRes.onclick = () => {
+    resetMundo();
+    agregarMensaje('SISTEMA: reset del mundo de bloques', true);
+    agregarMensaje('Mundo reiniciado a configuración inicial.', false);
+  };
+}, 500);
+
+/* ──────── SIMULADOR DIDÁCTICO ──────── */
+const stepData = [
+  { label: '1. Entrada', content: `ENTRADA DEL USUARIO:
+═══════════════════════════════════════════
+  Oración: "Pick up a big red block."
+
+  • SHRDLU recibe la cadena de texto
+  • La normaliza: quita puntuación extra,
+    convierte a minúsculas para procesamiento
+  • Verifica que no esté vacía
+
+TEXTO NORMALIZADO: "pick up a big red block"` },
+  { label: '2. Tokens', content: `ANÁLISIS LÉXICO — TOKENIZACIÓN:
+═══════════════════════════════════════════
+  TOKENS:
+  [pick][up][a][big][red][block]
+
+  LOOKUP EN DICCIONARIO:
+  "pick up" → VERB  (phrasal verb, acción)
+  "a"       → DET   (artículo indefinido)
+  "big"     → ADJ   (tamaño: LARGE)
+  "red"     → ADJ   (color: RED)
+  "block"   → NOUN  (tipo: PHYSICAL-BLOCK)
+
+  Palabras desconocidas: 0
+  Ambigüedades léxicas: 0` },
+  { label: '3. Sintaxis', content: `ÁRBOL SINTÁCTICO — ATN PARSER:
+═══════════════════════════════════════════
+  [S
+    [VP
+      [V pick-up]
+      [NP
+        [DET a]
+        [ADJP
+          [ADJ big]
+          [ADJ red]]
+        [N block]]]]
+
+  Tipo de oración: IMPERATIVA (orden)
+  Constituyente principal: VP (verbo-frase)
+  Objeto directo: NP complejo
+  Estados ATN transitados: 7 → éxito` },
+  { label: '4. Semántica', content: `INTERPRETACIÓN SEMÁNTICA:
+═══════════════════════════════════════════
+  Árbol sintáctico → Lógica de Predicados
+
+  SIGNIFICADO COMPOSICIONAL:
+  (PICKUP
+    (THFIND ?x
+      (AND (BLOCK  ?x)
+           (BIG    ?x)
+           (RED    ?x)
+           (CLEARTOP ?x)
+           (ON-TABLE ?x))))
+
+  Cuantificador: ∃ (existencial — "a")
+  Condiciones: BLOCK ∧ BIG ∧ RED ∧ ACCESIBLE` },
+  { label: '5. Consulta', content: `CONSULTA AL MODELO DEL MUNDO:
+═══════════════════════════════════════════
+  EVALUANDO: (BLOCK ?x) ∧ (BIG ?x) ∧ (RED ?x)
+
+  OBJETOS EN EL MUNDO:
+  BLOCK-A: RED=✓  BIG=✓  CLEARTOP=✓  → ★ MATCH
+  BLOCK-B: GRN=✗  BIG=✗              → ✗ FAIL
+  BLOCK-C: BLU=✗  BIG=✓              → ✗ FAIL
+  PYRAMID: TYPE≠BLOCK                 → ✗ SKIP
+
+  RESULTADO: BLOCK-A satisface todas
+  las condiciones. IDENTIFICADO.` },
+  { label: '6. Plan', content: `PLANIFICACIÓN — MICRO-PLANNER:
+═══════════════════════════════════════════
+  OBJETIVO: (HOLDING ROBOT BLOCK-A)
+
+  PLAN GENERADO:
+  1. (VERIFY CLEARTOP BLOCK-A)  → TRUE ✓
+  2. (VERIFY HAND-EMPTY ROBOT)  → TRUE ✓
+  3. (EXECUTE GRASP BLOCK-A)
+  4. (DELETE (ON BLOCK-A TABLE))
+  5. (ASSERT (HOLDING ROBOT BLOCK-A))
+  6. (UPDATE WORLD-MODEL)
+
+  Pasos ejecutados: 6/6
+  Backtracking necesario: NO
+  Estado final: ÉXITO` },
+  { label: '7. Respuesta', content: `GENERACIÓN DE LENGUAJE NATURAL:
+═══════════════════════════════════════════
+  RESULTADO LÓGICO:
+  (HOLDING ROBOT BLOCK-A) = TRUE
+
+  SELECCIÓN DE PLANTILLA:
+  Si acción exitosa → respuesta mínima
+  Template: "OK."
+
+  RESPUESTA ALTERNATIVA LARGA:
+  "I have picked up the big red block."
+
+  SALIDA AL USUARIO: "OK."
+
+  ACTUALIZACIÓN CONTEXTO:
+  FOCUS = BLOCK-A
+  LAST-ACTION = PICKUP
+  TURN-COUNT = 1` }
+];
+
+function showStep(i) {
+  document.getElementById('stepDisplay').textContent = stepData[i].content;
+  document.querySelectorAll('.step-btn').forEach((b,j) => b.classList.toggle('active', j===i));
+}
+
+
+/* ═══════════════════════════════════════════════════════
+   VIDEO JUEGO · SHRDLU BLOCKS QUEST
+   Motor completo: niveles, NLP, canvas, puntuación
+═══════════════════════════════════════════════════════ */
+
+// ── NIVELES DEL JUEGO ──────────────────────────────────
+const VG_LEVELS = [
+  {
+    id: 1, name: 'Tutorial · La Torre', diff: 'easy',
+    desc: 'Aprende lo básico. Construye una torre rojo sobre verde.',
+    timeLimit: 120,
+    blocks: [
+      { id:'b0', color:'#c0392b', name:'rojo',     on:null, x:80,  y:220, w:60, h:45 },
+      { id:'b1', color:'#27ae60', name:'verde',    on:null, x:180, y:220, w:60, h:45 },
+      { id:'b2', color:'#2980b9', name:'azul',     on:null, x:280, y:220, w:60, h:45 },
+      { id:'b3', color:'#f39c12', name:'amarillo', on:null, x:380, y:220, w:60, h:45 }
+    ],
+    goals: [
+      { desc:'Pon el cubo ROJO encima del VERDE', check: (bs) => {
+          const r=bs.find(b=>b.name==='rojo'), g=bs.find(b=>b.name==='verde');
+          return r && g && r.on === g.id;
+      }},
+      { desc:'Pon el cubo AZUL encima del AMARILLO', check: (bs) => {
+          const a=bs.find(b=>b.name==='azul'), y=bs.find(b=>b.name==='amarillo');
+          return a && y && a.on === y.id;
+      }}
+    ]
+  },
+  {
+    id: 2, name: 'La Pirámide Prohibida', diff: 'easy',
+    desc: 'La pirámide no puede soportar nada. Muévela primero.',
+    timeLimit: 150,
+    blocks: [
+      { id:'b0', color:'#c0392b', name:'rojo',    on:null, x:80,  y:220, w:60, h:45, isPyramid:false },
+      { id:'b1', color:'#27ae60', name:'verde',   on:'b0', x:88,  y:166, w:55, h:45 },
+      { id:'b2', color:'#2980b9', name:'azul',    on:null, x:240, y:220, w:60, h:45 },
+      { id:'b3', color:'#8e44ad', name:'morado',  on:null, x:360, y:220, w:60, h:45 },
+      { id:'b4', color:'#f39c12', name:'amarillo',on:null, x:460, y:220, w:60, h:45 }
+    ],
+    goals: [
+      { desc:'El cubo VERDE debe estar sobre el AZUL', check: (bs) => {
+          const g=bs.find(b=>b.name==='verde'), a=bs.find(b=>b.name==='azul');
+          return g && a && g.on === a.id;
+      }},
+      { desc:'El cubo ROJO debe estar sobre el MORADO', check: (bs) => {
+          const r=bs.find(b=>b.name==='rojo'), m=bs.find(b=>b.name==='morado');
+          return r && m && r.on === m.id;
+      }},
+      { desc:'El cubo AZUL debe estar sobre el AMARILLO', check: (bs) => {
+          const a=bs.find(b=>b.name==='azul'), y=bs.find(b=>b.name==='amarillo');
+          return a && y && a.on === y.id;
+      }}
+    ]
+  },
+  {
+    id: 3, name: 'Orden Cromático', diff: 'medium',
+    desc: 'Los colores deben estar en orden específico. Planifica bien.',
+    timeLimit: 180,
+    blocks: [
+      { id:'b0', color:'#e74c3c', name:'rojo',    on:null,  x:70,  y:220, w:60, h:45 },
+      { id:'b1', color:'#e67e22', name:'naranja', on:'b0',  x:78,  y:166, w:55, h:45 },
+      { id:'b2', color:'#f1c40f', name:'amarillo',on:'b1',  x:85,  y:114, w:52, h:45 },
+      { id:'b3', color:'#2ecc71', name:'verde',   on:null,  x:260, y:220, w:60, h:45 },
+      { id:'b4', color:'#3498db', name:'azul',    on:null,  x:370, y:220, w:60, h:45 },
+      { id:'b5', color:'#9b59b6', name:'morado',  on:null,  x:460, y:220, w:60, h:45 }
+    ],
+    goals: [
+      { desc:'Torre: MORADO → AZUL → VERDE (morado es la base)', check: (bs) => {
+          const mo=bs.find(b=>b.name==='morado'),az=bs.find(b=>b.name==='azul'),ve=bs.find(b=>b.name==='verde');
+          return mo && az && ve && mo.on===null && az.on===mo.id && ve.on===az.id;
+      }},
+      { desc:'Torre: ROJO → NARANJA → AMARILLO (rojo es la base)', check: (bs) => {
+          const ro=bs.find(b=>b.name==='rojo'),na=bs.find(b=>b.name==='naranja'),am=bs.find(b=>b.name==='amarillo');
+          return ro && na && am && ro.on===null && na.on===ro.id && am.on===na.id;
+      }}
+    ]
+  },
+  {
+    id: 4, name: 'El Caos Ordenado', diff: 'medium',
+    desc: 'Todo está revuelto. Crea el orden correcto en dos torres.',
+    timeLimit: 200,
+    blocks: [
+      { id:'b0', color:'#e74c3c', name:'rojo',    on:'b2',  x:0, y:0, w:60, h:45 },
+      { id:'b1', color:'#3498db', name:'azul',    on:'b3',  x:0, y:0, w:60, h:45 },
+      { id:'b2', color:'#2ecc71', name:'verde',   on:'b4',  x:0, y:0, w:60, h:45 },
+      { id:'b3', color:'#f1c40f', name:'amarillo',on:null,  x:0, y:0, w:60, h:45 },
+      { id:'b4', color:'#9b59b6', name:'morado',  on:null,  x:0, y:0, w:60, h:45 },
+      { id:'b5', color:'#1abc9c', name:'cian',    on:'b1',  x:0, y:0, w:60, h:45 }
+    ],
+    goals: [
+      { desc:'AMARILLO es la base de una torre solitaria en la mesa', check:(bs)=>{
+          const y=bs.find(b=>b.name==='amarillo'); return y && y.on===null;
+      }},
+      { desc:'AZUL está sobre AMARILLO', check:(bs)=>{
+          const a=bs.find(b=>b.name==='azul'),y=bs.find(b=>b.name==='amarillo');
+          return a && y && a.on===y.id;
+      }},
+      { desc:'ROJO está sobre AZUL', check:(bs)=>{
+          const r=bs.find(b=>b.name==='rojo'),a=bs.find(b=>b.name==='azul');
+          return r && a && r.on===a.id;
+      }},
+      { desc:'MORADO está sobre VERDE', check:(bs)=>{
+          const m=bs.find(b=>b.name==='morado'),g=bs.find(b=>b.name==='verde');
+          return m && g && m.on===g.id;
+      }}
+    ]
+  },
+  {
+    id: 5, name: 'La Gran Pirámide', diff: 'hard',
+    desc: 'Construye una pirámide de 4 niveles. Máxima planificación.',
+    timeLimit: 240,
+    blocks: [
+      { id:'b0', color:'#c0392b', name:'rojo',    on:null, x:0, y:0, w:60, h:45 },
+      { id:'b1', color:'#e67e22', name:'naranja', on:null, x:0, y:0, w:60, h:45 },
+      { id:'b2', color:'#27ae60', name:'verde',   on:null, x:0, y:0, w:60, h:45 },
+      { id:'b3', color:'#2980b9', name:'azul',    on:null, x:0, y:0, w:60, h:45 },
+      { id:'b4', color:'#8e44ad', name:'morado',  on:null, x:0, y:0, w:60, h:45 },
+      { id:'b5', color:'#f39c12', name:'amarillo',on:null, x:0, y:0, w:60, h:45 }
+    ],
+    goals: [
+      { desc:'VERDE está en la mesa (nivel 0)', check:(bs)=>{
+          const g=bs.find(b=>b.name==='verde'); return g && g.on===null;
+      }},
+      { desc:'AZUL está sobre VERDE', check:(bs)=>{
+          const a=bs.find(b=>b.name==='azul'),g=bs.find(b=>b.name==='verde');
+          return a&&g&&a.on===g.id;
+      }},
+      { desc:'NARANJA está sobre AZUL', check:(bs)=>{
+          const n=bs.find(b=>b.name==='naranja'),a=bs.find(b=>b.name==='azul');
+          return n&&a&&n.on===a.id;
+      }},
+      { desc:'MORADO está sobre NARANJA', check:(bs)=>{
+          const m=bs.find(b=>b.name==='morado'),n=bs.find(b=>b.name==='naranja');
+          return m&&n&&m.on===n.id;
+      }},
+      { desc:'ROJO y AMARILLO están libres en la mesa', check:(bs)=>{
+          const r=bs.find(b=>b.name==='rojo'),am=bs.find(b=>b.name==='amarillo');
+          return r&&am&&r.on===null&&am.on===null;
+      }}
+    ]
+  },
+  {
+    id: 6, name: 'Maestro del Micro-mundo', diff: 'hard',
+    desc: 'El reto final. Reconstruye el estado exacto del SHRDLU original.',
+    timeLimit: 300,
+    blocks: [
+      { id:'b0', color:'#e74c3c', name:'rojo',    on:null, x:0, y:0, w:60, h:45 },
+      { id:'b1', color:'#27ae60', name:'verde',   on:null, x:0, y:0, w:60, h:45 },
+      { id:'b2', color:'#3498db', name:'azul',    on:null, x:0, y:0, w:60, h:45 },
+      { id:'b3', color:'#f1c40f', name:'amarillo',on:null, x:0, y:0, w:60, h:45 },
+      { id:'b4', color:'#9b59b6', name:'morado',  on:null, x:0, y:0, w:60, h:45 },
+      { id:'b5', color:'#1abc9c', name:'cian',    on:null, x:0, y:0, w:60, h:45 },
+      { id:'b6', color:'#e67e22', name:'naranja', on:null, x:0, y:0, w:60, h:45 }
+    ],
+    goals: [
+      { desc:'CIAN sobre ROJO', check:(bs)=>{const c=bs.find(b=>b.name==='cian'),r=bs.find(b=>b.name==='rojo');return c&&r&&c.on===r.id;}},
+      { desc:'ROJO sobre MORADO', check:(bs)=>{const r=bs.find(b=>b.name==='rojo'),m=bs.find(b=>b.name==='morado');return r&&m&&r.on===m.id;}},
+      { desc:'VERDE sobre AMARILLO', check:(bs)=>{const g=bs.find(b=>b.name==='verde'),y=bs.find(b=>b.name==='amarillo');return g&&y&&g.on===y.id;}},
+      { desc:'AZUL sobre VERDE', check:(bs)=>{const a=bs.find(b=>b.name==='azul'),g=bs.find(b=>b.name==='verde');return a&&g&&a.on===g.id;}},
+      { desc:'NARANJA libre en la mesa', check:(bs)=>{const n=bs.find(b=>b.name==='naranja');return n&&n.on===null;}},
+      { desc:'AMARILLO libre en la mesa (es base)', check:(bs)=>{const y=bs.find(b=>b.name==='amarillo');return y&&y.on===null;}},
+      { desc:'MORADO libre en la mesa (es base)', check:(bs)=>{const m=bs.find(b=>b.name==='morado');return m&&m.on===null;}}
+    ]
+  }
+];
+
+// ── ESTADO DEL JUEGO ───────────────────────────────────
+let vgState = {
+  currentLevel: 0,
+  blocks: [],
+  score: 0,
+  moves: 0,
+  startTime: null,
+  timer: null,
+  elapsed: 0,
+  completedLevels: new Set(),
+  animating: false,
+  selectedBlock: null,
+  particles: []
+};
+
+// ── MOTOR DE RENDERIZADO ───────────────────────────────
+const GW = 580, GH = 360;
+const TABLE_Y = 275;
+
+function vgRecalcPositions(bs) {
+  // Asigna posiciones X base para bloques en la mesa
+  const onTable = bs.filter(b => b.on === null);
+  const spacing = Math.min(80, (GW - 40) / Math.max(onTable.length, 1));
+  const startX = (GW - spacing * (onTable.length - 1) - 60) / 2;
+  onTable.forEach((b, i) => {
+    b.x = startX + i * spacing;
+    b.y = TABLE_Y - b.h;
+  });
+  // Apilados: posición sobre su base
+  let changed = true;
+  for (let iter = 0; iter < 10 && changed; iter++) {
+    changed = false;
+    for (const b of bs) {
+      if (b.on !== null) {
+        const base = bs.find(bl => bl.id === b.on);
+        if (base) {
+          const nx = base.x + (base.w - b.w) / 2;
+          const ny = base.y - b.h;
+          if (Math.abs(b.x - nx) > 0.5 || Math.abs(b.y - ny) > 0.5) {
+            b.x = nx; b.y = ny; changed = true;
+          }
+        }
+      }
+    }
+  }
+}
+
+function vgDrawGame() {
+  const canvas = document.getElementById('gameCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, GW, GH);
+
+  // Fondo con grid
+  ctx.fillStyle = '#060010';
+  ctx.fillRect(0, 0, GW, GH);
+  ctx.strokeStyle = 'rgba(255,80,120,0.04)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < GW; x += 30) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,GH); ctx.stroke(); }
+  for (let y = 0; y < GH; y += 30) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(GW,y); ctx.stroke(); }
+
+  // Mesa
+  const tableGrad = ctx.createLinearGradient(0, TABLE_Y, 0, GH);
+  tableGrad.addColorStop(0, '#1a0028');
+  tableGrad.addColorStop(1, '#0d0018');
+  ctx.fillStyle = tableGrad;
+  ctx.fillRect(0, TABLE_Y, GW, GH - TABLE_Y);
+  ctx.strokeStyle = 'rgba(255,80,120,0.3)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, TABLE_Y); ctx.lineTo(GW, TABLE_Y); ctx.stroke();
+  ctx.font = '10px "Space Mono"';
+  ctx.fillStyle = 'rgba(255,80,120,0.25)';
+  ctx.fillText('MESA · TABLE SURFACE', 12, TABLE_Y + 18);
+
+  // Partículas
+  vgState.particles = vgState.particles.filter(p => p.life > 0);
+  for (const p of vgState.particles) {
+    ctx.globalAlpha = p.life / p.maxLife;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life--;
+  }
+  ctx.globalAlpha = 1;
+
+  // Bloques
+  const bs = vgState.blocks;
+  const drawOrder = [...bs].sort((a, b) => a.y - b.y);
+  for (const b of drawOrder) {
+    const isSelected = vgState.selectedBlock === b.id;
+    ctx.save();
+    if (isSelected) { ctx.translate(0, -4); }
+
+    // Sombra
+    ctx.shadowColor = 'rgba(0,0,0,0.6)';
+    ctx.shadowBlur = isSelected ? 20 : 10;
+    ctx.shadowOffsetY = isSelected ? 6 : 3;
+
+    // Cuerpo
+    const grad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+    grad.addColorStop(0, lightenColor(b.color, 30));
+    grad.addColorStop(0.5, b.color);
+    grad.addColorStop(1, darkenColor(b.color, 30));
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(b.x, b.y, b.w, b.h, 4);
+    ctx.fill();
+
+    // Borde
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    if (isSelected) {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+    } else {
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 1;
+    }
+    ctx.stroke();
+
+    // Reflejo superior
+    const refGrad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h * 0.4);
+    refGrad.addColorStop(0, 'rgba(255,255,255,0.2)');
+    refGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = refGrad;
+    ctx.beginPath();
+    ctx.roundRect(b.x + 2, b.y + 2, b.w - 4, b.h * 0.4, 3);
+    ctx.fill();
+
+    // Etiqueta
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.font = 'bold 11px "Space Mono"';
+    ctx.textAlign = 'center';
+    ctx.shadowBlur = 0;
+    ctx.fillText(b.name.toUpperCase().slice(0,3), b.x + b.w/2, b.y + b.h/2 + 4);
+
+    // Glow si seleccionado
+    if (isSelected) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = 'white';
+      ctx.shadowBlur = 15;
+      ctx.beginPath();
+      ctx.roundRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4, 6);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Etiqueta relación si tiene algo encima
+    const encima = bs.find(x => x.on === b.id);
+    if (!encima) {
+      // Superficie libre: indicador
+      ctx.fillStyle = 'rgba(255,80,120,0.3)';
+      ctx.font = '7px "Space Mono"';
+      ctx.textAlign = 'center';
+      ctx.fillText('LIBRE', b.x + b.w/2, b.y - 4);
+    }
+  }
+
+  // Flecha de objetivo visual (highlight si corresponde)
+  ctx.textAlign = 'left';
+}
+
+function lightenColor(hex, amount) {
+  const r = Math.min(255, parseInt(hex.slice(1,3),16) + amount);
+  const g = Math.min(255, parseInt(hex.slice(3,5),16) + amount);
+  const b = Math.min(255, parseInt(hex.slice(5,7),16) + amount);
+  return `rgb(${r},${g},${b})`;
+}
+function darkenColor(hex, amount) {
+  const r = Math.max(0, parseInt(hex.slice(1,3),16) - amount);
+  const g = Math.max(0, parseInt(hex.slice(3,5),16) - amount);
+  const b = Math.max(0, parseInt(hex.slice(5,7),16) - amount);
+  return `rgb(${r},${g},${b})`;
+}
+
+function vgSpawnParticles(x, y, color, count=12) {
+  for (let i=0; i<count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 5 + 2;
+    vgState.particles.push({
+      x, y,
+      vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed - 3,
+      r: Math.random()*4+2,
+      color,
+      life: 40+Math.random()*30,
+      maxLife: 70
+    });
+  }
+}
+
+// ── NLP DEL JUEGO ─────────────────────────────────────
+function vgParseCommand(cmd) {
+  const l = cmd.toLowerCase().trim();
+
+  // Reset
+  if (/reset|reinici|empezar|restart/.test(l)) {
+    vgLoadLevel(vgState.currentLevel, false);
+    return { ok: true, msg: '🔄 Nivel reiniciado. Estado restaurado.' };
+  }
+
+  // Ayuda/pista
+  if (/ayuda|help|commands/.test(l)) {
+    const level = VG_LEVELS[vgState.currentLevel];
+    return { ok: true, msg: `💡 NIVEL ${level.id}: ${level.desc} | Objetivos: ${level.goals.length}` };
+  }
+  if (/pista|hint/.test(l)) {
+    return vgGivHint();
+  }
+
+  // Lista/inventario
+  if (/lista|inventario|estado|qué hay|objetos/.test(l)) {
+    const desc = vgState.blocks.map(b => {
+      const sobre = b.on ? 'sobre ' + (vgState.blocks.find(x=>x.id===b.on)?.name || '?') : 'en mesa';
+      const tieneEncima = vgState.blocks.find(x=>x.on===b.id);
+      return `${b.name}[${sobre}${tieneEncima ? ', con '+tieneEncima.name+' encima':''}]`;
+    }).join(' | ');
+    return { ok: true, msg: '📋 ' + desc };
+  }
+
+  // Consultas
+  if (/qué hay encima/.test(l) || /qué está sobre/.test(l)) {
+    const col = vgExtractColor(l);
+    if (col) {
+      const base = vgState.blocks.find(b=>b.name===col);
+      const encima = vgState.blocks.find(b=>b.on===base?.id);
+      if (encima) return { ok: true, msg: `→ El cubo ${encima.name} está encima del ${col}.` };
+      else return { ok: true, msg: `→ Nada hay encima del cubo ${col}. CLEARTOP = TRUE.` };
+    }
+  }
+  if (/está libre|cleartop|superficie/.test(l)) {
+    const col = vgExtractColor(l);
+    if (col) {
+      const base = vgState.blocks.find(b=>b.name===col);
+      const occ = vgState.blocks.find(b=>b.on===base?.id);
+      return { ok: true, msg: occ ? `→ El ${col} está OCUPADO (${occ.name} encima).` : `→ El ${col} está LIBRE (CLEARTOP=TRUE).` };
+    }
+  }
+
+  // Comandos de movimiento
+  const movePatterns = [
+    /(?:pon|coloca|apila|mete|mueve|poner|colocar)\s+(?:el\s+)?(?:cubo\s+)?(\w+)\s+(?:encima\s+del?|sobre|arriba\s+del?|en\s+(?:la\s+)?top\s+de)\s+(?:el\s+)?(?:cubo\s+)?(\w+)/,
+    /(\w+)\s+(?:encima|sobre|arriba)\s+(?:de)?\s*(?:el\s+)?(\w+)/,
+  ];
+  for (const pat of movePatterns) {
+    const m = l.match(pat);
+    if (m) {
+      const colorA = vgNormalizeColor(m[1]);
+      const colorB = vgNormalizeColor(m[2]);
+      if (colorA && colorB) return vgExecuteMove(colorA, colorB);
+    }
+  }
+
+  // Mover a mesa
+  const mesaMatch = l.match(/(?:pon|mueve|lleva|coloca|deja)\s+(?:el\s+)?(?:cubo\s+)?(\w+)\s+(?:a\s+la\s+mesa|en\s+la\s+mesa|al\s+suelo|abajo)/);
+  if (mesaMatch) {
+    const col = vgNormalizeColor(mesaMatch[1]);
+    if (col) return vgMoveToTable(col);
+  }
+
+  // Tomar bloque (seleccionar)
+  const takeMatch = l.match(/(?:toma|agarra|selecciona|coge)\s+(?:el\s+)?(?:cubo\s+)?(\w+)/);
+  if (takeMatch) {
+    const col = vgNormalizeColor(takeMatch[1]);
+    if (col) {
+      const b = vgState.blocks.find(x=>x.name===col);
+      if (b) {
+        if (vgHasOnTop(b)) return { ok: false, msg: `❌ No puedo tomar ${col}: tiene algo encima. Mueve ${vgState.blocks.find(x=>x.on===b.id)?.name} primero.` };
+        vgState.selectedBlock = b.id;
+        return { ok: true, msg: `✋ Cubo ${col} seleccionado. Ahora di "pon [color] sobre [color]".` };
+      }
+    }
+  }
+
+  return { ok: false, msg: `❓ No entendí "${cmd}". Usa: "pon [color] sobre [color]" o escribe "ayuda".` };
+}
+
+function vgExtractColor(text) {
+  const colors = ['rojo','verde','azul','amarillo','morado','naranja','blanco','cian'];
+  return colors.find(c => text.includes(c)) || null;
+}
+function vgNormalizeColor(word) {
+  const map = {
+    'rojo':'rojo','red':'rojo','rouge':'rojo',
+    'verde':'verde','green':'verde','vert':'verde',
+    'azul':'azul','blue':'azul',
+    'amarillo':'amarillo','yellow':'amarillo',
+    'morado':'morado','purple':'morado','violeta':'morado',
+    'naranja':'naranja','orange':'naranja',
+    'blanco':'blanco','white':'blanco',
+    'cian':'cian','cyan':'cian','turquesa':'cian'
+  };
+  return map[word.toLowerCase()] || null;
+}
+
+function vgHasOnTop(block) {
+  return vgState.blocks.some(b => b.on === block.id);
+}
+
+function vgExecuteMove(colorA, colorB) {
+  const blockA = vgState.blocks.find(b=>b.name===colorA);
+  const blockB = vgState.blocks.find(b=>b.name===colorB);
+  if (!blockA) return { ok:false, msg:`❌ No existe un cubo ${colorA} en el mundo.` };
+  if (!blockB) return { ok:false, msg:`❌ No existe un cubo ${colorB} en el mundo.` };
+  if (blockA.id === blockB.id) return { ok:false, msg:`❌ No puedo poner ${colorA} sobre sí mismo.` };
+  if (vgHasOnTop(blockA)) {
+    const top = vgState.blocks.find(b=>b.on===blockA.id);
+    return { ok:false, msg:`❌ CLEARTOP(${colorA})=FALSE: ${top.name} está encima. Muévelo primero.` };
+  }
+  if (vgHasOnTop(blockB)) {
+    const top = vgState.blocks.find(b=>b.on===blockB.id);
+    return { ok:false, msg:`❌ CLEARTOP(${colorB})=FALSE: ${top.name} está encima. Muévelo primero.` };
+  }
+  // ¿A ya está sobre B?
+  if (blockA.on === blockB.id) {
+    return { ok:false, msg:`⚠️ ${colorA} ya está sobre ${colorB}. Objetivo cumplido.` };
+  }
+  // Ejecutar
+  blockA.on = blockB.id;
+  vgState.moves++;
+  vgRecalcPositions(vgState.blocks);
+  vgSpawnParticles(blockA.x + blockA.w/2, blockA.y, blockA.color, 15);
+  vgState.selectedBlock = null;
+  vgState.score += 10;
+  vgUpdateUI();
+  vgCheckGoals();
+  return { ok:true, msg:`✅ (ASSERT (ON ${colorA.toUpperCase()} ${colorB.toUpperCase()})) → HECHO. +10 pts` };
+}
+
+function vgMoveToTable(color) {
+  const block = vgState.blocks.find(b=>b.name===color);
+  if (!block) return { ok:false, msg:`❌ No existe un cubo ${color}.` };
+  if (vgHasOnTop(block)) {
+    const top = vgState.blocks.find(b=>b.on===block.id);
+    return { ok:false, msg:`❌ ${color} tiene ${top.name} encima. Muévelo primero.` };
+  }
+  if (block.on === null) return { ok:false, msg:`⚠️ ${color} ya está en la mesa.` };
+  block.on = null;
+  vgState.moves++;
+  vgRecalcPositions(vgState.blocks);
+  vgSpawnParticles(block.x + block.w/2, block.y, block.color, 10);
+  vgState.selectedBlock = null;
+  vgState.score += 5;
+  vgUpdateUI();
+  vgCheckGoals();
+  return { ok:true, msg:`✅ (DELETE (ON ${color.toUpperCase()} _)) → ${color} en la mesa. +5 pts` };
+}
+
+function vgGivHint() {
+  const level = VG_LEVELS[vgState.currentLevel];
+  const goals = level.goals;
+  // Encuentra el primer objetivo no cumplido
+  for (const g of goals) {
+    if (!g.check(vgState.blocks)) {
+      return { ok:true, msg:`💡 PISTA: "${g.desc}" — Analiza el estado actual y planifica el movimiento.` };
+    }
+  }
+  return { ok:true, msg:`💡 Todos los objetivos están cumplidos. ¡Felicitaciones!` };
+}
+
+// ── CARGA DE NIVEL ─────────────────────────────────────
+function vgLoadLevel(levelIdx, announce=true) {
+  const level = VG_LEVELS[levelIdx];
+  vgState.currentLevel = levelIdx;
+  // Deep copy de bloques
+  vgState.blocks = level.blocks.map(b => ({...b}));
+  vgState.moves = 0;
+  vgState.selectedBlock = null;
+  vgState.particles = [];
+  vgState.animating = false;
+
+  // Posicionar bloques en la mesa al inicio
+  const onTable = vgState.blocks.filter(b => b.on === null);
+  const spacing = Math.min(80, (GW - 40) / Math.max(onTable.length, 1));
+  const startX = (GW - spacing * (onTable.length - 1) - 60) / 2;
+  onTable.forEach((b, i) => { b.x = startX + i * spacing; b.y = TABLE_Y - b.h; });
+  vgRecalcPositions(vgState.blocks);
+
+  // Timer
+  clearInterval(vgState.timer);
+  vgState.startTime = Date.now();
+  vgState.elapsed = 0;
+  vgState.timer = setInterval(() => {
+    if (!document.getElementById('sec-videojuego')?.classList.contains('active')) return;
+    vgState.elapsed = Math.floor((Date.now() - vgState.startTime) / 1000);
+    const remaining = level.timeLimit - vgState.elapsed;
+    const el = document.getElementById('vgTimer');
+    if (el) {
+      if (remaining <= 0) {
+        el.textContent = '⏰';
+        el.style.color = '#ff5555';
+        vgLog('⏰ Tiempo agotado. Escribe "reset" para reintentar.', 'err');
+      } else {
+        el.textContent = remaining + 's';
+        el.style.color = remaining < 30 ? '#ff5555' : '#ff5078';
+      }
+    }
+  }, 1000);
+
+  // Win overlay oculto
+  const wo = document.getElementById('vgWinOverlay');
+  if (wo) wo.classList.remove('show');
+
+  vgRenderGoals();
+  vgRenderLevelList();
+  vgUpdateUI();
+
+  if (announce) {
+    vgLog(`═══ NIVEL ${level.id}: ${level.name} ═══`, 'sys');
+    vgLog(level.desc, 'sys');
+    vgLog(`Objetivos: ${level.goals.length} | Tiempo límite: ${level.timeLimit}s`, 'sys');
+  }
+}
+
+// ── VERIFICACIÓN DE OBJETIVOS ──────────────────────────
+function vgCheckGoals() {
+  const level = VG_LEVELS[vgState.currentLevel];
+  const allDone = level.goals.every(g => g.check(vgState.blocks));
+  vgRenderGoals();
+  if (allDone) {
+    setTimeout(() => vgTriggerWin(), 400);
+  }
+}
+
+function vgTriggerWin() {
+  const level = VG_LEVELS[vgState.currentLevel];
+  clearInterval(vgState.timer);
+  vgState.completedLevels.add(vgState.currentLevel);
+
+  // Partículas de celebración
+  for (let i=0; i<6; i++) {
+    setTimeout(()=>{
+      const colors = ['#ff5078','#ffd700','#00ff88','#60a5fa','#a78bfa'];
+      vgSpawnParticles(
+        100+Math.random()*(GW-200), TABLE_Y-50,
+        colors[Math.floor(Math.random()*colors.length)], 20
+      );
+    }, i*150);
+  }
+
+  const timeBonus = Math.max(0, level.timeLimit - vgState.elapsed) * 2;
+  const moveBonus = Math.max(0, (30 - vgState.moves) * 5);
+  const totalGain = 100 + timeBonus + moveBonus;
+  vgState.score += totalGain;
+
+  const wo = document.getElementById('vgWinOverlay');
+  const wt = document.getElementById('winTitle');
+  const ws = document.getElementById('winSub');
+  const wb = document.getElementById('winBreakdown');
+  const wn = document.getElementById('winNextBtn');
+
+  if (wo) wo.classList.add('show');
+  if (wt) wt.textContent = vgState.currentLevel === VG_LEVELS.length-1 ? '¡MAESTRO SHRDLU!' : '¡NIVEL COMPLETO!';
+  if (ws) ws.textContent = `${level.name} · ${vgState.moves} movimientos · ${vgState.elapsed}s`;
+  if (wb) wb.innerHTML = `Base: +100 pts | Tiempo: +${timeBonus} pts | Eficiencia: +${moveBonus} pts<br><strong>Total este nivel: +${totalGain} pts | Score: ${vgState.score}</strong>`;
+  if (wn) {
+    if (vgState.currentLevel >= VG_LEVELS.length-1) {
+      wn.textContent = '🏆 ¡JUEGO COMPLETO! Reiniciar';
+      wn.onclick = () => { vgState.score=0; vgState.completedLevels.clear(); vgLoadLevel(0); wo.classList.remove('show'); };
+    } else {
+      wn.textContent = 'SIGUIENTE NIVEL ▶';
+      wn.onclick = () => vgNextLevel();
+    }
+  }
+
+  vgLog(`🏆 NIVEL COMPLETO! +${totalGain} puntos. Score total: ${vgState.score}`, 'ok');
+  vgUpdateUI();
+  vgRenderLevelList();
+}
+
+function vgNextLevel() {
+  const wo = document.getElementById('vgWinOverlay');
+  if (wo) wo.classList.remove('show');
+  if (vgState.currentLevel < VG_LEVELS.length - 1) {
+    vgLoadLevel(vgState.currentLevel + 1);
+  }
+}
+
+// ── UI HELPERS ─────────────────────────────────────────
+function vgLog(text, type='sys') {
+  const log = document.getElementById('vgLog');
+  if (!log) return;
+  const d = document.createElement('div');
+  d.className = `log-${type}`;
+  d.textContent = text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+  // Limitar a 80 líneas
+  while (log.children.length > 80) log.removeChild(log.firstChild);
+}
+
+function vgUpdateUI() {
+  const lvl = VG_LEVELS[vgState.currentLevel];
+  const s = document.getElementById('vgScore');
+  const m = document.getElementById('vgMoves');
+  const l = document.getElementById('vgLevel');
+  if (s) s.textContent = vgState.score;
+  if (m) m.textContent = vgState.moves;
+  if (l) l.textContent = `${vgState.currentLevel+1}/${VG_LEVELS.length}`;
+}
+
+function vgRenderGoals() {
+  const container = document.getElementById('vgGoals');
+  if (!container) return;
+  const level = VG_LEVELS[vgState.currentLevel];
+  container.innerHTML = '';
+  level.goals.forEach((g, i) => {
+    const done = g.check(vgState.blocks);
+    const div = document.createElement('div');
+    div.className = `goal-item${done?' done':''}`;
+    div.innerHTML = `<div class="goal-check">${done?'✓':''}</div><span>${g.desc}</span>`;
+    container.appendChild(div);
+  });
+}
+
+function vgRenderLevelList() {
+  const container = document.getElementById('vgLevelList');
+  if (!container) return;
+  container.innerHTML = '';
+  VG_LEVELS.forEach((lvl, i) => {
+    const card = document.createElement('div');
+    const isActive = i === vgState.currentLevel;
+    const isDone = vgState.completedLevels.has(i);
+    card.className = `level-card${isActive?' active':''}${isDone?' completed':''}`;
+    card.innerHTML = `
+      <div class="lc-num">${String(lvl.id).padStart(2,'0')}</div>
+      <div class="lc-name">${isDone?'✓ ':''}${lvl.name}</div>
+      <span class="lc-diff diff-${lvl.diff}">${lvl.diff.toUpperCase()}</span>
+    `;
+    card.onclick = () => { vgLoadLevel(i); };
+    container.appendChild(card);
+  });
+}
+
+// ── INICIALIZACIÓN ─────────────────────────────────────
+let vgGameLoopInterval = null;
+
+function initVideojuego() {
+  vgLoadLevel(0);
+
+  // Conexión input
+  const input = document.getElementById('vgInput');
+  const btn = document.getElementById('vgSend');
+  if (input && btn) {
+    btn.onclick = vgHandleInput;
+    input.onkeypress = e => { if (e.key==='Enter') vgHandleInput(); };
+  }
+
+  // Click en canvas (seleccionar bloque)
+  const canvas = document.getElementById('gameCanvas');
+  if (canvas) {
+    canvas.onclick = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = GW / rect.width, scaleY = GH / rect.height;
+      const mx = (e.clientX - rect.left) * scaleX;
+      const my = (e.clientY - rect.top) * scaleY;
+      for (const b of vgState.blocks) {
+        if (mx >= b.x && mx <= b.x+b.w && my >= b.y && my <= b.y+b.h) {
+          if (vgState.selectedBlock === b.id) {
+            vgState.selectedBlock = null;
+            vgLog(`Selección cancelada.`, 'sys');
+          } else if (!vgHasOnTop(b)) {
+            vgState.selectedBlock = b.id;
+            vgLog(`✋ Cubo ${b.name} seleccionado. Di "pon ${b.name} sobre [color]".`, 'sys');
+          } else {
+            const top = vgState.blocks.find(x=>x.on===b.id);
+            vgLog(`⚠️ ${b.name} tiene ${top.name} encima.`, 'err');
+          }
+          return;
+        }
+      }
+      vgState.selectedBlock = null;
+    };
+  }
+
+  // Game loop
+  if (vgGameLoopInterval) clearInterval(vgGameLoopInterval);
+  vgGameLoopInterval = setInterval(() => {
+    if (document.getElementById('sec-videojuego')?.classList.contains('active')) {
+      vgDrawGame();
+    }
+  }, 33);
+
+  vgLog('🎮 SHRDLU BLOCKS QUEST iniciado.', 'sys');
+  vgLog('Usa lenguaje natural para mover bloques. Escribe "ayuda" para comandos.', 'sys');
+  vgLog('También puedes hacer clic en los bloques para seleccionarlos.', 'sys');
+}
+
+function vgHandleInput() {
+  const input = document.getElementById('vgInput');
+  const cmd = input?.value?.trim();
+  if (!cmd) return;
+  input.value = '';
+  vgLog(`> ${cmd}`, 'user');
+  const result = vgParseCommand(cmd);
+  vgLog(result.msg, result.ok ? 'ok' : 'err');
+  vgDrawGame();
+}
+
+// Conectar con el sistema de secciones
+const origOpen = window.openSection || function(){};
+window.openSection = function(id) {
+  origOpen(id);
+  if (id === 'sec-videojuego') {
+    setTimeout(() => initVideojuego(), 100);
+  }
+};
+
+/* ──────── LOOP DE REDIBUJADO ──────── */
+setInterval(() => { if (simuladorIniciado) drawBlocksWorld(); }, 500);
+
+// ── LIGHTBOX ──//
+function openLB(src) {
+  document.getElementById('lb-img').src = src;
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLB() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeLB();
+});
+
+</script>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 12: VIDEO JUEGO
+══════════════════════════════════════ -->
+<div class="section-overlay" id="sec-videojuego">
+  <button class="sec-close" onclick="closeSection('sec-videojuego')">✕</button>
+  <div class="vg-layout">
+
+    <!-- PANEL IZQUIERDO: LOG + OBJETIVOS -->
+    <div class="vg-left">
+      <div class="vg-panel-title">▸ SISTEMA SHRDLU · LOG</div>
+      <div class="vg-log" id="vgLog"></div>
+      <div class="vg-panel-title" style="margin-top:0;">▸ OBJETIVOS DEL NIVEL</div>
+      <div class="vg-goals" id="vgGoals"></div>
+    </div>
+
+    <!-- PANEL CENTRAL: CANVAS + TERMINAL -->
+    <div class="vg-center">
+      <div class="vg-topbar">
+        <div class="vg-title-bar">🎮 SHRDLU · BLOCKS QUEST</div>
+        <div class="vg-stats">
+          <div class="vg-stat"><strong id="vgScore">0</strong>PUNTOS</div>
+          <div class="vg-stat"><strong id="vgMoves">0</strong>MOVIMIENTOS</div>
+          <div class="vg-stat"><strong id="vgLevel">1/6</strong>NIVEL</div>
+          <div class="vg-stat"><strong id="vgTimer">--</strong>TIEMPO</div>
+        </div>
+      </div>
+      <div class="vg-canvas-wrap">
+        <canvas id="gameCanvas" width="580" height="360"></canvas>
+        <div class="vg-hud" id="vgHud">
+          SHRDLU ENGINE v1.0<br>
+          MICRO-PLANNER ACTIVO
+        </div>
+        <div class="vg-win-overlay" id="vgWinOverlay">
+          <div class="win-title" id="winTitle">¡NIVEL COMPLETO!</div>
+          <div class="win-sub" id="winSub">Todos los objetivos cumplidos</div>
+          <div class="vg-score-breakdown" id="winBreakdown"></div>
+          <button class="win-btn" id="winNextBtn" onclick="vgNextLevel()">SIGUIENTE NIVEL ▶</button>
+        </div>
+      </div>
+      <div class="vg-terminal-bar">
+        <div class="vg-terminal-row">
+          <span class="vg-prompt">$</span>
+          <input class="vg-input" id="vgInput" type="text" placeholder="Ej: pon el cubo rojo encima del verde · apila azul sobre amarillo · reset" autocomplete="off">
+          <button class="vg-send" id="vgSend">ENTER</button>
+        </div>
+        <div class="vg-cmd-hint" id="vgCmdHint">
+          COMANDOS: pon [color] sobre [color] · apila [color] sobre [color] · mueve [color] a mesa · reset · pista · ayuda
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL DERECHO: NIVELES + REFERENCIA -->
+    <div class="vg-right">
+      <div class="vg-panel-title">▸ NIVELES</div>
+      <div class="vg-levels" id="vgLevelList"></div>
+      <div class="vg-ref">
+        <strong>REFERENCIA DE COMANDOS:</strong><br>
+        <strong>pon</strong> [color] encima del [color]<br>
+        <strong>apila</strong> [color] sobre [color]<br>
+        <strong>mueve</strong> [color] a la mesa<br>
+        <strong>toma</strong> el cubo [color]<br>
+        <strong>¿qué hay encima</strong> del [color]?<br>
+        <strong>¿está libre</strong> el [color]?<br>
+        <strong>lista</strong> · inventario<br>
+        <strong>pista</strong> · ayuda<br>
+        <strong>reset</strong> · reiniciar<br><br>
+        <strong>COLORES DISPONIBLES:</strong><br>
+        rojo · verde · azul · amarillo<br>
+        morado · naranja · blanco · cian
+      </div>
+    </div>
+
+  </div>
+</div>
+<div id="lightbox" onclick="closeLB()">
+  <button id="lb-close" onclick="closeLB()">✕</button>
+  <img id="lb-img" src="" alt="" loading="lazy" decoding="async">
+</div>
+</body>
+</html>

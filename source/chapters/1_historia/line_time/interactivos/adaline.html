@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ADALINE (1960) · Widrow & Hoff · Aprendizaje LMS y Cancelación de Eco Telefónico</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(145deg, #e0e5ec 0%, #cbd0d9 100%);
+            font-family: 'Segoe UI', 'Roboto', 'Courier New', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 30px 20px;
+            overflow-x: hidden;
+        }
+
+        /* === DASHBOARD PRINCIPAL === */
+        .dashboard {
+            max-width: 1400px;
+            width: 100%;
+            background: #eceff4;
+            border-radius: 2.5rem;
+            box-shadow: 20px 20px 35px rgba(0, 0, 0, 0.2), -8px -8px 15px rgba(255, 255, 255, 0.7);
+            padding: 1.8rem;
+            transition: all 0.2s;
+        }
+
+        h1 {
+            margin: 0 0 0.25rem 0;
+            font-size: 2rem;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #1e2a3a, #0f1a24);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 2px 2px 3px rgba(0,0,0,0.05);
+            font-weight: 700;
+        }
+
+        .sub {
+            color: #2c3e4e;
+            border-left: 5px solid #d35400;
+            padding-left: 15px;
+            margin-bottom: 25px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        /* === GRID DE SECCIONES PRINCIPALES === */
+        .main-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+        }
+
+        /* === PANEL IZQUIERDO: PLANO === */
+        .plano-panel {
+            flex: 1.3;
+            min-width: 320px;
+            background: #f8f9fc;
+            border-radius: 1.8rem;
+            padding: 1rem;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.8), 5px 5px 12px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .plano-panel:hover {
+            transform: translateY(-3px);
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.8), 8px 8px 20px rgba(0,0,0,0.15);
+        }
+
+        .plano-titulo {
+            font-weight: bold;
+            font-size: 1.2rem;
+            background: #2c3e4e20;
+            display: inline-block;
+            padding: 0.2rem 1rem;
+            border-radius: 30px;
+            margin-bottom: 1rem;
+            backdrop-filter: blur(2px);
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 28px;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.1);
+            width: 100%;
+            height: auto;
+            border: 2px solid #cbd5e1;
+        }
+
+        .leyenda-ec {
+            font-size: 0.75rem;
+            margin-top: 12px;
+            background: #eef2f5;
+            padding: 8px 12px;
+            border-radius: 20px;
+            text-align: center;
+            font-family: monospace;
+        }
+
+        /* === PANEL DERECHO: SIMULADOR === */
+        .sim-panel {
+            flex: 1;
+            min-width: 300px;
+            background: #ffffffdd;
+            backdrop-filter: blur(2px);
+            background: #fef9ef;
+            border-radius: 1.8rem;
+            padding: 1.2rem 1.5rem;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .sim-panel:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 1.2rem;
+            padding: 0.8rem 1rem;
+            margin-bottom: 1.3rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .control-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            margin: 15px 0;
+        }
+
+        button {
+            background: #1e4663;
+            border: none;
+            color: white;
+            font-weight: bold;
+            padding: 8px 18px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-family: monospace;
+            font-size: 0.85rem;
+            transition: 0.1s linear;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        button:active {
+            transform: scale(0.96);
+            background: #0e2c44;
+        }
+        .btn-lms { background: #c4450c; }
+        .btn-reset { background: #4a5b66; }
+        
+        input {
+            width: 90px;
+            padding: 6px;
+            border-radius: 30px;
+            border: 1px solid #bdc3c7;
+            text-align: center;
+            font-family: monospace;
+            font-weight: bold;
+        }
+        
+        .medidor {
+            background: #1e2a32;
+            color: #0f0;
+            padding: 8px;
+            border-radius: 16px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 12px;
+        }
+        
+        .eco-demo {
+            background: #e9ecef;
+            border-radius: 20px;
+            padding: 12px;
+        }
+        
+        .resultado-val {
+            font-size: 1.4rem;
+            font-weight: bold;
+            font-family: monospace;
+        }
+        
+        hr {
+            margin: 10px 0;
+            border-color: #ccc;
+        }
+        
+        .badge {
+            background: #2c3e4e;
+            color: white;
+            border-radius: 20px;
+            padding: 2px 12px;
+            font-size: 0.7rem;
+            display: inline-block;
+        }
+        
+        .flex-badge {
+            display: flex;
+            gap: 8px;
+            align-items: baseline;
+            flex-wrap: wrap;
+        }
+        
+        footer {
+            margin-top: 25px;
+            font-size: 0.7rem;
+            text-align: center;
+            opacity: 0.7;
+        }
+        
+        @media (max-width: 780px) {
+            .dashboard { padding: 1rem; }
+            .main-grid { flex-direction: column; }
+        }
+
+        /* === SISTEMA DE MODALES / SECCIONES AISLADAS === */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 26, 36, 0.92);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+            border-radius: 2rem;
+            padding: 2rem;
+            max-width: 1000px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+            position: relative;
+            border: 3px solid #2c3e4e;
+            animation: slideUp 0.4s ease;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 2rem;
+            background: #c4450c;
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: transform 0.2s, background 0.2s;
+            z-index: 10;
+        }
+        .modal-close:hover {
+            transform: scale(1.1);
+            background: #a03a0a;
+        }
+        
+        .modal-title {
+            font-size: 1.8rem;
+            color: #1e2a3a;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 3px solid #d35400;
+            font-weight: 700;
+        }
+        
+        .modal-section {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .modal-section.active {
+            display: block;
+        }
+        
+        .section-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .section-card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 2px solid transparent;
+        }
+        .section-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+            border-color: #d35400;
+        }
+        .section-card h3 {
+            color: #1e4663;
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+        }
+        .section-card p {
+            font-size: 0.9rem;
+            color: #2c3e4e;
+            line-height: 1.5;
+        }
+        
+        /* === GALERÍA DE IMÁGENES === */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .gallery-item {
+            background: white;
+            border-radius: 1rem;
+            padding: 10px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .gallery-img {
+            width: 100%;
+            height: 150px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 0.8rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.8rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .gallery-img::after {
+            content: "🖼️";
+            font-size: 2rem;
+            opacity: 0.7;
+        }
+        
+        .gallery-caption {
+            font-size: 0.8rem;
+            color: #2c3e4e;
+        }
+        
+        /* === ESTILOS PARA CONTENIDO ENRIQUECIDO === */
+        .content-block {
+            background: white;
+            border-radius: 1.2rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border-left: 4px solid #2c3e4e;
+        }
+        
+        .content-block h4 {
+            color: #1e4663;
+            margin: 0 0 10px 0;
+            font-size: 1.2rem;
+        }
+        
+        .content-block p {
+            font-size: 0.95rem;
+            color: #2c3e4e;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+        
+        .code-block {
+            background: #1e2a36;
+            color: #0f0;
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+            margin: 20px 0;
+        }
+        .timeline::before {
+            content: "";
+            position: absolute;
+            left: 8px;
+            top: 10px;
+            bottom: 10px;
+            width: 3px;
+            background: #d35400;
+        }
+        .timeline-item {
+            position: relative;
+            margin-bottom: 20px;
+            padding-left: 20px;
+        }
+        .timeline-item::before {
+            content: "•";
+            position: absolute;
+            left: -22px;
+            color: #d35400;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        .timeline-year {
+            font-weight: bold;
+            color: #1e4663;
+        }
+        
+        /* === INSTRUCCIONES BASE64 === */
+        .base64-instructions {
+            background: #fff3cd;
+            border: 2px dashed #ffc107;
+            border-radius: 1rem;
+            padding: 15px;
+            margin: 20px 0;
+            font-size: 0.85rem;
+        }
+        .base64-instructions h4 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+        .base64-instructions ol {
+            padding-left: 20px;
+            margin: 10px 0;
+        }
+        .base64-instructions li {
+            margin-bottom: 8px;
+            color: #2c3e4e;
+        }
+        .base64-placeholder {
+            background: #f8f9fa;
+            border: 2px dashed #adb5bd;
+            border-radius: 8px;
+            padding: 10px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: #6c757d;
+        }
+
+        /* === ESTILOS ESPECÍFICOS PARA VIDEO JUEGO === */
+        .game-container {
+            background: linear-gradient(145deg, #1a1a2e, #16213e);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            margin: 15px 0;
+            color: white;
+            border: 2px solid #4a69bd;
+        }
+        
+        .game-canvas {
+            background: #0f0f1a;
+            border-radius: 1rem;
+            width: 100%;
+            height: 250px;
+            display: block;
+            margin: 10px 0;
+            border: 2px solid #4a69bd;
+        }
+        
+        .game-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+        
+        .game-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.1s;
+        }
+        .game-btn:active { transform: scale(0.95); }
+        .game-btn.start { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .game-btn.reset { background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); }
+        
+        .game-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .stat-box {
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-box .label { font-size: 0.8rem; opacity: 0.8; }
+        .stat-box .value { font-size: 1.3rem; font-weight: bold; color: #0f0; }
+        
+        .game-message {
+            background: rgba(102, 126, 234, 0.2);
+            border-left: 4px solid #667eea;
+            padding: 12px;
+            border-radius: 0 8px 8px 0;
+            margin: 10px 0;
+            font-size: 0.9rem;
+        }
+        
+        .difficulty-selector {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+            align-items: center;
+        }
+        .difficulty-btn {
+            padding: 6px 14px;
+            border: 2px solid #4a69bd;
+            background: transparent;
+            color: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .difficulty-btn.active, .difficulty-btn:hover {
+            background: #4a69bd;
+            color: white;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #2d3436;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00b894, #00cec9);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+		#lightbox {
+  display:none; position:fixed; inset:0; z-index:9999;
+  background:rgba(0,0,0,0.88); backdrop-filter:blur(8px);
+  align-items:center; justify-content:center; cursor:zoom-out;
+}
+#lightbox.open { display:flex; animation:fadeIn .2s; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+#lightbox img {
+  width:100vw;
+  height:100vh;
+  object-fit:contain;
+  border-radius:0;
+  box-shadow:none;
+  transform:scale(0.95);
+  animation:zoomIn .25s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes zoomIn { to{transform:scale(1)} }
+#lb-close {
+  position:fixed; top:20px; right:26px;
+  color:white; font-size:2rem; cursor:pointer;
+  background:rgba(255,255,255,.15); border:none;
+  width:46px; height:46px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+}
+#lb-close:hover { background:rgba(255,255,255,.25); }
+    </style>
+</head>
+<body>
+
+<!-- === DASHBOARD PRINCIPAL === -->
+<div class="dashboard">
+    <div class="flex-badge">
+        <h1>📡 ADALINE · 1960</h1>
+        <span class="badge">Widrow & Hoff | Least Mean Squares</span>
+        <span class="badge">🎛️ Cancelación de Eco Telefónico</span>
+    </div>
+    <div class="sub">▸ Regla Delta LMS · Aprendizaje continuo adaptativo · Primera aplicación práctica: supresión de eco en líneas telefónicas</div>
+
+    <div class="main-grid">
+        <!-- PANEL IZQUIERDO: PLANO -->
+        <div class="plano-panel" onclick="openSection('planos')">
+            <div class="plano-titulo">🧠 Planos y Esquemas</div>
+            <canvas id="adalineCanvas" width="600" height="360" style="width:100%; height:auto; max-width:600px; aspect-ratio:600/360"></canvas>
+            <div class="leyenda-ec">
+                📞 Señal de voz + eco → Filtro Adaptativo ADALINE → Señal residual (error) → 🎧 Eco cancelado.<br>
+                🔁 El algoritmo LMS ajusta pesos w₁, w₂ para minimizar error cuadrático medio.
+            </div>
+            <div style="margin-top: 12px; font-size: 0.7rem; background:#eef; border-radius: 16px; padding: 6px; text-align:center;">
+                ⚙️ ∑ → combinador lineal | f(x)=x (lineal) | LMS: Δw = η · e(t) · x(t)
+            </div>
+        </div>
+
+        <!-- PANEL DERECHO: SIMULADOR -->
+        <div class="sim-panel" onclick="openSection('simulador')">
+            <div class="card">
+                <div style="font-weight:bold;">🎛️ Simulador Didáctico</div>
+                <div style="font-size:0.8rem;">ADALINE ajusta pesos para predecir salida deseada (cancelación de eco simulado).</div>
+                <div class="control-group">
+                    <span>📥 x₁:</span><input type="number" id="inputX1" value="0.8" step="0.1">
+                    <span>📥 x₂:</span><input type="number" id="inputX2" value="0.4" step="0.1">
+                    <button id="btnGenerar" style="background:#2c5a2e;">▶️</button>
+                </div>
+                <div class="control-group">
+                    <span>🎯 d:</span><input type="number" id="deseadaVal" value="0.95" step="0.05">
+                    <span>📊 η:</span><input type="number" id="learningRate" value="0.15" step="0.01" min="0.01" max="0.8">
+                </div>
+                <div class="flex-badge" style="justify-content:space-between;">
+                    <button id="btnLMS" class="btn-lms">⚡ LMS</button>
+                    <button id="btnEntrenarAuto" style="background:#2c6e8f;">🔄 10x</button>
+                    <button id="btnResetW" class="btn-reset">🔄 Reset</button>
+                </div>
+                <div class="medidor">
+                    📈 w: <span id="w1Display">0.30</span>,<span id="w2Display">0.20</span><br>
+                    🧮 y: <strong id="salidaY">0.000</strong> | e: <strong id="errorVal">0.000</strong><br>
+                    💡 MSE: <span id="mseSpan">0.0000</span>
+                </div>
+            </div>
+            <div class="eco-demo">
+                <div style="font-weight:bold; margin-bottom:8px;">📞 Cancelación de Eco</div>
+                <div style="display: flex; gap: 10px; flex-wrap:wrap; justify-content:space-between;">
+                    <div>🔊 x(t)</div>
+                    <div>↩️ Eco: <span id="ecoMostrar">0.00</span></div>
+                    <div>🎧 Residual: <span id="ecoResidual">0.000</span></div>
+                </div>
+                <div style="margin-top: 8px;">
+                    <progress id="cancelProgress" value="0" max="100" style="width:100%; height:12px; border-radius:20px;"></progress>
+                    <div style="font-size:0.7rem;">🔁 Eficiencia de cancelación</div>
+                </div>
+                <button id="btnDemoEco" style="margin-top: 8px; background:#b45f2b;">🎙️ Demo Eco</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- === GRID DE SECCIONES DISPONIBLES (12 SECCIONES) === -->
+    <div class="section-grid" style="margin-top: 25px;">
+        <div class="section-card" onclick="openSection('introduccion')">
+            <h3>📖 Introducción</h3>
+            <p>Conceptos fundamentales de ADALINE y su importancia histórica en el aprendizaje automático.</p>
+        </div>
+        <div class="section-card" onclick="openSection('planos')">
+            <h3>📐 Planos y Esquemas</h3>
+            <p>Diagramas técnicos y representaciones visuales de la arquitectura de ADALINE.</p>
+        </div>
+        <div class="section-card" onclick="openSection('simulador')">
+            <h3>🎮 Simulador</h3>
+            <p>Interfaz interactiva para experimentar con el algoritmo LMS en tiempo real.</p>
+        </div>
+        <div class="section-card" onclick="openSection('simulador-didactico')">
+            <h3>🎓 Simulador Didáctico</h3>
+            <p>Versión educativa paso a paso con explicaciones detalladas de cada componente.</p>
+        </div>
+        <div class="section-card" onclick="openSection('algoritmo')">
+            <h3>⚙️ Algoritmo</h3>
+            <p>Descripción matemática de la Regla Delta LMS y su implementación computacional.</p>
+        </div>
+        <div class="section-card" onclick="openSection('hardware')">
+            <h3>🔧 Hardware</h3>
+            <p>Implementación física original con componentes analógicos de los años 60.</p>
+        </div>
+        <div class="section-card" onclick="openSection('historia')">
+            <h3>📜 Historia</h3>
+            <p>Cronología del desarrollo de ADALINE por Widrow y Hoff en Stanford.</p>
+        </div>
+        <div class="section-card" onclick="openSection('entorno')">
+            <h3>🌐 Entorno</h3>
+            <p>Contexto tecnológico y científico en el que surgió ADALINE.</p>
+        </div>
+        <div class="section-card" onclick="openSection('entorno-epoca')">
+            <h3>🕰️ Entorno de la Época</h3>
+            <p>La computación en 1960: mainframes, investigación militar y telecomunicaciones.</p>
+        </div>
+        <div class="section-card" onclick="openSection('legado')">
+            <h3>🏆 Legado</h3>
+            <p>Influencia de ADALINE en redes neuronales modernas y aprendizaje profundo.</p>
+        </div>
+        <div class="section-card" onclick="openSection('galeria')">
+            <h3>🖼️ Galería</h3>
+            <p>10 imágenes históricas y técnicas con soporte para incrustación Base64.</p>
+        </div>
+        <!-- NUEVA SECCIÓN: VIDEO JUEGO -->
+        <div class="section-card" onclick="openSection('videojuego')" style="border-color: #667eea; background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);">
+            <h3>🎮 Video Juego</h3>
+            <p>Mini-juego interactivo: entrena a ADALINE para predecir patrones y ganar puntos. ¡Aprende jugando!</p>
+        </div>
+    </div>
+
+    <footer>
+        ⚡ ADALINE (Adaptive Linear Neuron) - Regla Delta LMS: ajuste continuo para minimizar error cuadrático medio. Aplicación histórica: cancelación de eco en líneas telefónicas (Bell Labs).
+    </footer>
+</div>
+
+<!-- === SISTEMA DE MODALES PARA LAS 12 SECCIONES === -->
+<div id="modalOverlay" class="modal-overlay">
+    <div class="modal-content">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        
+        <!-- SECCIÓN 1: INTRODUCCIÓN -->
+        <div id="seccion-introduccion" class="modal-section">
+            <h2 class="modal-title">📖 Introducción a ADALINE</h2>
+            <div class="content-block">
+                <h4>¿Qué es ADALINE?</h4>
+                <p><strong>ADALINE</strong> (Adaptive Linear Neuron) es una de las primeras redes neuronales artificiales, desarrollada en 1960 por Bernard Widrow y Ted Hoff en la Universidad de Stanford. A diferencia del perceptrón de Rosenblatt, ADALINE utiliza una función de activación lineal y un algoritmo de aprendizaje basado en el error cuadrático medio.</p>
+            </div>
+            <div class="content-block">
+                <h4>Principios Fundamentales</h4>
+                <p>• <strong>Neurona lineal:</strong> La salida es una combinación lineal ponderada de las entradas: y = Σ wᵢxᵢ</p>
+                <p>• <strong>Aprendizaje supervisado:</strong> Requiere una señal deseada (d) para calcular el error e = d - y</p>
+                <p>• <strong>Regla LMS:</strong> Actualiza los pesos mediante Δw = η · e · x, minimizando el error cuadrático medio</p>
+                <p>• <strong>Convergencia garantizada:</strong> Bajo condiciones adecuadas, el algoritmo converge al óptimo global</p>
+            </div>
+            <div class="content-block">
+                <h4>Importancia Histórica</h4>
+                <p>ADALINE representó un avance crucial al demostrar que una red neuronal podía <strong>aprender en tiempo real</strong> y adaptarse a cambios en los datos de entrada. Su aplicación exitosa en la cancelación de eco telefónico marcó el inicio de los filtros adaptativos modernos, utilizados hoy en telecomunicaciones, procesamiento de señales y control automático.</p>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 2: PLANOS Y ESQUEMAS -->
+        <div id="seccion-planos" class="modal-section">
+            <h2 class="modal-title">📐 Planos y Esquemas de ADALINE</h2>
+            <div class="content-block">
+                <h4>Arquitectura Básica</h4>
+                <p>ADALINE consiste en tres componentes principales:</p>
+                <ul style="margin-left: 20px; margin-bottom: 15px;">
+                    <li><strong>Entradas (x₁, x₂, ..., xₙ):</strong> Señales de entrada, que pueden ser características de datos o muestras de señal</li>
+                    <li><strong>Pesos adaptables (w₁, w₂, ..., wₙ):</strong> Parámetros que se ajustan durante el aprendizaje</li>
+                    <li><strong>Combinador lineal (Σ):</strong> Calcula la suma ponderada y = Σ wᵢxᵢ</li>
+                </ul>
+                <p>La salida y se compara con la señal deseada d para generar el error e = d - y, que alimenta el algoritmo LMS.</p>
+            </div>
+            
+            <!-- IMAGEN 1: ESQUEMA ARQUITECTURA (BASE64) -->
+            <div class="base64-instructions">
+                <h4>Esquema de Arquitectura</h4>
+                <ol>
+                   
+                </ol>
+                <div class="base64-placeholder">
+                     <img id="Esquema de Arquitectura ADALINE " src="img/extracted/adaline-01.webp"
+                     class="img-full" alt="..."
+                     onclick="openLB(this.src)"
+                     style="width:75%; cursor:zoom-in;"
+                    <alt=Esquema ADALINE 
+                    style="width:100%; border-radius:1rem"; loading="lazy" decoding="async">
+                </div>
+            </div>
+            <div style="background: white; border-radius: 1rem; padding: 15px; text-align: center; margin: 15px 0;">
+                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); height: 50px; border-radius: 0.8rem; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; margin-bottom: 10px;">
+                     Esquema de Arquitectura ADALINE 
+                </div>
+                <em>Dar sin esperar recibir siempre te golpeara el bumerán de la felicidad y satisfacción </em>
+            </div>
+
+            <div class="content-block">
+                <h4>Diagrama de Cancelación de Eco</h4>
+                <p>En la aplicación telefónica, ADALINE recibe dos señales:</p>
+                <ul style="margin-left: 20px;">
+                    <li><strong>x₁(t):</strong> Señal de voz original (limpia)</li>
+                    <li><strong>x₂(t):</strong> Eco retardado (reflejado en la línea)</li>
+                </ul>
+                <p>El filtro adaptativo genera una estimación ŷ(t) ≈ eco(t), que se resta de la señal recibida d(t) = voz(t) + eco(t), produciendo una salida limpia: voz(t) ≈ d(t) - ŷ(t).</p>
+            </div>
+            
+            <!-- IMAGEN 2: DIAGRAMA ECO (BASE64) -->
+            <div class="base64-instructions">
+                <h4>Diagrama Cancelación de Eco</h4>
+                <ol>
+                   
+                </ol>
+                <div class="base64-placeholder">
+                    <img id="Cancelacion De eco"src="img/extracted/adaline-02.webp"
+                      class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        style="width:90%; cursor:zoom-in;"
+                    <alt="Diagrama Eco
+                    style="width:100%;border-radius:1rem;" loading="lazy" decoding="async">
+                </div>
+            </div>
+            <div style="background: white; border-radius: 1rem; padding: 15px; text-align: center; margin: 15px 0;">
+                <div style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); height: 50px; border-radius: 0.8rem; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; margin-bottom: 10px;">
+                    Diagrama Cancelación de Eco 
+                </div>
+                <em>"Al hombre pobre la cama lo mata y si tiene mujer se acaba de joder"</em>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 3: SIMULADOR -->
+        <div id="seccion-simulador" class="modal-section">
+            <h2 class="modal-title">🎮 Simulador Interactivo ADALINE</h2>
+            <div class="content-block">
+                <h4>Controles del Simulador</h4>
+                <p>Este simulador permite experimentar con el algoritmo LMS en tiempo real:</p>
+                <ul style="margin-left: 20px;">
+                    <li><strong>Entradas x₁, x₂:</strong> Valores de las señales de entrada (ajustables)</li>
+                    <li><strong>Señal deseada d:</strong> Valor objetivo que ADALINE debe predecir</li>
+                    <li><strong>Tasa de aprendizaje η:</strong> Controla la velocidad de adaptación (0.01 - 0.8)</li>
+                    <li><strong>Botón LMS:</strong> Aplica un paso de actualización de pesos</li>
+                    <li><strong>10 iteraciones:</strong> Entrenamiento automático rápido</li>
+                    <li><strong>Reset:</strong> Restaura pesos iniciales [0.3, 0.2]</li>
+                </ul>
+            </div>
+            <div class="content-block">
+                <h4>Interpretación de Resultados</h4>
+                <p>• <strong>Pesos (w₁, w₂):</strong> Muestran cómo ADALINE "aprende" la relación entre entradas y salida</p>
+                <p>• <strong>Salida y:</strong> Predicción actual de la neurona lineal</p>
+                <p>• <strong>Error e = d - y:</strong> Diferencia entre lo deseado y lo predicho; objetivo: minimizar</p>
+                <p>• <strong>MSE:</strong> Error cuadrático medio promedio; indicador de convergencia</p>
+                <p>• <strong>Eco residual:</strong> En modo cancelación, muestra la efectividad de la supresión</p>
+            </div>
+            <div class="content-block">
+                <h4>Experimentos Sugeridos</h4>
+                <ol style="margin-left: 20px;">
+                    <li>Varía η para observar efectos en velocidad y estabilidad del aprendizaje</li>
+                    <li>Cambia x₁, x₂ y d para ver cómo ADALINE se adapta a nuevos patrones</li>
+                    <li>Usa "Demo Eco" para simular cancelación de eco en una llamada telefónica</li>
+                    <li>Observa cómo el MSE disminuye con iteraciones sucesivas</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 4: SIMULADOR DIDÁCTICO -->
+        <div id="seccion-simulador-didactico" class="modal-section">
+            <h2 class="modal-title">🎓 Simulador Didáctico Paso a Paso</h2>
+            <div class="content-block">
+                <h4>Modo Educativo Detallado</h4>
+                <p>Esta versión desglosa cada operación del algoritmo LMS para facilitar la comprensión:</p>
+                <div class="code-block">
+// Paso 1: Calcular salida de la neurona<br>
+y = w₁·x₁ + w₂·x₂<br><br>
+// Paso 2: Calcular error<br>
+e = d - y<br><br>
+// Paso 3: Actualizar pesos (Regla Delta)<br>
+w₁ ← w₁ + η·e·x₁<br>
+w₂ ← w₂ + η·e·x₂<br><br>
+// Repetir hasta convergencia
+                </div>
+            </div>
+            
+            <!-- IMAGEN 3: FLUJO ALGORITMO (BASE64) -->
+            <div class="base64-instructions">
+                <h4> Flujo del Algoritmo LMS</h4>
+                <ol>
+                    
+                </ol>
+                <div class="base64-placeholder">
+                    <img id="Flujo Algoritmo "src="img/extracted/adaline-03.webp" 
+                    class="img-full" alt="..."
+                    alt="Flujo Algoritmo"                    
+                        onclick="openLB(this.src)"
+                        style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+                </div>
+            </div>
+            <div style="background: white; border-radius: 1rem; padding: 15px; text-align: center; margin: 15px 0;">
+                <div style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); height: 30px; border-radius: 0.8rem; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; margin-bottom: 10px;">
+                     Flujo Algoritmo LMS 
+                </div>
+                <em>"Tener un perfil bajo te da tranquilidad, amor, equilibrio, anécdotas de sonrisas y una vejes digna libres de enfermedades"</em>
+            </div>
+
+            <div class="content-block">
+                <h4>Visualización del Espacio de Pesos</h4>
+                <p>El simulador didáctico incluye una representación gráfica del espacio de pesos (w₁, w₂), donde:</p>
+                <ul style="margin-left: 20px;">
+                    <li>Cada punto representa una configuración posible de pesos</li>
+                    <li>La superficie de error muestra el MSE para cada combinación</li>
+                    <li>El algoritmo LMS "desciende" por el gradiente hacia el mínimo</li>
+                    <li>La trayectoria de aprendizaje se dibuja en tiempo real</li>
+                </ul>
+                <p>Esta visualización ayuda a comprender por qué LMS converge y cómo η afecta la trayectoria.</p>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 5: ALGORITMO -->
+        <div id="seccion-algoritmo" class="modal-section">
+            <h2 class="modal-title">⚙️ Algoritmo LMS: Fundamentos Matemáticos</h2>
+            <div class="content-block">
+                <h4>Formulación Matemática</h4>
+                <p>El algoritmo Least Mean Squares (LMS) minimiza la función de costo:</p>
+                <div class="code-block">
+					J(w) = E[e²(t)] = E[(d(t) - y(t))²]<br>
+					donde y(t) = wᵀx(t) = Σ wᵢxᵢ(t)
+									</div>
+									<p>La actualización de pesos se deriva del descenso de gradiente estocástico:</p>
+									<div class="code-block">
+					w(t+1) = w(t) + η · e(t) · x(t)<br>
+					con e(t) = d(t) - wᵀ(t)x(t)
+                </div>
+            </div>
+            <div class="content-block">
+                <h4>Propiedades del Algoritmo</h4>
+                <ul style="margin-left: 20px;">
+                    <li><strong>Convergencia:</strong> Garantizada si 0 &lt; η &lt; 2/λ_max, donde λ_max es el autovalor máximo de la matriz de autocorrelación de x</li>
+                    <li><strong>Complejidad:</strong> O(n) por iteración, ideal para implementación en tiempo real</li>
+                    <li><strong>Robustez:</strong> Funciona bien con ruido y señales no estacionarias</li>
+                    <li><strong>Adaptabilidad:</strong> Puede seguir cambios lentos en las estadísticas de la señal</li>
+                </ul>
+            </div>
+            <div class="content-block">
+                <h4>Implementación en Código (Pseudocódigo)</h4>
+                <div class="code-block">
+					inicializar w = [0, 0, ..., 0]<br>
+					para cada muestra t:<br>
+					&nbsp;&nbsp;y = dot(w, x[t])&nbsp;&nbsp;&nbsp;&nbsp;// salida de la neurona<br>
+					&nbsp;&nbsp;e = d[t] - y&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;// cálculo del error<br>
+					&nbsp;&nbsp;w = w + η * e * x[t]&nbsp;&nbsp;&nbsp;// actualización LMS<br>
+					&nbsp;&nbsp;MSE = promedio(e²)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;// monitoreo de convergencia
+									</div>
+            </div>
+            
+            <!-- IMAGEN 4: SUPERFICIE DE ERROR (BASE64) -->
+            <div class="base64-instructions">
+                <h4>Superficie de Error J(w)</h4>
+                <ol>
+                   
+                </ol>
+                <div class="base64-placeholder">
+                     <img id="Superficie Error" src="img/extracted/adaline-04.webp"                    
+                     alt="Superficie Error"
+                     class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+                    
+                </div>
+            </div>
+            <div style="background: white; border-radius: 1rem; padding: 15px; text-align: center; margin: 15px 0;">
+                <div style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); height: 30px; border-radius: 0.8rem; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; margin-bottom: 10px;">
+                     Superficie de Error J(w) 
+                </div>
+                <em>"La bandera en su estuche puede ser ondeante en cualquier momento" <br>
+                "Pero cuando se mira en su estuche se encuentran los detalles mágicos"</em>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 6: HARDWARE -->
+        <div id="seccion-hardware" class="modal-section">
+            <h2 class="modal-title">🔧 Implementación en Hardware Original (1960)</h2>
+            <div class="content-block">
+                <h4>ADALINE Analógico</h4>
+                <p>La primera implementación de ADALINE fue completamente analógica, utilizando:</p>
+                <ul style="margin-left: 20px;">
+                    <li><strong>Potenciómetros motorizados:</strong> Para representar los pesos adaptables wᵢ</li>
+                    <li><strong>Amplificadores operacionales:</strong> Para sumar señales y multiplicar por pesos</li>
+                    <li><strong>Circuitos de retroalimentación:</strong> Para implementar la regla LMS en tiempo real</li>
+                    <li><strong>Memoria de tambor magnético:</strong> Para almacenar muestras de entrenamiento</li>
+                </ul>
+            </div>
+            <div class="content-block">
+                <h4>Especificaciones Técnicas Originales</h4>
+                <table style="width:100%; border-collapse: collapse; margin: 10px 0;">
+                    <tr style="background:#eef2f5;"><th style="padding:8px; text-align:left;">Componente</th><th style="padding:8px; text-align:left;">Especificación</th></tr>
+                    <tr><td style="padding:8px;">Entradas</td><td style="padding:8px;">Hasta 100 señales analógicas</td></tr>
+                    <tr style="background:#f8f9fa;"><td style="padding:8px;">Precisión de pesos</td><td style="padding:8px;">±0.1% con potenciómetros de 10 vueltas</td></tr>
+                    <tr><td style="padding:8px;">Velocidad de actualización</td><td style="padding:8px;">~100 Hz (limitado por motores)</td></tr>
+                    <tr style="background:#f8f9fa;"><td style="padding:8px;">Consumo energético</td><td style="padding:8px;">~50W para unidad básica</td></tr>
+                    <tr><td style="padding:8px;">Dimensiones</td><td style="padding:8px;">Rack estándar de 19" (altura variable)</td></tr>
+                </table>
+            </div>
+            
+            <!-- IMAGEN 5: HARDWARE ORIGINAL (BASE64) -->
+            <div class="base64-instructions">
+                <h4> Hardware ADALINE Original (1960)</h4>
+                <ol>
+                    <li> El algoritmo funciona de retropropagación con la propagación hacia adelante<br> de las señales y la propagación hacia atrás de los errores para ajustar los pesos de la red.</li>
+                    
+                </ol>
+                <div class="base64-placeholder">
+                    <img id=" "src="img/extracted/adaline-05.webp"
+                     class="img-full" alt="..."
+                        onclick="openLB(this.src)"                        
+                        alt="Hardware 1960"
+                        style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+                </div>
+            </div>
+            <div style="background: white; border-radius: 1rem; padding: 15px; text-align: center; margin: 15px 0;">
+                <div style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); height: 20px; border-radius: 0.8rem; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; margin-bottom: 10px;">
+                     Hardware ADALINE Original 1960
+                </div>
+                <em> Pocas tecnologías informáticas han caído en el olvido como la computación analógica, y pocas ofrecen oportunidades<br> tan prometedoras para el futuro, especialmente en lo que respecta a la computación de alto rendimiento con un consumo energético extremadamente bajo.</em>
+            </div>
+
+            <div class="content-block">
+                <h4>Evolución hacia lo Digital</h4>
+                <p>En los años 70, ADALINE migró a implementaciones digitales usando:</p>
+                <ul style="margin-left: 20px;">
+                    <li>Microprocesadores tempranos (Intel 4004, 8008)</li>
+                    <li>Conversores A/D y D/A para interfaz con señales analógicas</li>
+                    <li>Memoria RAM para almacenamiento de pesos y datos</li>
+                    <li>Software en ensamblador para el algoritmo LMS</li>
+                </ul>
+                <p>Esta transición permitió mayor precisión, escalabilidad y facilidad de programación, sentando las bases para las redes neuronales digitales modernas.</p>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 7: HISTORIA -->
+        <div id="seccion-historia" class="modal-section">
+            <h2 class="modal-title">📜 Historia del Desarrollo de ADALINE</h2>
+            <div class="timeline">
+                <div class="timeline-item">
+                    <span class="timeline-year">1959:</span> Bernard Widrow, profesor en Stanford, comienza investigaciones en filtros adaptativos para aplicaciones militares (radar, sonar).
+                </div>
+                <div class="timeline-item">
+                    <span class="timeline-year">1960:</span> Widrow y su estudiante Ted Hoff (futuro co-inventor del microprocesador) publican "Adaptive Switching Circuits", presentando formalmente ADALINE y la regla LMS.
+                </div>
+                <div class="timeline-item">
+                    <span class="timeline-year">1962:</span> Primera aplicación comercial: cancelación de eco en líneas telefónicas de larga distancia para AT&T/Bell Labs.
+                </div>
+                <div class="timeline-item">
+                    <span class="timeline-year">1965:</span> Widrow funda Adaptive Filters, Inc., primera empresa dedicada a filtros adaptativos comerciales.
+                </div>
+                <div class="timeline-item">
+                    <span class="timeline-year">1970s:</span> ADALINE inspira el desarrollo del perceptrón multicapa y algoritmos de retropropagación.
+                </div>
+                <div class="timeline-item">
+                    <span class="timeline-year">1986:</span> Widrow y Hoff reciben el IEEE Neural Network Pioneer Award por su trabajo fundacional.
+                </div>
+            </div>
+            
+            <!-- IMAGEN 6: WIDROW Y HOFF (BASE64) -->
+            <div class="base64-instructions">
+                <h4> Widrow y Hoff en Stanford (1960)</h4>
+                <ol>
+                    <li>Encontrar la mejor predicción posible reduciendo el error promedio al cuadrado</li>
+                    <li>El método de mínimos cuadrados es como ajustar tu puntería para que, en promedio,<br> todos los dardos queden lo más cerca posible del centro</li>
+                    <em>Se calcula qué tan lejos está cada predicción del valor real, se eleva al cuadrado y se promedia (MSE) para medir el error total.
+
+                       Luego se<br> ajusta el modelo para que ese error promedio sea el menor posible, como ajustar una línea para que pase lo más cerca de todos los puntos. </em>
+                </ol>
+                <div class="base64-placeholder">
+                    <img id="Widrow y Hoff"src="img/extracted/adaline-06.webp" 
+                    class="img-full" alt="..."
+                        onclick="openLB(this.src)"                        
+                        alt="Widrow y Hoff" 
+                        style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+                </div>
+            </div>
+            <div style="background: white; border-radius: 1rem; padding: 15px; text-align: center; margin: 15px 0;">
+                <div style="background: linear-gradient(135deg, #d299c2 0%, #fef9d7 100%); height: 20px; border-radius: 0.8rem; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; margin-bottom: 10px;">
+                     Widrow y Hoff en Stanford 1960 
+                </div>
+                <em>4004 Se utilizó principalmente en calculadoras electrónicas (como la Busicom) y en sistemas embebidos simples de control.<br>Dispositivos básicos como terminales, equipos industriales y sistemas de automatización temprana.
+                 sistemas de señalización, control de tráfico y equipos de medición electrónica, en prototipos educativos y primeras aplicaciones de computación integrada en máquinas simples.</em>
+            </div>
+
+            <div class="content-block">
+                <h4>Contexto de la Investigación</h4>
+                <p>El desarrollo de ADALINE ocurrió en un periodo de intensa innovación en Stanford, con fuerte financiamiento de:</p>
+                <ul style="margin-left: 20px;">
+                    <li>Oficina de Investigación Naval (ONR) de EE.UU.</li>
+                    <li>Agencia de Proyectos de Investigación Avanzada (ARPA)</li>
+                    <li>Colaboraciones con Bell Labs y empresas de telecomunicaciones</li>
+                </ul>
+                <p>Este ecosistema permitió que ideas teóricas se tradujeran rápidamente en aplicaciones prácticas, un modelo que perdura en la investigación en IA hasta hoy.</p>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 8: ENTORNO -->
+        <div id="seccion-entorno" class="modal-section">
+            <h2 class="modal-title">🌐 Entorno Tecnológico y Científico</h2>
+            <div class="content-block">
+                <h4>Estado de la Computación en 1960</h4>
+                <p>En la época de ADALINE:</p>
+                <ul style="margin-left: 20px;">
+                    <li><strong>Hardware:</strong> Mainframes con tubos de vacío y transistores tempranos; memoria de núcleo magnético</li>
+                    <li><strong>Software:</strong> Programación en ensamblador y Fortran; sin sistemas operativos modernos</li>
+                    <li><strong>Redes:</strong> Sin internet; comunicación vía líneas telefónicas analógicas y radio</li>
+                    <li><strong>IA:</strong> Campo emergente; perceptrón de Rosenblatt (1958) era el modelo neuronal más conocido</li>
+                </ul>
+            </div>
+            <div class="content-block">
+                <h4>Competencia y Colaboración Científica</h4>
+                <p>ADALINE surgió en un contexto de intensa actividad en aprendizaje automático:</p>
+                <ul style="margin-left: 20px;">
+                    <li><strong>Perceptrón (Rosenblatt, 1958):</strong> Neurona con función de activación escalón; aprendizaje basado en corrección de errores</li>
+                    <li><strong>Máquinas de soporte vectorial (Vapnik, años 60):</strong> Enfoque estadístico alternativo para clasificación</li>
+                    <li><strong>Cibernética (Wiener, años 40-50):</strong> Marco teórico para sistemas de control y comunicación</li>
+                </ul>
+                <p>ADALINE se distinguió por su enfoque en <strong>minimización del error cuadrático</strong> y su capacidad para operar en <strong>tiempo real</strong>, características clave para aplicaciones de señal.</p>
+            </div>
+            
+            <!-- IMAGEN 7: LABORATORIO STANFORD 1960 (BASE64) -->
+            <div class="base64-instructions">
+                <h4>la tradición de innovación de Stanford </h4>
+                <ol>
+                   <em> los profesores y estudiantes de Stanford ya ideaban inventos que transformaron <br>(y en algunos casos establecieron) ámbitos tan diversos como la ingeniería genética, la nanotecnología, el trasplante de órganos e incluso internet.</em> 
+                </ol>
+                <div class="base64-placeholder">
+                    <img id="Lab Stanford 1960 "src="img/extracted/adaline-07.webp"
+                     class="img-full" alt="..."
+                            onclick="openLB(this.src)"                            
+                            alt="Lab Stanford 1960" 
+                            style="width:85%; cursor:zoom-in;"  loading="lazy" decoding="async">
+                </div>
+            </div>
+            <div style="background: white; border-radius: 1rem; padding: 15px; text-align: center; margin: 15px 0;">
+                <div style="background: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%); height: 70px; border-radius: 0.8rem; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; margin-bottom: 10px;">
+                  En el aboratorio Stanford (1960) Se utilizaron Estaciones de trabajo con soldadores, protoboards,<br> componentes discretos,cables de conexión multicolores, y sistemas de prueba con pantallas CRT que<br> mostraban formas de onda para el desarrollo del algoritmo LMS y redes neuronales tempranas
+                </div>
+                <em> Osciloscopios, generadores de señal, multímetros analógicos, computadores con tubos de vacío,tarjetas de circuitos<br> cableadas manualmente y equipos de medición con perillas y medidores electromecánicos.</em>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 9: ENTORNO DE LA ÉPOCA -->
+        <div id="seccion-entorno-epoca" class="modal-section">
+            <h2 class="modal-title">🕰️ Entorno de la Época: 1960</h2>
+            <div class="content-block">
+                <h4>Contexto Histórico Global</h4>
+                <p>1960 fue un año de transformación tecnológica y política:</p>
+                <ul style="margin-left: 20px;">
+                    <li><strong>Guerra Fría:</strong> Carrera tecnológica entre EE.UU. y URSS impulsó investigación en computación, radar y comunicaciones</li>
+                    <li><strong>Exploración espacial:</strong> Primeros satélites y misiones tripuladas requerían procesamiento de señales en tiempo real</li>
+                    <li><strong>Telecomunicaciones:</strong> Expansión de redes telefónicas globales; problema del eco en llamadas de larga distancia</li>
+                    <li><strong>Industria:</strong> Automatización incipiente en manufactura y control de procesos</li>
+                </ul>
+            </div>
+            <div class="content-block">
+                <h4>Tecnologías Contemporáneas a ADALINE</h4>
+                <table style="width:100%; border-collapse: collapse; margin: 10px 0;">
+                    <tr style="background:#eef2f5;"><th style="padding:8px; text-align:left;">Tecnología</th><th style="padding:8px; text-align:left;">Estado en 1960</th></tr>
+                    <tr><td style="padding:8px;">Transistores</td><td style="padding:8px;">Reemplazando tubos de vacío; más pequeños y confiables</td></tr>
+                    <tr style="background:#f8f9fa;"><td style="padding:8px;">Memoria</td><td style="padding:8px;">Núcleo magnético; ~1-10 KB en sistemas grandes</td></tr>
+                    <tr><td style="padding:8px;">Lenguajes</td><td style="padding:8px;">Fortran (1957), COBOL (1959); programación científica</td></tr>
+                    <tr style="background:#f8f9fa;"><td style="padding:8px;">Redes</td><td style="padding:8px;">Conmutación de circuitos; sin conmutación de paquetes</td></tr>
+                    <tr><td style="padding:8px;">Interfaces</td><td style="padding:8px;">Teletipos, tarjetas perforadas; sin pantallas gráficas</td></tr>
+                </table>
+            </div>
+            
+            <!-- IMAGEN 8: TECNOLOGÍA 1960 (BASE64) -->
+            <div class="base64-instructions">
+                <h4> Tecnologías de 1960</h4>
+                <ol>
+                    <em>La tecnología de los años 60 se caracterizó por la carrera espacial, el auge de la televisión, la invención del casete (1963), el inicio de ARPANET<br> (precursor de Internet en 1969) y la comercialización de la electrónica de consumo como radios portátiles</em>
+                   
+                </ol>
+                <div class="base64-placeholder">
+                    <img id=" "src="img/extracted/adaline-08.webp"
+                     class="img-full" alt="..."
+                        onclick="openLB(this.src)"                                           
+                        alt="Tecnología 1960" 
+                        style="width:85%; cursor:zoom-in;"  loading="lazy" decoding="async">
+                </div>
+            </div>
+            <div style="background: white; border-radius: 1rem; padding: 15px; text-align: center; margin: 15px 0;">
+                <div style="background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); height: 30px; border-radius: 0.8rem; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; margin-bottom: 10px;">
+                   La década de 1960 sentó las bases de la era digital y la conectividad moderna
+                </div>
+                <em>Computación y Redes: Se desarrollaron los primeros minicomputadores y en 1969 nació ARPANET,<br> la primera red de computadoras interconectadas.Texas Instruments patentó el primer circuito integrado de silicio en 1961 </em>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 10: LEGADO -->
+        <div id="seccion-legado" class="modal-section">
+            <h2 class="modal-title">🏆 Legado e Influencia de ADALINE</h2>
+            <div class="content-block">
+                <h4>Impacto en el Aprendizaje Automático</h4>
+                <p>ADALINE sentó bases fundamentales para desarrollos posteriores:</p>
+                <ul style="margin-left: 20px;">
+                    <li><strong>Redes neuronales multicapa:</strong> La idea de combinar unidades lineales con aprendizaje por error inspiró arquitecturas profundas</li>
+                    <li><strong>Algoritmos de optimización:</strong> LMS es precursor de descenso de gradiente estocástico (SGD), usado en entrenamiento de redes modernas</li>
+                    <li><strong>Filtros adaptativos:</strong> Aplicaciones en cancelación de eco, ecualización de canales, beamforming y más</li>
+                    <li><strong>Aprendizaje en línea:</strong> Capacidad de adaptarse a datos que llegan secuencialmente, crucial para sistemas en tiempo real</li>
+                </ul>
+            </div>
+            <div class="content-block">
+                <h4>Aplicaciones Modernas Derivadas</h4>
+                <p>Hoy, principios de ADALINE se encuentran en:</p>
+                <ul style="margin-left: 20px;">
+                    <li>📱 <strong>Procesamiento de audio:</strong> Cancelación de ruido en auriculares y teléfonos</li>
+                    <li>📡 <strong>Comunicaciones inalámbricas:</strong> Ecualización adaptativa en 4G/5G</li>
+                    <li>🚗 <strong>Vehículos autónomos:</strong> Filtrado de señales de sensores (LIDAR, radar)</li>
+                    <li>🏥 <strong>Diagnóstico médico:</strong> Clasificación de señales biomédicas (ECG, EEG)</li>
+                    <li>🤖 <strong>Robótica:</strong> Control adaptativo de actuadores y sensores</li>
+                </ul>
+            </div>
+            
+            <!-- IMAGEN 9: LÍNEA DE TIEMPO LEGADO (BASE64) -->
+            <div class="base64-instructions">
+                <h4>  Línea de Tiempo del Legado</h4>
+                <ol>
+                    <em>El hardware vintage de ADALINE con la IA contemporánea, destacando la importancia histórica y el legado duradero de esta innovación fundamental. </em>
+                   
+                </ol>
+                <div class="base64-placeholder">
+                    <img id=" " src="img/extracted/adaline-09.webp"
+                    class="img-full" alt="..."
+                            onclick="openLB(this.src)"                            
+                            alt="Legado Timeline"
+                            style="width:85%; cursor:zoom-in;" loading="lazy" decoding="async">
+                </div>
+            </div>
+            <div style="background: white; border-radius: 1rem; padding: 15px; text-align: center; margin: 15px 0;">
+                <div style="background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%); height: 30px; border-radius: 0.8rem; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; margin-bottom: 10px;">
+                     Hitos clave: Desde 1960 hasta los 2020 con iconos representativos
+                </div>
+                <em> El trabajo pionero de Widrow y Hoff con ADALINE y el algoritmo LMS en 1960 sentó las bases para más de 60 años <br>de evolución en inteligencia artificial, culminando en la revolución del Deep Learning moderno.  </em>
+            </div>
+
+            <div class="content-block">
+                <h4>Reconocimientos y Premios</h4>
+                <p>El trabajo de Widrow y Hoff ha sido ampliamente reconocido:</p>
+                <ul style="margin-left: 20px;">
+                    <li>🏅 IEEE Neural Network Pioneer Award (1986)</li>
+                    <li>🏅 National Academy of Engineering membership (Widrow)</li>
+                    <li>🏅 Premio Turing indirecto: Hoff co-inventó el microprocesador Intel 4004</li>
+                    <li>📚 Más de 10,000 citas en literatura científica para el paper original de 1960</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 11: GALERÍA -->
+        <div id="seccion-galeria" class="modal-section">
+            <h2 class="modal-title">🖼️ Galería de Imágenes ADALINE</h2>
+           
+            
+            <div class="gallery-grid">
+                <!-- IMAGEN 10: GALERÍA COMPILADA (BASE64) -->
+                <div class="gallery-item">
+                     <p style="margin-bottom: 20px; color: #2c3e4e;">Estética retro de laboratorio<br> de ingeniería de Stanford (1965)</p>
+                     <img src="img/extracted/adaline-10.webp" 
+                        class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        alt="Galería Completa ADALINE - Collage histórico y técnico" 
+                        style="width:95%; cursor:zoom-in;"
+                        height:150px; object-fit:cover; border-radius:0.8rem; display:block;" loading="lazy" decoding="async">   
+                        <div class="gallery-caption"> </div>
+                     Trabajo pionero de Bernard Widrow en redes neuronales adaptativas y el algoritmo LMS (Least Mean Squares),que fue fundamental para el desarrollo del aprendizaje automático moderno y los filtros adaptativos.
+                </div>
+                
+                <!-- Placeholder para las otras 9 imágenes en miniatura -->
+               
+                <div class="gallery-item">
+                     <p style="margin-bottom: 20px; color: #2c3e4e;">Estructura de un sistema<br> experto de diagnóstico </p>
+                   <img src="img/extracted/adaline-11.webp" 
+                        class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        alt="  " 
+                        style="width:95%; cursor:zoom-in;"
+                        height:150px; object-fit:cover; border-radius:0.8rem; display:block;" loading="lazy" decoding="async">
+                        <div class="gallery-caption"> </div>
+                        los datos recogidos por el sistema de adquisición de datos
+                        pasan al módulo de detección de anomalías donde se realizan las tareas de detección
+                        y de aislamiento. En caso de observar alguna anomalía, el sistema de detección la
+                        comunica al sistema experto encargado de las tareas de identificación y de
+                        corrección 
+                </div>
+                <div class="gallery-item">
+                     <p style="margin-bottom: 20px; color: #2c3e4e;">DIAGRAMA ECO</p>
+                     <img src="img/extracted/adaline-12.webp" 
+                         class="img-full" alt="..."
+                         onclick="openLB(this.src)"
+                         alt=" " 
+                         style="width:95%; cursor:zoom-in;"
+                         height:150px; object-fit:cover; border-radius:0.8rem; display:block;" loading="lazy" decoding="async">
+                        <div class="gallery-caption"> </div>
+                        La visualización ilustra perfectamente cómo la reducción de ruido, aunque no es parte formal del AEC, opera secuencialmente después de la supresión de eco residual en el dominio de la frecuencia/bloques, optimizando el procesamiento de señal de audio para comunicaciones claras.
+                </div>
+                <div class="gallery-item">
+                        <p style="margin-bottom: 20px; color: #2c3e4e;"> Diagrama de flujo del algoritmo P&O.</p>
+                        <img src="img/extracted/adaline-13.webp" 
+                            class="img-full" alt="..."
+                            onclick="openLB(this.src)"
+                            alt=" " 
+                            style="width:95%; cursor:zoom-in;"
+                            height:150px;object-fit:cover; border-radius:0.8rem; display:block;" loading="lazy" decoding="async">
+                            <div class="gallery-caption"> </div>
+                            El diseño de una red neuronal tipo ADALINE, con arquitectura FIR, entrenada con el algoritmo RTRL para minimizar las oscilaciones del algoritmo P&O. La arquitectura FIR se caracteriza por su facilidad de diseño, configuración e implementación.
+
+                </div>
+                <div class="gallery-item">
+                    <p style="margin-bottom: 20px; color: #2c3e4e;"> Superficie de Error.</p>
+                    <img src="img/extracted/adaline-14.webp" 
+                        class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        alt=" " 
+                        style="width:95%; cursor:zoom-in;"
+                        height:150px; object-fit:cover; border-radius:0.8rem; display:block;" loading="lazy" decoding="async">
+                        <div class="gallery-caption">  </div>
+                        Superficie de Error  Paraboloide con curvas de nivel concéntricas mostrando la convergencia del algoritmo LMS hacia el mínimo, con ejes w1, w2 y Error
+                        Estructura ADALINE: Diagrama de la neurona con entradas (x1, x2), pesos (w1, w2), sumador (Σ) y función de activación
+                </div>        
+                <div class="gallery-item">
+                    <p style="margin-bottom: 20px; color: #2c3e4e;"> Harware(1960).</p>
+                    <img src="img/extracted/adaline-15.webp" 
+                        class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        alt=" " 
+                        style="width:85%; cursor:zoom-in;"
+                        height:150px; object-fit:cover; border-radius:0.8rem; display:block;" loading="lazy" decoding="async">
+                        <div class="gallery-caption">  </div>
+                        Equipos voluminosos, válvulas, transistores y tarjetas de circuito impreso que daban vida a los primeros sistemas electrónicos. 
+                        Incluía desde unidades centrales hasta dispositivos de entrada y salida, todos construidos con tecnología aún en evolución y alta demanda de energía.
+                 </div>        
+                <div class="gallery-item">
+                    <p style="margin-bottom: 20px; color: #2c3e4e;"> Widrow & Hoff.</p>
+                    <img src="img/extracted/adaline-16.webp" 
+                        class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        alt=" " 
+                        style="width:85%; cursor:zoom-in;"
+                        height:150px; object-fit:cover; border-radius:0.8rem; display:block;" loading="lazy" decoding="async">
+                        <div class="gallery-caption">  </div>
+                        Figuras fundamentales en la historia de la ingeniería eléctrica, el procesamiento de señales y la 
+                        inteligencia artificial,reconocidos principalmente por desarrollar el algoritmo LMS(Least Mean Squares)
+                        y la red neuronal ADALINE en la Universidad de Stanford a principios de los años 60
+                </div>
+                <div class="gallery-item">
+                    <p style="margin-bottom: 20px; color: #2c3e4e;"> Lab Stanford.</p>
+                    <img src="img/extracted/adaline-17.webp" 
+                        class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        alt=" " 
+                        style="width:85%; cursor:zoom-in;"
+                        height:150px; object-fit:cover; border-radius:0.8rem; display:block;" loading="lazy" decoding="async">
+                        <div class="gallery-caption">  </div>
+                        El laboratorio nació con el objetivo de construir el acelerador de electrones más grande del mundo en ese momento,
+                        una iniciativa financiada por el gobierno de EE. UU. para investigar la física de altas energías
+                </div>
+                <div class="gallery-item">
+                    <p style="margin-bottom: 20px; color: #2c3e4e;"> Tecnología 1960.</p>
+                    <img src="img/extracted/adaline-18.webp" 
+                        class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        alt=" " 
+                        style="width:85%; cursor:zoom-in;"
+                        height:150px; object-fit:cover; border-radius:0.8rem; display:block;" loading="lazy" decoding="async">
+                        <div class="gallery-caption">  </div>
+                        los años 60 avanzaron con el paso de tubos de vacío a transistores y circuitos integrados, haciendo equipos más rápidos y confiables.
+                        Surgieron computadores más accesibles como el PDP-1 de Digital Equipment Corporation y tecnologías como el código de barras (1966)
+                        transformaron la gestión comercial.En comunicaciones, Philips lanzó el Compact Cassette, revolucionando la grabación de audio.
+                        A la par, Sony impulsó la televisión a color con Trinitron, cambiando el consumo de medios.
+                </div>
+                <div class="gallery-item">
+                    <p style="margin-bottom: 20px; color: #2c3e4e;"> Legado ADALINE.</p>
+                    <img src="img/extracted/adaline-09.webp" 
+                        class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        alt=" " 
+                        style="width:85%; cursor:zoom-in;"
+                        height:150px; object-fit:cover; border-radius:0.8rem; display:block;" loading="lazy" decoding="async">
+                        <div class="gallery-caption">  </div>
+                        incorporó aprendizaje mediante ajuste de pesos usando el método de mínimos cuadrados, marcando un avance
+                        clave en redes neuronales.Este enfoque permitió que el sistema se adaptara a datos reales, sentando bases
+                        para el aprendizaje automático moderno y aplicaciones como el filtrado adaptativo.
+                </div>
+            </div>
+            
+            <div class="content-block" style="margin-top: 25px;">
+                <h4> </h4>
+                <ol style="margin-left: 20px; font-size: 0.9rem;">
+                    
+                        <ul style="margin-left: 20px; margin-top: 5px;">
+                            
+                        </ul>
+                    Nága namákɨ dáje uáido úriñedɨmakɨ, íedɨ nága namákɨ onódɨmakɨ.<br> 
+                    No todas las especies hablan el mismo lenguaje, pero todas las especies son sabias.
+                </ol>
+                <p style="margin-top: 15px; font-style: italic; color: #6c757d;">
+                    
+                </p>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 12: VIDEO JUEGO (NUEVA) -->
+        <div id="seccion-videojuego" class="modal-section">
+            <h2 class="modal-title">🎮 Video Juego: Entrena a ADALINE</h2>
+            
+            <div class="content-block">
+                <h4>🎯 Objetivo del Juego</h4>
+                <p>¡Aprende el algoritmo LMS jugando! Tu misión es entrenar a una neurona ADALINE para que prediga correctamente patrones de entrada. Gana puntos por cada predicción acertada y sube de nivel.</p>
+                <ul style="margin-left: 20px;">
+                    <li>🎲 <strong>Patrones aleatorios:</strong> El juego genera combinaciones de x₁, x₂ y un valor objetivo d</li>
+                    <li>🧠 <strong>Tú eres el entrenador:</strong> Ajusta η y aplica LMS para que ADALINE aprenda</li>
+                    <li>📊 <strong>Puntuación:</strong> +10 puntos por error &lt; 0.1, -5 por error &gt; 0.5</li>
+                    <li>🏆 <strong>Niveles:</strong> Cada 100 puntos subes de dificultad (más ruido, η más crítica)</li>
+                </ul>
+            </div>
+
+            <!-- IMAGEN 11: GAMEPLAY VIDEOJUEGO (BASE64) -->
+            <div class="base64-instructions">
+                <h4>📋 Instrucciones Base64 - Imagen #11: Captura de Pantalla del Videojuego</h4>
+                <ol>
+                    <li>Toma una captura del juego en acción o diseña un mockup atractivo</li>
+                    <li>Guarda como adaline_game_screenshot.avif</li>
+                    <li>Convierte a Base64 con herramienta online o terminal</li>
+                    <li>Reemplaza BASE64_STRING_AQUI en el src del &lt;img&gt; siguiente</li>
+                </ol>
+                <div class="base64-placeholder">
+                    &lt;img src="../assets/img/ADALINE (1960) · Widrow y Hoff Adaptive Linear Neuron.avif" alt="Gameplay ADALINE" style="width:100%; border-radius:1rem;"&gt;
+                </div>
+            </div>
+            <div style="background: white; border-radius: 1rem; padding: 15px; text-align: center; margin: 15px 0;">
+                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); height: 200px; border-radius: 0.8rem; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; margin-bottom: 10px;">
+                    🖼️ [Imagen 11: Gameplay Videojuego ADALINE - Placeholder]
+                </div>
+                <em>Reemplazar con imagen Base64 siguiendo instrucciones arriba</em>
+            </div>
+
+            <!-- CONTAINER DEL JUEGO INTERACTIVO -->
+            <div class="game-container">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                    <div style="font-size: 1.3rem; font-weight: bold;">🎮 ADALINE Trainer</div>
+                    <div class="difficulty-selector">
+                        <span>Nivel:</span>
+                        <button class="difficulty-btn active" onclick="setDifficulty(1)">🟢 Fácil</button>
+                        <button class="difficulty-btn" onclick="setDifficulty(2)">🟡 Medio</button>
+                        <button class="difficulty-btn" onclick="setDifficulty(3)">🔴 Difícil</button>
+                    </div>
+                </div>
+
+                <canvas id="gameCanvas" class="game-canvas" width="600" height="250"></canvas>
+
+                <div class="game-stats">
+                    <div class="stat-box">
+                        <div class="label">Puntos</div>
+                        <div class="value" id="gameScore">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="label">Nivel</div>
+                        <div class="value" id="gameLevel">1</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="label">Aciertos</div>
+                        <div class="value" id="gameHits">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="label">Error Actual</div>
+                        <div class="value" id="gameError">-</div>
+                    </div>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill" id="levelProgress"></div>
+                </div>
+                <div style="font-size: 0.8rem; text-align: center; opacity: 0.8;">Progreso para siguiente nivel: <span id="progressText">0/100</span></div>
+
+                <div class="game-controls">
+                    <button class="game-btn start" id="btnNewPattern" onclick="generateNewPattern()">🎲 Nuevo Patrón</button>
+                    <button class="game-btn" id="btnTrainStep" onclick="trainStep()">⚡ Entrenar (1 paso LMS)</button>
+                    <button class="game-btn" id="btnTrainAuto" onclick="trainAuto()">🔄 Auto-Entrenar</button>
+                    <button class="game-btn reset" onclick="resetGame()">🔄 Reiniciar Juego</button>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 15px 0;">
+                    <div>
+                        <label style="font-size: 0.8rem;">x₁: <strong id="gameX1">0.00</strong></label><br>
+                        <label style="font-size: 0.8rem;">x₂: <strong id="gameX2">0.00</strong></label>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.8rem;">d (objetivo): <strong id="gameD">0.00</strong></label><br>
+                        <label style="font-size: 0.8rem;">η (tasa): <input type="number" id="gameEta" value="0.15" step="0.05" min="0.01" max="0.5" style="width:60px; padding:3px;"></label>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.8rem;">w₁: <strong id="gameW1">0.30</strong></label><br>
+                        <label style="font-size: 0.8rem;">w₂: <strong id="gameW2">0.20</strong></label>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.8rem;">y (predicción): <strong id="gameY">0.00</strong></label><br>
+                        <label style="font-size: 0.8rem;">e = d-y: <strong id="gameE">0.00</strong></label>
+                    </div>
+                </div>
+
+                <div class="game-message" id="gameMessage">
+                    👋 ¡Bienvenido! Genera un nuevo patrón y comienza a entrenar a ADALINE.
+                </div>
+            </div>
+
+            <div class="content-block">
+                <h4>🎓 ¿Qué aprendes jugando?</h4>
+                <ul style="margin-left: 20px;">
+                    <li><strong>Intuición del LMS:</strong> Observa cómo pequeños ajustes en η afectan la velocidad y estabilidad del aprendizaje</li>
+                    <li><strong>Relación entrada-salida:</strong> Comprende cómo los pesos w₁, w₂ mapean las entradas x₁, x₂ a la predicción y</li>
+                    <li><strong>Minimización de error:</strong> Experimenta directamente cómo reducir e = d - y mejora el rendimiento</li>
+                    <li><strong>Paciencia y estrategia:</strong> Aprende que el aprendizaje automático requiere iteración y ajuste fino</li>
+                </ul>
+                <p style="margin-top: 10px; font-style: italic;">
+                    💡 Consejo pedagógico: Este juego está diseñado para que falles al principio. ¡El error es parte del aprendizaje, tanto para ti como para ADALINE!
+                </p>
+            </div>
+
+            <div class="content-block">
+                <h4>🏆 Tabla de Puntuaciones (Local)</h4>
+                <table style="width:100%; border-collapse: collapse; font-size: 0.9rem;">
+                    <tr style="background:#eef2f5;">
+                        <th style="padding:8px; text-align:left;">Nivel</th>
+                        <th style="padding:8px; text-align:left;">Puntuación Máx.</th>
+                        <th style="padding:8px; text-align:left;">Fecha</th>
+                    </tr>
+                    <tr><td style="padding:8px;">🟢 Fácil</td><td style="padding:8px;" id="scoreEasy">-</td><td style="padding:8px;" id="dateEasy">-</td></tr>
+                    <tr style="background:#f8f9fa;"><td style="padding:8px;">🟡 Medio</td><td style="padding:8px;" id="scoreMedium">-</td><td style="padding:8px;" id="dateMedium">-</td></tr>
+                    <tr><td style="padding:8px;">🔴 Difícil</td><td style="padding:8px;" id="scoreHard">-</td><td style="padding:8px;" id="dateHard">-</td></tr>
+                </table>
+                <p style="font-size: 0.8rem; margin-top: 10px; color: #6c757d;">
+                    * Las puntuaciones se guardan en tu navegador (localStorage). ¡Intenta superar tu récord!
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // === SIMULACIÓN ADALINE CON LMS (BASE) ===
+    let w1 = 0.30, w2 = 0.20;
+    let historialMSE = [];
+    
+    const canvas = document.getElementById('adalineCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    const inputX1El = document.getElementById('inputX1');
+    const inputX2El = document.getElementById('inputX2');
+    const deseadaValEl = document.getElementById('deseadaVal');
+    const lrEl = document.getElementById('learningRate');
+    const w1Display = document.getElementById('w1Display');
+    const w2Display = document.getElementById('w2Display');
+    const salidaYSpan = document.getElementById('salidaY');
+    const errorValSpan = document.getElementById('errorVal');
+    const mseSpan = document.getElementById('mseSpan');
+    const ecoMostrarSpan = document.getElementById('ecoMostrar');
+    const ecoResidualSpan = document.getElementById('ecoResidual');
+    const cancelProgress = document.getElementById('cancelProgress');
+    
+    function getInputs() {
+        let x1 = parseFloat(inputX1El.value), x2 = parseFloat(inputX2El.value);
+        return { x1: isNaN(x1) ? 0 : x1, x2: isNaN(x2) ? 0 : x2 };
+    }
+    
+    function getDeseada() {
+        let d = parseFloat(deseadaValEl.value);
+        return isNaN(d) ? 0 : d;
+    }
+    
+    function getEta() {
+        let eta = parseFloat(lrEl.value);
+        return (isNaN(eta) || eta <= 0) ? 0.1 : Math.min(eta, 0.8);
+    }
+    
+    function forwardAndError() {
+        const { x1, x2 } = getInputs();
+        const y = w1 * x1 + w2 * x2;
+        const d = getDeseada();
+        return { y, error: d - y, d, x1, x2 };
+    }
+    
+    function updateUI() {
+        const { y, error, d, x1, x2 } = forwardAndError();
+        salidaYSpan.innerText = y.toFixed(4);
+        errorValSpan.innerText = error.toFixed(4);
+        w1Display.innerText = w1.toFixed(4);
+        w2Display.innerText = w2.toFixed(4);
+        
+        let mse = error * error;
+        if (historialMSE.length > 20) historialMSE.shift();
+        historialMSE.push(mse);
+        let avgMSE = historialMSE.reduce((a,b)=>a+b,0)/historialMSE.length;
+        mseSpan.innerText = avgMSE.toFixed(5);
+        
+        let ecoOriginal = (0.7 * x2).toFixed(3);
+        let ecoEstimado = y.toFixed(3);
+        let residualEco = Math.abs(parseFloat(ecoOriginal) - parseFloat(ecoEstimado)).toFixed(4);
+        ecoMostrarSpan.innerText = ecoOriginal;
+        ecoResidualSpan.innerText = residualEco;
+        let eficiencia = Math.max(0, 100 * (1 - (parseFloat(residualEco) / (Math.abs(parseFloat(ecoOriginal))+0.001))));
+        cancelProgress.value = Math.min(100, isNaN(eficiencia) ? 0 : eficiencia);
+        
+        drawAdalineDiagram(x1, x2, w1, w2, y, error);
+    }
+    
+    function lmsStep() {
+        const { error, x1, x2 } = forwardAndError();
+        const eta = getEta();
+        w1 = Math.min(2.0, Math.max(-1.5, w1 + eta * error * x1));
+        w2 = Math.min(2.0, Math.max(-1.5, w2 + eta * error * x2));
+        updateUI();
+    }
+    
+    function trainIterations(n) {
+        for(let i=0; i<n; i++) lmsStep();
+        updateUI();
+    }
+    
+    function resetWeights() {
+        w1 = 0.30; w2 = 0.20; historialMSE = [];
+        updateUI();
+    }
+    
+    function demoCancelacionEco() {
+        inputX1El.value = "1.0"; inputX2El.value = "0.65"; deseadaValEl.value = "1.25";
+        resetWeights();
+        for(let step = 0; step < 25; step++) lmsStep();
+        updateUI();
+    }
+    
+    function drawAdalineDiagram(x1, x2, w1v, w2v, yVal, errorValNum) {
+        if (!ctx) return;
+        const width = canvas.width, height = canvas.height;
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = "#FDFDFC"; ctx.fillRect(0, 0, width, height);
+        
+        ctx.fillStyle = "#17466b"; ctx.font = "bold 14px monospace";
+        ctx.fillText("ADALINE · Widrow & Hoff (1960)", 20, 28);
+        ctx.fillStyle = "#5a6e7c"; ctx.font = "italic 10px monospace";
+        ctx.fillText("Σ → combinador lineal | f(x)=x", 20, 48);
+        
+        ctx.fillStyle = "#1f6392";
+        ctx.fillText("📡 x₁ (señal limpia)", 40, 95);
+        ctx.fillText("📡 x₂ (eco retardado)", 40, 145);
+        ctx.fillStyle = "#000";
+        ctx.fillText(`${x1.toFixed(2)}`, 170, 95);
+        ctx.fillText(`${x2.toFixed(2)}`, 170, 145);
+        
+        ctx.fillStyle = "#a55117";
+        ctx.fillText(`w₁ = ${w1v.toFixed(3)}`, 250, 95);
+        ctx.fillText(`w₂ = ${w2v.toFixed(3)}`, 250, 145);
+        
+        ctx.strokeStyle = "#2c3e4e"; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(200, 90); ctx.lineTo(230, 90); ctx.lineTo(230, 100); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(200, 140); ctx.lineTo(230, 140); ctx.lineTo(230, 130); ctx.stroke();
+        
+        ctx.beginPath(); ctx.arc(320, 120, 28, 0, 2*Math.PI);
+        ctx.fillStyle = "#fff7e8"; ctx.fill(); ctx.strokeStyle = "#b87333"; ctx.stroke();
+        ctx.fillStyle = "#b85c1a"; ctx.font = "bold 20px monospace"; ctx.fillText("Σ", 310, 128);
+        
+        ctx.beginPath(); ctx.moveTo(348, 120); ctx.lineTo(400, 120); ctx.stroke();
+        ctx.fillStyle = "#1b6b4c"; ctx.fillText(`y = ${yVal.toFixed(3)}`, 405, 125);
+        
+        ctx.fillStyle = "#a00030";
+        ctx.fillText(`e = d-y = ${errorValNum.toFixed(4)}`, 400, 155);
+        ctx.fillStyle = "#00000060"; ctx.fillText("Δw = η·e·x", 350, 185);
+        
+        ctx.fillStyle = "#2c5a6e"; ctx.fillRect(40, 250, width-80, 70);
+        ctx.fillStyle = "white"; ctx.font = "bold 11px monospace";
+        ctx.fillText("📞 CANCELACIÓN DE ECO TELEFÓNICO", 55, 275);
+        ctx.font = "9px monospace"; ctx.fillStyle = "#FFEFD0";
+        ctx.fillText("Señal + eco → ADALINE → estimación → resta → eco suprimido", 55, 298);
+        ctx.fillStyle = "#c7f0b2";
+        ctx.fillText(`Eco residual: ${ecoResidualSpan.innerText} | eficiencia: ${cancelProgress.value.toFixed(0)}%`, 55, 318);
+    }
+    
+    // Event listeners para simulador principal
+    document.getElementById('btnGenerar').addEventListener('click', updateUI);
+    document.getElementById('btnLMS').addEventListener('click', lmsStep);
+    document.getElementById('btnEntrenarAuto').addEventListener('click', () => trainIterations(10));
+    document.getElementById('btnResetW').addEventListener('click', resetWeights);
+    document.getElementById('btnDemoEco').addEventListener('click', demoCancelacionEco);
+    
+    [inputX1El, inputX2El, deseadaValEl, lrEl].forEach(el => 
+        el.addEventListener('input', updateUI)
+    );
+    
+    // === SISTEMA DE MODALES / SECCIONES AISLADAS ===
+    const modalOverlay = document.getElementById('modalOverlay');
+    const sections = document.querySelectorAll('.modal-section');
+    
+    function openSection(sectionId) {
+        const sectionMap = {
+            'introduccion': 'seccion-introduccion',
+            'planos': 'seccion-planos',
+            'simulador': 'seccion-simulador',
+            'simulador-didactico': 'seccion-simulador-didactico',
+            'algoritmo': 'seccion-algoritmo',
+            'hardware': 'seccion-hardware',
+            'historia': 'seccion-historia',
+            'entorno': 'seccion-entorno',
+            'entorno-epoca': 'seccion-entorno-epoca',
+            'legado': 'seccion-legado',
+            'galeria': 'seccion-galeria',
+            'videojuego': 'seccion-videojuego'  // NUEVA SECCIÓN
+        };
+        
+        const targetSection = sectionMap[sectionId];
+        if (!targetSection) return;
+        
+        sections.forEach(sec => sec.classList.remove('active'));
+        document.getElementById(targetSection).classList.add('active');
+        
+        modalOverlay.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        
+        // Si se abre la sección de videojuego, inicializar el juego
+        if (sectionId === 'videojuego') {
+            initGame();
+        }
+    }
+    
+    function closeModal() {
+        modalOverlay.style.display = 'none';
+        document.body.style.overflow = '';
+    }
+    
+    modalOverlay.addEventListener('click', (e) => {
+        if (e.target === modalOverlay) closeModal();
+    });
+    
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modalOverlay.style.display === 'flex') {
+            closeModal();
+        }
+    });
+    
+    // Inicializar simulador principal
+    resetWeights();
+    updateUI();
+    
+    setInterval(() => {
+        if (modalOverlay.style.display !== 'flex') {
+            const { x1, x2 } = getInputs();
+            const { y, error } = forwardAndError();
+            drawAdalineDiagram(x1, x2, w1, w2, y, error);
+        }
+    }, 400);
+
+    // === LÓGICA DEL VIDEOJUEGO ADALINE ===
+    let gameScore = 0, gameLevel = 1, gameHits = 0, gameProgress = 0;
+    let gameW1 = 0.30, gameW2 = 0.20;
+    let gameX1 = 0, gameX2 = 0, gameD = 0, gameEta = 0.15;
+    let gameDifficulty = 1;
+    let gameCanvas, gameCtx;
+    let autoTrainInterval = null;
+    
+    function initGame() {
+        gameCanvas = document.getElementById('gameCanvas');
+        gameCtx = gameCanvas.getContext('2d');
+        loadScores();
+        updateGameUI();
+        drawGameCanvas();
+        showMessage("👋 ¡Bienvenido! Genera un nuevo patrón y comienza a entrenar a ADALINE.");
+    }
+    
+    function setDifficulty(level) {
+        gameDifficulty = level;
+        document.querySelectorAll('.difficulty-btn').forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+        resetGame();
+        showMessage(`🎯 Dificultad cambiada a: ${['Fácil','Medio','Difícil'][level-1]}`);
+    }
+    
+    function generateNewPattern() {
+        // Generar patrón según dificultad
+        const noise = [0.05, 0.15, 0.3][gameDifficulty - 1];
+        gameX1 = (Math.random() * 2 - 1).toFixed(2);
+        gameX2 = (Math.random() * 2 - 1).toFixed(2);
+        
+        // Valores objetivo con relación aprendible + ruido
+        const trueW1 = 0.8 + Math.random() * 0.4;
+        const trueW2 = 0.3 + Math.random() * 0.4;
+        gameD = (trueW1 * gameX1 + trueW2 * gameX2 + (Math.random() - 0.5) * noise).toFixed(2);
+        
+        // Reset parcial de pesos para nuevo desafío
+        gameW1 = 0.3 + Math.random() * 0.2;
+        gameW2 = 0.2 + Math.random() * 0.2;
+        
+        updateGameUI();
+        drawGameCanvas();
+        showMessage("🎲 Nuevo patrón generado. ¡Entrena a ADALINE para predecirlo!");
+    }
+    
+    function gameForward() {
+        const y = gameW1 * gameX1 + gameW2 * gameX2;
+        const error = gameD - y;
+        return { y: parseFloat(y.toFixed(4)), error: parseFloat(error.toFixed(4)) };
+    }
+    
+    function gameLMSStep() {
+        const { error } = gameForward();
+        const eta = parseFloat(document.getElementById('gameEta').value) || 0.15;
+        
+        gameW1 = parseFloat((gameW1 + eta * error * gameX1).toFixed(4));
+        gameW2 = parseFloat((gameW2 + eta * error * gameX2).toFixed(4));
+        
+        // Restricción de pesos
+        gameW1 = Math.max(-2, Math.min(2, gameW1));
+        gameW2 = Math.max(-2, Math.min(2, gameW2));
+        
+        updateGameUI();
+        drawGameCanvas();
+        
+        // Calcular puntuación
+        const absError = Math.abs(error);
+        if (absError < 0.1) {
+            gameScore += 10;
+            gameHits++;
+            gameProgress += 10;
+            showMessage("✅ ¡Excelente! Error muy bajo. +10 puntos");
+        } else if (absError < 0.3) {
+            gameScore += 5;
+            gameProgress += 5;
+            showMessage("👍 Buen trabajo. Error aceptable. +5 puntos");
+        } else if (absError > 0.5) {
+            gameScore = Math.max(0, gameScore - 5);
+            showMessage("⚠️ Error alto. Revisa η o aplica más iteraciones. -5 puntos");
+        }
+        
+        // Verificar nivel
+        if (gameProgress >= 100) {
+            gameLevel++;
+            gameProgress = 0;
+            showMessage(`🏆 ¡Nivel ${gameLevel} desbloqueado! La dificultad aumenta.`);
+            if (gameLevel > 3) gameLevel = 3;
+        }
+        
+        updateGameUI();
+        saveScoreIfBest();
+    }
+    
+    function trainStep() {
+        if (gameD === 0) {
+            showMessage("❌ Primero genera un patrón con el botón 🎲");
+            return;
+        }
+        gameLMSStep();
+    }
+    
+    function trainAuto() {
+        if (gameD === 0) {
+            showMessage("❌ Primero genera un patrón con el botón 🎲");
+            return;
+        }
+        if (autoTrainInterval) {
+            clearInterval(autoTrainInterval);
+            autoTrainInterval = null;
+            document.getElementById('btnTrainAuto').innerText = "🔄 Auto-Entrenar";
+            showMessage("⏸️ Auto-entrenamiento pausado");
+            return;
+        }
+        document.getElementById('btnTrainAuto').innerText = "⏸️ Detener";
+        showMessage("▶️ Auto-entrenando... (clic para detener)");
+        autoTrainInterval = setInterval(() => {
+            const { error } = gameForward();
+            if (Math.abs(error) < 0.05) {
+                clearInterval(autoTrainInterval);
+                autoTrainInterval = null;
+                document.getElementById('btnTrainAuto').innerText = "🔄 Auto-Entrenar";
+                showMessage("✅ ¡Convergencia alcanzada! Auto-entrenamiento detenido.");
+            } else {
+                gameLMSStep();
+            }
+        }, 200);
+    }
+    
+    function resetGame() {
+        gameScore = 0; gameLevel = 1; gameHits = 0; gameProgress = 0;
+        gameW1 = 0.30; gameW2 = 0.20;
+        gameX1 = 0; gameX2 = 0; gameD = 0;
+        if (autoTrainInterval) {
+            clearInterval(autoTrainInterval);
+            autoTrainInterval = null;
+            document.getElementById('btnTrainAuto').innerText = "🔄 Auto-Entrenar";
+        }
+        updateGameUI();
+        drawGameCanvas();
+        showMessage("🔄 Juego reiniciado. ¡Genera un nuevo patrón para comenzar!");
+    }
+    
+    function updateGameUI() {
+        document.getElementById('gameScore').innerText = gameScore;
+        document.getElementById('gameLevel').innerText = gameLevel;
+        document.getElementById('gameHits').innerText = gameHits;
+        document.getElementById('gameX1').innerText = gameX1;
+        document.getElementById('gameX2').innerText = gameX2;
+        document.getElementById('gameD').innerText = gameD;
+        document.getElementById('gameW1').innerText = gameW1.toFixed(3);
+        document.getElementById('gameW2').innerText = gameW2.toFixed(3);
+        
+        const { y, error } = gameForward();
+        document.getElementById('gameY').innerText = y.toFixed(4);
+        document.getElementById('gameE').innerText = error.toFixed(4);
+        document.getElementById('gameError').innerText = Math.abs(error).toFixed(3);
+        
+        document.getElementById('levelProgress').style.width = `${Math.min(100, gameProgress)}%`;
+        document.getElementById('progressText').innerText = `${gameProgress}/100`;
+    }
+    
+    function drawGameCanvas() {
+        if (!gameCtx) return;
+        const width = gameCanvas.width, height = gameCanvas.height;
+        gameCtx.clearRect(0, 0, width, height);
+        
+        // Fondo con gradiente
+        const gradient = gameCtx.createLinearGradient(0, 0, width, height);
+        gradient.addColorStop(0, '#1a1a2e');
+        gradient.addColorStop(1, '#16213e');
+        gameCtx.fillStyle = gradient;
+        gameCtx.fillRect(0, 0, width, height);
+        
+        // Grid de referencia
+        gameCtx.strokeStyle = 'rgba(255,255,255,0.1)';
+        gameCtx.lineWidth = 1;
+        for (let i = 0; i <= 10; i++) {
+            gameCtx.beginPath();
+            gameCtx.moveTo(i * width/10, 0);
+            gameCtx.lineTo(i * width/10, height);
+            gameCtx.stroke();
+            gameCtx.beginPath();
+            gameCtx.moveTo(0, i * height/10);
+            gameCtx.lineTo(width, i * height/10);
+            gameCtx.stroke();
+        }
+        
+        // Dibujar entradas como círculos
+        gameCtx.fillStyle = '#4a69bd';
+        gameCtx.beginPath();
+        gameCtx.arc(100, height/2 - 40, 25, 0, 2*Math.PI);
+        gameCtx.fill();
+        gameCtx.fillStyle = 'white';
+        gameCtx.font = 'bold 12px monospace';
+        gameCtx.textAlign = 'center';
+        gameCtx.fillText(`x₁=${gameX1}`, 100, height/2 - 35);
+        
+        gameCtx.fillStyle = '#4a69bd';
+        gameCtx.beginPath();
+        gameCtx.arc(100, height/2 + 40, 25, 0, 2*Math.PI);
+        gameCtx.fill();
+        gameCtx.fillStyle = 'white';
+        gameCtx.fillText(`x₂=${gameX2}`, 100, height/2 + 45);
+        
+        // Líneas hacia neurona
+        gameCtx.strokeStyle = '#667eea';
+        gameCtx.lineWidth = 3;
+        gameCtx.beginPath();
+        gameCtx.moveTo(125, height/2 - 40);
+        gameCtx.lineTo(250, height/2 - 20);
+        gameCtx.stroke();
+        gameCtx.beginPath();
+        gameCtx.moveTo(125, height/2 + 40);
+        gameCtx.lineTo(250, height/2 + 20);
+        gameCtx.stroke();
+        
+        // Neurona ADALINE
+        gameCtx.beginPath();
+        gameCtx.arc(300, height/2, 40, 0, 2*Math.PI);
+        gameCtx.fillStyle = '#764ba2';
+        gameCtx.fill();
+        gameCtx.strokeStyle = '#fff';
+        gameCtx.lineWidth = 2;
+        gameCtx.stroke();
+        gameCtx.fillStyle = 'white';
+        gameCtx.font = 'bold 20px monospace';
+        gameCtx.fillText('Σ', 300, height/2 + 7);
+        
+        // Pesos en las conexiones
+        gameCtx.fillStyle = '#ffd32a';
+        gameCtx.font = 'bold 10px monospace';
+        gameCtx.fillText(`w₁=${gameW1.toFixed(2)}`, 190, height/2 - 35);
+        gameCtx.fillText(`w₂=${gameW2.toFixed(2)}`, 190, height/2 + 55);
+        
+        // Salida y
+        gameCtx.strokeStyle = '#00cec9';
+        gameCtx.lineWidth = 3;
+        gameCtx.beginPath();
+        gameCtx.moveTo(340, height/2);
+        gameCtx.lineTo(420, height/2);
+        gameCtx.stroke();
+        
+        const { y, error } = gameForward();
+        gameCtx.fillStyle = '#00cec9';
+        gameCtx.font = 'bold 14px monospace';
+        gameCtx.textAlign = 'left';
+        gameCtx.fillText(`y=${y.toFixed(3)}`, 430, height/2 + 5);
+        
+        // Objetivo d y error
+        gameCtx.fillStyle = '#fd79a8';
+        gameCtx.fillText(`d=${gameD}`, 430, height/2 - 15);
+        gameCtx.fillStyle = error >= 0 ? '#00b894' : '#d63031';
+        gameCtx.fillText(`e=${error.toFixed(3)}`, 430, height/2 + 25);
+        
+        // Indicador de calidad
+        const absError = Math.abs(error);
+        let qualityText, qualityColor;
+        if (absError < 0.1) { qualityText = "✅ Excelente"; qualityColor = '#00b894'; }
+        else if (absError < 0.3) { qualityText = "👍 Bueno"; qualityColor = '#fdcb6e'; }
+        else if (absError < 0.5) { qualityText = "⚠️ Regular"; qualityColor = '#e17055'; }
+        else { qualityText = "❌ Malo"; qualityColor = '#d63031'; }
+        
+        gameCtx.fillStyle = qualityColor;
+        gameCtx.font = 'bold 11px monospace';
+        gameCtx.fillText(qualityText, width - 110, 30);
+        
+        // Barra de progreso de nivel
+        gameCtx.fillStyle = 'rgba(255,255,255,0.2)';
+        gameCtx.fillRect(20, height - 30, width - 40, 15);
+        gameCtx.fillStyle = '#667eea';
+        gameCtx.fillRect(20, height - 30, (width - 40) * Math.min(1, gameProgress/100), 15);
+        gameCtx.fillStyle = 'white';
+        gameCtx.font = '10px monospace';
+        gameCtx.textAlign = 'center';
+        gameCtx.fillText(`Nivel ${gameLevel} • Progreso: ${gameProgress}/100`, width/2, height - 20);
+    }
+    
+    function showMessage(msg) {
+        document.getElementById('gameMessage').innerText = msg;
+        // Efecto visual suave
+        const el = document.getElementById('gameMessage');
+        el.style.opacity = '0.7';
+        setTimeout(() => { el.style.opacity = '1'; }, 150);
+    }
+    
+    function loadScores() {
+        const scores = JSON.parse(localStorage.getItem('adalineGameScores') || '{}');
+        const levels = ['Easy', 'Medium', 'Hard'];
+        levels.forEach((lvl, i) => {
+            if (scores[lvl]) {
+                document.getElementById(`score${lvl}`).innerText = scores[lvl].score;
+                document.getElementById(`date${lvl}`).innerText = new Date(scores[lvl].date).toLocaleDateString();
+            }
+        });
+    }
+    
+    function saveScoreIfBest() {
+        const key = ['Easy', 'Medium', 'Hard'][gameDifficulty - 1];
+        const scores = JSON.parse(localStorage.getItem('adalineGameScores') || '{}');
+        
+        if (!scores[key] || gameScore > scores[key].score) {
+            scores[key] = { score: gameScore, date: new Date().toISOString() };
+            localStorage.setItem('adalineGameScores', JSON.stringify(scores));
+            loadScores();
+            showMessage(`🏆 ¡Nuevo récord en ${['Fácil','Medio','Difícil'][gameDifficulty-1]}!`);
+        }
+    }
+    
+    // Inicializar canvas del juego cuando esté disponible
+    document.addEventListener('DOMContentLoaded', () => {
+        // El juego se inicializa al abrir la sección
+    });
+	    // ── LIGHTBOX ──
+    function openLB(src) {
+    document.getElementById('lb-img').src = src;
+    document.getElementById('lightbox').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    }
+    function closeLB() {
+    document.getElementById('lightbox').classList.remove('open');
+    document.body.style.overflow = '';
+    }
+    document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeLB();
+    });
+	
+		
+	
+</script>
+</body>
+<div id="lightbox" onclick="closeLB()">
+  <button id="lb-close" onclick="closeLB()">✕</button>
+  <img id="lb-img" src="" alt="" loading="lazy" decoding="async">
+</div>
+</html>

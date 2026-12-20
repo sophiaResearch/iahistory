@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Autómatas Religiosos — Relojes Astronómicos de Catedral</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=IM+Fell+English:ital@0;1&family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap');
+
+:root{
+  --gold:#c8941a;
+  --gold2:#e8b840;
+  --gold3:#f5d070;
+  --dark:#0e0c08;
+  --dark2:#161208;
+  --dark3:#1e1808;
+  --stone:#3a3428;
+  --stone2:#4a4438;
+  --parch:#f0e8d0;
+  --parch2:#e8dcc0;
+  --parch3:#d8ccb0;
+  --ink:#1a1408;
+  --rust:#8b3a10;
+  --verdigris:#2a6050;
+  --bronze:#8b5a2a;
+  --copper:#b87030;
+  --crimson:#8b1a1a;
+  --azure:#1a3a6a;
+  --r:4px;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+
+body{
+  font-family:'Crimson Pro',Georgia,serif;
+  background:var(--dark);
+  color:var(--parch);
+  overflow-x:hidden;
+  line-height:1.75;
+}
+
+/* stone texture overlay */
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse at 20% 20%,rgba(200,148,26,.04) 0%,transparent 60%),
+    radial-gradient(ellipse at 80% 80%,rgba(26,58,106,.06) 0%,transparent 60%);
+  pointer-events:none;z-index:0;
+}
+
+/* grain */
+body::after{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:.5;
+}
+
+/* ── HERO ── */
+.hero{
+  position:relative;z-index:1;
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:4rem 2rem 3rem;
+  text-align:center;
+  overflow:hidden;
+}
+
+.hero-bg{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,#0e0c08 0%,#1a1408 40%,#0e0c08 100%);
+}
+
+/* Rose window SVG animation */
+.rose-window{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:min(80vw,600px);height:min(80vw,600px);
+  opacity:.08;
+}
+
+.hero-eyebrow{
+  position:relative;z-index:1;
+  font-family:'Cinzel',serif;font-size:11px;letter-spacing:.3em;
+  color:var(--gold);text-transform:uppercase;
+  border:1px solid rgba(200,148,26,.3);
+  padding:5px 24px;margin-bottom:2rem;display:inline-block;
+}
+
+.hero h1{
+  position:relative;z-index:1;
+  font-family:'UnifrakturMaguntia',cursive;
+  font-size:clamp(2.5rem,7vw,6.5rem);
+  color:var(--gold2);
+  text-shadow:0 0 60px rgba(200,148,26,.4),0 0 120px rgba(200,148,26,.15);
+  line-height:1.1;margin-bottom:.5rem;
+  letter-spacing:2px;
+}
+
+.hero-latin{
+  position:relative;z-index:1;
+  font-family:'IM Fell English',serif;font-style:italic;
+  font-size:clamp(1rem,2.5vw,1.5rem);
+  color:var(--gold3);opacity:.8;
+  letter-spacing:4px;margin-bottom:1.5rem;
+}
+
+.hero-desc{
+  position:relative;z-index:1;
+  font-family:'Crimson Pro',serif;
+  font-size:clamp(.95rem,2vw,1.2rem);
+  color:var(--parch2);max-width:680px;margin:0 auto 2.5rem;
+  font-style:italic;opacity:.85;
+}
+
+.hero-stats{
+  position:relative;z-index:1;
+  display:flex;gap:3rem;flex-wrap:wrap;justify-content:center;
+}
+
+.hstat .val{
+  font-family:'Cinzel',serif;font-size:2rem;font-weight:700;
+  color:var(--gold);display:block;line-height:1;
+}
+.hstat .lbl{font-size:.75rem;color:var(--parch3);letter-spacing:.12em;text-transform:uppercase;font-family:'Cinzel',serif}
+
+/* ── RIBBON ── */
+.ribbon{
+  position:relative;z-index:1;
+  background:linear-gradient(90deg,transparent,rgba(200,148,26,.12),transparent);
+  border-top:1px solid rgba(200,148,26,.3);
+  border-bottom:1px solid rgba(200,148,26,.3);
+  padding:.65rem 2rem;text-align:center;
+  font-family:'IM Fell English',serif;font-style:italic;
+  font-size:.9rem;color:rgba(200,148,26,.7);
+  letter-spacing:.06em;
+}
+
+/* ── NAV ── */
+.nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(14,12,8,.95);
+  border-bottom:1px solid rgba(200,148,26,.25);
+  backdrop-filter:blur(12px);
+  display:flex;overflow-x:auto;scrollbar-width:none;
+}
+.nav::-webkit-scrollbar{display:none}
+.nav-btn{
+  flex:none;padding:.85rem 1.4rem;
+  font-family:'Cinzel',serif;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  color:rgba(200,148,26,.5);background:none;border:none;
+  border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;transition:all .2s;
+}
+.nav-btn:hover{color:var(--gold)}
+.nav-btn.active{color:var(--gold2);border-bottom-color:var(--gold)}
+
+/* ── LAYOUT ── */
+.container{max-width:1100px;margin:0 auto;padding:3rem 1.5rem;position:relative;z-index:1}
+.section{display:none}
+.section.active{display:block;animation:fadeUp .5s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+.sec-eyebrow{
+  font-family:'Cinzel',serif;font-size:10px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:.3rem;
+}
+h2{
+  font-family:'UnifrakturMaguntia',cursive;
+  font-size:clamp(2rem,5vw,3.5rem);
+  color:var(--gold2);
+  text-shadow:0 0 30px rgba(200,148,26,.3);
+  margin-bottom:1.5rem;letter-spacing:2px;
+  border-bottom:1px solid rgba(200,148,26,.2);
+  padding-bottom:.8rem;
+}
+h3{
+  font-family:'Cinzel',serif;font-size:1.1rem;font-weight:600;
+  color:var(--gold3);margin-bottom:.7rem;letter-spacing:.06em;
+}
+
+/* ── CARDS ── */
+.card{
+  background:linear-gradient(135deg,rgba(30,24,8,.9),rgba(20,16,6,.95));
+  border:1px solid rgba(200,148,26,.2);
+  border-top:2px solid rgba(200,148,26,.5);
+  border-radius:var(--r);padding:1.5rem;margin-bottom:1rem;
+}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin:1.5rem 0}
+.card h3{color:var(--gold2)}
+.card p{font-size:.9rem;color:var(--parch2);line-height:1.7}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin:1.5rem 0}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin:1.5rem 0}
+@media(max-width:760px){.g2,.g3{grid-template-columns:1fr}}
+
+/* ── HIGHLIGHT ── */
+.hl{
+  background:linear-gradient(135deg,rgba(200,148,26,.08),rgba(139,90,42,.06));
+  border-left:4px solid var(--gold);
+  padding:1.3rem 1.8rem;margin:1.5rem 0;
+  font-family:'IM Fell English',serif;font-style:italic;
+  font-size:1.05rem;color:var(--parch);
+}
+.hl b{color:var(--gold2);font-style:normal}
+
+.quote{
+  border-left:3px solid rgba(200,148,26,.4);
+  padding:1rem 1.5rem;margin:1.5rem 0;
+  font-family:'IM Fell English',serif;font-style:italic;
+  font-size:1.1rem;color:var(--parch2);
+}
+.quote cite{display:block;font-style:normal;font-family:'Cinzel',serif;
+  font-size:.7rem;color:var(--gold);letter-spacing:.1em;margin-top:.4rem;text-transform:uppercase}
+
+/* ── TIMELINE ── */
+.tl{padding:.5rem 0}
+.tl-item{
+  padding:.9rem 1.2rem .9rem 2.5rem;margin:.7rem 0;
+  background:linear-gradient(90deg,rgba(200,148,26,.05),transparent);
+  border-left:2px solid rgba(200,148,26,.3);
+  position:relative;transition:all .2s;
+}
+.tl-item::before{
+  content:'✦';position:absolute;left:-10px;top:50%;transform:translateY(-50%);
+  color:var(--gold);font-size:10px;
+  background:var(--dark2);padding:2px;
+}
+.tl-item:hover{transform:translateX(5px);border-left-color:var(--gold)}
+.tl-yr{font-family:'Cinzel',serif;color:var(--gold);font-size:.8rem;letter-spacing:.08em;margin-bottom:2px}
+.tl-item p{font-size:.88rem;color:var(--parch2)}
+
+/* ── SPEC TABLE ── */
+.spec-table{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.88rem}
+.spec-table th,.spec-table td{padding:.65rem 1rem;border:1px solid rgba(200,148,26,.15);text-align:left}
+.spec-table th{background:rgba(200,148,26,.1);color:var(--gold);font-family:'Cinzel',serif;
+  font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}
+.spec-table tr:nth-child(even){background:rgba(200,148,26,.03)}
+.spec-table td:first-child{color:var(--gold3);font-family:'Cinzel',serif;font-size:.8rem}
+
+/* ── BUTTONS ── */
+.btn{
+  background:linear-gradient(135deg,rgba(200,148,26,.2),rgba(139,90,42,.15));
+  border:1px solid rgba(200,148,26,.4);color:var(--gold);
+  font-family:'Cinzel',serif;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;
+  padding:.6rem 1.5rem;cursor:pointer;border-radius:2px;transition:all .2s;
+}
+.btn:hover{background:rgba(200,148,26,.3);box-shadow:0 0 20px rgba(200,148,26,.2)}
+.btn.lit{background:rgba(200,148,26,.25);border-color:var(--gold2);color:var(--gold2)}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.btns{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center;margin:.8rem 0}
+
+/* ── SCHEMATIC WRAP ── */
+.schematic{
+  background:rgba(10,8,4,.8);
+  border:1px solid rgba(200,148,26,.2);
+  border-radius:var(--r);padding:1.2rem;margin:1.2rem 0;overflow-x:auto;
+}
+.schematic canvas,.schematic svg{max-width:100%;height:auto;display:block}
+.clbl{font-family:'Cinzel',serif;font-size:.7rem;color:rgba(200,148,26,.5);
+  text-align:center;margin-top:.5rem;letter-spacing:.08em;text-transform:uppercase}
+
+/* ── 3D VIEWER ── */
+.viewer3d{
+  background:radial-gradient(ellipse at 40% 30%,#1a1408,#080604);
+  border:1px solid rgba(200,148,26,.3);border-radius:var(--r);
+  padding:1.5rem;margin:1.2rem 0;text-align:center;
+  box-shadow:inset 0 0 80px rgba(0,0,0,.6);
+}
+.viewer3d canvas{max-width:100%;height:auto;border-radius:2px}
+
+/* ── CLOCK SIMULATOR ── */
+.clock-wrap{
+  background:radial-gradient(ellipse at center,#1a1408 0%,#0a0804 100%);
+  border:2px solid rgba(200,148,26,.3);border-radius:8px;
+  padding:2rem;margin:1.5rem 0;text-align:center;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.5);
+  position:relative;overflow:hidden;
+}
+.clock-wrap::before{
+  content:'';position:absolute;inset:0;
+  background:
+    repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(200,148,26,.02) 40px,rgba(200,148,26,.02) 41px),
+    repeating-linear-gradient(90deg,transparent,transparent 40px,rgba(200,148,26,.02) 40px,rgba(200,148,26,.02) 41px);
+}
+#clock-canvas{position:relative;z-index:1;border-radius:50%}
+
+/* Mechanical info panel */
+.mech-panel{
+  background:rgba(10,8,4,.9);border:1px solid rgba(200,148,26,.2);
+  border-radius:var(--r);padding:1.2rem;font-family:'Cinzel',serif;
+  font-size:.78rem;color:rgba(200,148,26,.7);
+}
+.mech-row{display:flex;justify-content:space-between;padding:.3rem 0;
+  border-bottom:1px solid rgba(200,148,26,.08)}
+.mech-row:last-child{border-bottom:none}
+.mech-val{color:var(--gold2)}
+
+/* ── ERA COMPONENTS ── */
+.comp-card{
+  background:linear-gradient(135deg,rgba(30,24,8,.9),rgba(20,16,6,.95));
+  border:1px solid rgba(200,148,26,.18);border-top:3px solid var(--gold);
+  border-radius:var(--r);padding:1.2rem;
+  transition:all .25s;cursor:default;
+}
+.comp-card:hover{transform:translateY(-4px);box-shadow:0 8px 24px rgba(200,148,26,.15)}
+.comp-card .icon{font-size:2rem;margin-bottom:.5rem}
+.comp-card .cname{font-family:'Cinzel',serif;font-size:.8rem;color:var(--gold);
+  letter-spacing:.08em;text-transform:uppercase;margin-bottom:.4rem}
+.comp-card p{font-size:.83rem;color:var(--parch3)}
+.comp-card .spec{font-family:'Cinzel',serif;font-size:.7rem;color:rgba(200,148,26,.6);margin-top:.4rem}
+
+/* ── LEGACY ── */
+.legacy-item{
+  background:linear-gradient(135deg,rgba(26,20,8,.9),rgba(14,12,6,.95));
+  border:1px solid rgba(200,148,26,.15);border-radius:var(--r);
+  padding:1.2rem;transition:all .2s;
+}
+.legacy-item:hover{border-color:rgba(200,148,26,.4);transform:translateY(-3px)}
+.legacy-item .ly{font-family:'UnifrakturMaguntia',cursive;font-size:1.6rem;color:var(--gold);line-height:1}
+.legacy-item .lt{font-family:'Cinzel',serif;font-size:.8rem;color:var(--gold3);margin:.2rem 0 .4rem;letter-spacing:.05em}
+.legacy-item p{font-size:.82rem;color:var(--parch3)}
+
+/* ── DIDACTIC PANEL ── */
+.didact{
+  background:linear-gradient(135deg,rgba(26,58,106,.15),rgba(26,20,8,.9));
+  border:1px solid rgba(26,58,106,.3);border-left:4px solid var(--azure);
+  border-radius:0 var(--r) var(--r) 0;padding:1.2rem 1.5rem;margin:1rem 0;
+}
+.didact h4{color:#6a9aee;font-family:'Cinzel',serif;font-size:.9rem;margin-bottom:.4rem;letter-spacing:.06em}
+.didact p,.didact li{font-size:.87rem;color:var(--parch2)}
+
+/* photo frames */
+.photo-frame{
+  background:#111;border:2px solid rgba(200,148,26,.3);
+  padding:6px 6px 38px;box-shadow:0 0 24px rgba(0,0,0,.6);
+  transform:rotate(-1.2deg);transition:transform .3s;
+  position:relative;margin:.5rem auto;max-width:380px;
+}
+.photo-frame.r{transform:rotate(1.5deg)}
+.photo-frame:hover{transform:rotate(0) scale(1.02);z-index:10}
+.photo-frame img{width:100%;height:210px;object-fit:cover;display:block;filter:sepia(40%) contrast(1.05) brightness(.9)}
+.pcap{position:absolute;bottom:8px;left:0;right:0;text-align:center;
+  font-family:'Cinzel',serif;font-size:9px;color:rgba(200,148,26,.6);letter-spacing:.05em;text-transform:uppercase}
+.img-ctrl{margin-top:.4rem;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.img-btn{background:rgba(200,148,26,.1);border:1px dashed rgba(200,148,26,.35);
+  color:var(--gold);font-family:'Cinzel',serif;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;
+  padding:4px 12px;cursor:pointer;border-radius:2px;transition:all .2s}
+.img-btn:hover{background:rgba(200,148,26,.2)}
+.img-url{flex:1;min-width:140px;background:rgba(200,148,26,.05);border:1px solid rgba(200,148,26,.2);
+  color:var(--parch);font-family:'Cinzel',serif;font-size:.68rem;padding:4px 8px;border-radius:2px;outline:none}
+.img-url:focus{border-color:rgba(200,148,26,.5)}
+
+/* NUEVO: Galería enriquecida */
+.gallery-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:1.5rem;
+  margin:2rem 0;
+}
+.gallery-item{
+  position:relative;
+  overflow:hidden;
+  border-radius:var(--r);
+  border:1px solid rgba(200,148,26,.2);
+  transition:all .3s;
+}
+.gallery-item:hover{
+  transform:translateY(-5px);
+  box-shadow:0 10px 30px rgba(200,148,26,.2);
+}
+.gallery-item img{
+  width:100%;
+  height:250px;
+  object-fit:cover;
+  display:block;
+  transition:transform .3s;
+}
+.gallery-item:hover img{transform:scale(1.05)}
+.gallery-caption{
+  position:absolute;
+  bottom:0;
+  left:0;
+  right:0;
+  background:linear-gradient(transparent,rgba(14,12,8,.95));
+  padding:2rem 1rem 1rem;
+  font-family:'Cinzel',serif;
+  font-size:.8rem;
+  color:var(--gold2);
+}
+
+/* NUEVO: Lightbox */
+.lightbox{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.95);
+  z-index:1000;
+  justify-content:center;
+  align-items:center;
+  padding:2rem;
+}
+.lightbox.active{display:flex}
+.lightbox img{
+  max-width:90%;
+  max-height:90vh;
+  object-fit:contain;
+  border:2px solid var(--gold);
+  border-radius:var(--r);
+}
+.lightbox-close{
+  position:absolute;
+  top:20px;
+  right:40px;
+  font-size:3rem;
+  color:var(--gold);
+  cursor:pointer;
+  font-family:'Cinzel',serif;
+}
+
+footer{
+  position:relative;z-index:1;
+  background:rgba(6,4,2,.95);border-top:1px solid rgba(200,148,26,.2);
+  text-align:center;padding:3rem 1rem;
+  font-family:'Cinzel',serif;color:rgba(200,148,26,.5);font-size:.78rem;letter-spacing:.06em;
+}
+footer p{margin-bottom:.3rem}
+footer .big{font-family:'UnifrakturMaguntia',cursive;font-size:1.8rem;color:var(--gold2);letter-spacing:2px}
+
+@keyframes rotateSlow{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes rotateRev{to{transform:translate(-50%,-50%) rotate(-360deg)}}
+
+
+
+
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════ HERO ══════════════════════════ -->
+<section class="hero">
+  <div class="hero-bg"></div>
+
+  <!-- Rose window background -->
+  <svg class="rose-window" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+    <g style="animation:rotateSlow 120s linear infinite;transform-origin:200px 200px">
+      <circle cx="200" cy="200" r="190" fill="none" stroke="#c8941a" stroke-width="2"/>
+      <circle cx="200" cy="200" r="150" fill="none" stroke="#c8941a" stroke-width="1"/>
+      <circle cx="200" cy="200" r="100" fill="none" stroke="#c8941a" stroke-width="1"/>
+      <circle cx="200" cy="200" r="50" fill="none" stroke="#c8941a" stroke-width="1.5"/>
+      <g stroke="#c8941a" stroke-width="1" fill="none">
+        <line x1="200" y1="10" x2="200" y2="390"/>
+        <line x1="10" y1="200" x2="390" y2="200"/>
+        <line x1="66" y1="66" x2="334" y2="334"/>
+        <line x1="334" y1="66" x2="66" y2="334"/>
+        <line x1="30" y1="130" x2="370" y2="270"/>
+        <line x1="30" y1="270" x2="370" y2="130"/>
+        <line x1="130" y1="30" x2="270" y2="370"/>
+        <line x1="270" y1="30" x2="130" y2="370"/>
+      </g>
+    </g>
+  </svg>
+
+  <div class="hero-eyebrow">Siglos XIII–XVI · Catedrales Europeas</div>
+  <h1>Autómatas Religiosos</h1>
+  <div class="hero-latin">Machina Dei et Temporis</div>
+  <p class="hero-desc">Los relojes astronómicos de las grandes catedrales europeas — Estrasburgo, Praga, Berna, Lyon — incorporaron figuras mecánicas que cantaban, desfilaban y señalaban el tiempo. La primera tecnología interactiva de masas.</p>
+  <div class="hero-stats">
+    <div class="hstat"><span class="val">XIII</span><span class="lbl">Siglo origen</span></div>
+    <div class="hstat"><span class="val">1354</span><span class="lbl">Reloj Estrasburgo</span></div>
+    <div class="hstat"><span class="val">+50</span><span class="lbl">Figuras autómatas</span></div>
+    <div class="hstat"><span class="val">3</span><span class="lbl">Versiones Estrasburgo</span></div>
+  </div>
+</section>
+
+<div class="ribbon">
+  ✦ Sitio educativo de libre uso · Historia de la Tecnología · Autómatas medievales · Relojes astronómicos · Primera interactividad mecánica de masas ✦
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="showTab('intro')">I · Introducción</button>
+  <button class="nav-btn" onclick="showTab('planos')">II · Planos</button>
+  <button class="nav-btn" onclick="showTab('esquemas')">III · Esquemas 3D</button>
+  <button class="nav-btn" onclick="showTab('sim')">IV · Simulador</button>
+  <button class="nav-btn" onclick="showTab('hardware')">V · Hardware</button>
+  <button class="nav-btn" onclick="showTab('legado')">VI · Legado</button>
+  <button class="nav-btn" onclick="showTab('galeria')">VII · Galería</button>
+</nav>
+
+<div class="container">
+
+<!-- ══════════════════════════ I INTRODUCCIÓN ══════════════════════════ -->
+<div class="section active" id="tab-intro">
+  <div class="sec-eyebrow">// I · contexto histórico · origen</div>
+  <h2>Introducción</h2>
+
+  <div class="hl">
+    Las grandes catedrales europeas no eran solo lugares de culto — eran <b>enciclopedias mecánicas</b>. Sus relojes astronómicos integraban <b>figuras autómatas</b> (gallos que cantaban, ángeles que tocaban campanas, apóstoles en procesión) con complejos mecanismos de engranajes que calculaban el movimiento de los planetas, las fases lunares y el calendario eclesiástico.
+  </div>
+
+  <div class="g2">
+    <div>
+      <h3>Los tres grandes relojes</h3>
+      <div class="tl">
+        <div class="tl-item">
+          <div class="tl-yr">c. 1270</div>
+          <p>Primeros relojes de torre en catedrales inglesas (Salisbury, Wells). Sin esferas — solo campanas automáticas.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-yr">1354</div>
+          <p><strong>Reloj de Estrasburgo I</strong> — Primera versión con gallo mecánico y figuras de los Reyes Magos. Catedral Notre-Dame, Alsacia.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-yr">1410</div>
+          <p><strong>Reloj Astronómico de Praga</strong> (Orloj) — Torre del Ayuntamiento, Praga. Desfile de apóstoles y figuras alegóricas cada hora.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-yr">1530</div>
+          <p><strong>Reloj de Berna</strong> (Zytglogge) — Suiza. Procesión de osos y figuras alegóricas del tiempo.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-yr">1547–1574</div>
+          <p><strong>Reloj de Estrasburgo II</strong> — Reconstruido por Conrad Dasypodius. Más figuras, calendario perpetuo y esfera astronómica.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-yr">1838–1842</div>
+          <p><strong>Reloj de Estrasburgo III</strong> (actual) — Jean-Baptiste Schwilgué. 70+ figuras mecánicas, desfile de los 12 apóstoles, computador del calendario eclesiástico.</p>
+        </div>
+      </div>
+    </div>
+    <div>
+      <!-- IMAGEN 1: Gallo mecánico de Estrasburgo - BASE64 -->
+      <div class="photo-frame" id="pf1">
+        <img id="img-strasbourg"
+          src="img/extracted/automatas-religiosos-01.webp" 
+          
+          alt="Reloj Astronómico Estrasburgo - Gallo Mecánico"
+          onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'380\' height=\'210\' style=\'background:%23111\'%3E%3Ctext y=\'50%25\' x=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-family=\'serif\' font-size=\'13\' fill=\'%23c8941a\'%3EReloj de Estrasburgo%3C/text%3E%3C/svg%3E'" loading="lazy" decoding="async">
+        <div class="pcap">Gallo Mecánico · Catedral de Estrasburgo · 1354-1842</div>
+      </div>
+      <div class="img-ctrl">
+        <label class="img-btn">📁 Subir local<input type="file" accept="image/*" style="display:none" onchange="loadImg(event,'img-strasbourg')"></label>
+        <input class="img-url" placeholder="URL de imagen…" onblur="this.value&&(document.getElementById('img-strasbourg').src=this.value)">
+      </div>
+
+      <div class="quote" style="margin-top:1.2rem">
+        "El reloj es, en cierto modo, el sermón del tiempo hecho hierro y latón. Cada hora, los santos desfilaban ante el pueblo como un catecismo mecánico."
+        <cite>— J.B. Schwilgué, 1838</cite>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:2rem">Función didáctica doble</h3>
+  <div class="card-grid">
+    <div class="card"><h3>⛪ Función religiosa</h3><p>Los apóstoles desfilando cada mediodía recordaban a los fieles el tiempo litúrgico. El gallo cantante evocaba la negación de Pedro. Las figuras alegóricas (Muerte, Ángel, Diablo) ilustraban el paso del tiempo y la vanidad de la vida terrenal.</p></div>
+    <div class="card"><h3>🌍 Función astronómica</h3><p>La esfera astronómica mostraba la posición del Sol, la Luna y los planetas. El calendario perpetuo calculaba automáticamente la fecha de Pascua y las fiestas móviles — un problema matemático que requería 200+ años de cálculo.</p></div>
+    <div class="card"><h3>👥 Función social</h3><p>Era el único reloj accesible a la población — nobles, artesanos, campesinos. Sincronizaba el trabajo, el comercio y los ritos de toda la ciudad. La primera "pantalla pública" de información interactiva.</p></div>
+    <div class="card"><h3>🔧 Función técnica</h3><p>Demostración del poder de la ingeniería mecánica medieval. Cada nuevo reloj era más complejo que el anterior, incorporando avances en metalurgia, engranajes escapan y leva de cálculo del calendario eclesiástico.</p></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ II PLANOS ══════════════════════════ -->
+<div class="section" id="tab-planos">
+  <div class="sec-eyebrow">// II · planos técnicos · esquemas de ingeniería</div>
+  <h2>Planos y Esquemas</h2>
+
+  <div class="hl">Los planos medievales eran en su mayoría secretos de gremio. Los maestros relojeros no publicaban diseños — el conocimiento se transmitía de maestro a aprendiz. Los esquemas aquí reconstruidos se basan en los análisis técnicos de Schwilgué (1838) y los estudios modernos del reloj de Estrasburgo.</div>
+
+  <div class="schematic">
+    <canvas id="plano-canvas" width="960" height="580" style="background:#06040a"></canvas>
+    <div class="btns">
+      <button class="btn lit" onclick="drawPlano('fachada')">Fachada completa</button>
+      <button class="btn" onclick="drawPlano('mecanismo')">Mecanismo central</button>
+      <button class="btn" onclick="drawPlano('engranajes')">Sistema de engranajes</button>
+      <button class="btn" onclick="drawPlano('automatas')">Autómatas y figuras</button>
+    </div>
+    <p class="clbl" id="plano-lbl">Vista frontal del Reloj de Estrasburgo · Reconstrucción didáctica · siglo XVI–XIX</p>
+  </div>
+
+  <div class="g2">
+    <div>
+      <h3>Especificaciones del Reloj de Estrasburgo (3ª versión, 1842)</h3>
+      <table class="spec-table">
+        <thead><tr><th>Parámetro</th><th>Especificación</th></tr></thead>
+        <tbody>
+          <tr><td>Altura total</td><td>18 metros (incluye torre de catedral)</td></tr>
+          <tr><td>Número de esferas</td><td>3 (solar, lunar, astronómica)</td></tr>
+          <tr><td>Figuras autómatas</td><td>70+ figuras móviles</td></tr>
+          <tr><td>Desfile de apóstoles</td><td>12 figuras, cada día a las 12:30h</td></tr>
+          <tr><td>Gallo mecánico</td><td>1 (canta, abre el pico, agita las alas)</td></tr>
+          <tr><td>Figuras alegóricas</td><td>4 edades + Ángel + Muerte + Diablo</td></tr>
+          <tr><td>Calendario perpetuo</td><td>Hasta el año 2.500</td></tr>
+          <tr><td>Número de engranajes</td><td>+90 ruedas dentadas principales</td></tr>
+          <tr><td>Materiales</td><td>Hierro forjado, latón, bronce, roble tallado</td></tr>
+          <tr><td>Constructor principal</td><td>Jean-Baptiste Schwilgué, 1838–1842</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <!-- Plano de sección transversal SVG -->
+      <div class="schematic">
+        <svg width="100%" viewBox="0 0 380 460" xmlns="http://www.w3.org/2000/svg">
+          <rect width="380" height="460" fill="#06040a"/>
+          <rect x="0" y="0" width="380" height="30" fill="rgba(200,148,26,.1)"/>
+          <text x="190" y="20" text-anchor="middle" font-family="'Cinzel',serif" font-size="11" fill="#c8941a">CORTE TRANSVERSAL · SISTEMA DE NIVELES</text>
+
+          <!-- Nivel 1: Base / mecanismo principal -->
+          <rect x="40" y="50" width="300" height="60" fill="rgba(139,90,42,.15)" stroke="rgba(200,148,26,.4)" stroke-width="1"/>
+          <text x="190" y="75" text-anchor="middle" font-family="serif" font-size="11" fill="#e8b840">NIVEL 1 — MECANISMO PRINCIPAL</text>
+          <text x="190" y="90" text-anchor="middle" font-family="serif" font-size="9" fill="rgba(200,148,26,.6)">Escapamento · péndulo · rueda motriz</text>
+
+          <!-- Nivel 2: Calendario -->
+          <rect x="40" y="120" width="300" height="60" fill="rgba(26,58,106,.15)" stroke="rgba(100,150,200,.3)" stroke-width="1"/>
+          <text x="190" y="145" text-anchor="middle" font-family="serif" font-size="11" fill="#6a9aee">NIVEL 2 — CALENDARIO PERPETUO</text>
+          <text x="190" y="160" text-anchor="middle" font-family="serif" font-size="9" fill="rgba(100,150,200,.6)">Leva de Pascua · 365 dientes · ciclos de 400 años</text>
+
+          <!-- Nivel 3: Esferas astronómicas -->
+          <rect x="40" y="190" width="300" height="60" fill="rgba(42,96,80,.15)" stroke="rgba(100,180,150,.3)" stroke-width="1"/>
+          <text x="190" y="215" text-anchor="middle" font-family="serif" font-size="11" fill="#6acea8">NIVEL 3 — ESFERAS ASTRONÓMICAS</text>
+          <text x="190" y="230" text-anchor="middle" font-family="serif" font-size="9" fill="rgba(100,180,150,.6)">Sol · Luna · planetas · eclíptica</text>
+
+          <!-- Nivel 4: Figuras autómatas -->
+          <rect x="40" y="260" width="300" height="60" fill="rgba(139,58,16,.15)" stroke="rgba(200,120,60,.3)" stroke-width="1"/>
+          <text x="190" y="285" text-anchor="middle" font-family="serif" font-size="11" fill="#e8a060">NIVEL 4 — AUTÓMATAS</text>
+          <text x="190" y="300" text-anchor="middle" font-family="serif" font-size="9" fill="rgba(200,120,60,.6)">12 apóstoles · 4 edades · Muerte · Ángel · Gallo</text>
+
+          <!-- Nivel 5: Campanas -->
+          <rect x="40" y="330" width="300" height="60" fill="rgba(80,60,20,.15)" stroke="rgba(200,180,60,.3)" stroke-width="1"/>
+          <text x="190" y="355" text-anchor="middle" font-family="serif" font-size="11" fill="#e8d860">NIVEL 5 — CAMPANAS</text>
+          <text x="190" y="370" text-anchor="middle" font-family="serif" font-size="9" fill="rgba(200,180,60,.6)">Cuartos · horas · mediodía · 3 campaneros</text>
+
+          <!-- Transmission arrows -->
+          <line x1="190" y1="110" x2="190" y2="118" stroke="rgba(200,148,26,.5)" stroke-width="2" marker-end="url(#ag)"/>
+          <line x1="190" y1="180" x2="190" y2="188" stroke="rgba(200,148,26,.5)" stroke-width="2" marker-end="url(#ag)"/>
+          <line x1="190" y1="250" x2="190" y2="258" stroke="rgba(200,148,26,.5)" stroke-width="2" marker-end="url(#ag)"/>
+          <line x1="190" y1="320" x2="190" y2="328" stroke="rgba(200,148,26,.5)" stroke-width="2" marker-end="url(#ag)"/>
+
+          <defs><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="rgba(200,148,26,.7)"/></marker></defs>
+
+          <text x="210" y="115" font-family="serif" font-size="8" fill="rgba(200,148,26,.5)">transmisión</text>
+          <text x="210" y="185" font-family="serif" font-size="8" fill="rgba(200,148,26,.5)">reducción</text>
+          <text x="210" y="255" font-family="serif" font-size="8" fill="rgba(200,148,26,.5)">excéntrica</text>
+          <text x="210" y="325" font-family="serif" font-size="8" fill="rgba(200,148,26,.5)">percusión</text>
+
+          <!-- Height annotation -->
+          <line x1="18" y1="50" x2="18" y2="390" stroke="rgba(200,148,26,.3)" stroke-width="0.5"/>
+          <line x1="13" y1="50" x2="23" y2="50" stroke="rgba(200,148,26,.3)" stroke-width="1"/>
+          <line x1="13" y1="390" x2="23" y2="390" stroke="rgba(200,148,26,.3)" stroke-width="1"/>
+          <text x="6" y="225" text-anchor="middle" font-family="serif" font-size="9" fill="rgba(200,148,26,.5)" transform="rotate(-90,6,225)">~18 m estructura total</text>
+
+          <rect x="0.5" y="0.5" width="379" height="459" fill="none" stroke="rgba(200,148,26,.3)" stroke-width="1"/>
+          <text x="190" y="445" text-anchor="middle" font-family="'Cinzel',serif" font-size="8" fill="rgba(200,148,26,.3)">DIAGRAMA ESQUEMÁTICO · USO EDUCATIVO · ESTRASBURGO 1842</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="g3" style="margin-top:2rem">
+    <!-- IMAGEN 3: Vista de Praga con Orloj - BASE64 -->
+    <div class="photo-frame">
+      <img id="img-praga"
+        src="img/extracted/automatas-religiosos-02.webp" class="img-full" alt="..."
+          onclick="openLB(this.src)"
+          style="cursor:zoom-in;"
+        alt="Reloj Orloj Praga - Vista Urbana"
+        onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'380\' height=\'210\' style=\'background:%23111\'%3E%3Ctext y=\'50%25\' x=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-size=\'13\' fill=\'%23c8941a\'%3EReloj Orloj · Praga%3C/text%3E%3C/svg%3E'" loading="lazy" decoding="async">
+      <div class="pcap">Reloj Orloj · Praga · 1410</div>
+    </div>
+    <div class="img-ctrl" style="margin-top:.3rem">
+      <label class="img-btn">📁 Local<input type="file" accept="image/*" style="display:none" onchange="loadImg(event,'img-praga')"></label>
+      <input class="img-url" placeholder="URL…" onblur="this.value&&(document.getElementById('img-praga').src=this.value)">
+    </div>
+
+    <!-- IMAGEN 4: Torre de reloj astronómico - BASE64 -->
+    <div>
+      <div class="photo-frame r">
+        <img id="img-berna"
+          src="img/extracted/automatas-religiosos-03.webp" class="img-full" alt="..."
+            onclick="openLB(this.src)"
+            style="cursor:zoom-in;"
+          alt="Torre Reloj Astronómico"
+          onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'380\' height=\'210\' style=\'background:%23111\'%3E%3Ctext y=\'50%25\' x=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-size=\'13\' fill=\'%23c8941a\'%3EZytglogge · Berna%3C/text%3E%3C/svg%3E'" loading="lazy" decoding="async">
+        <div class="pcap">Torre del Reloj · Vista Arquitectónica</div>
+      </div>
+      <div class="img-ctrl">
+        <label class="img-btn">📁 Local<input type="file" accept="image/*" style="display:none" onchange="loadImg(event,'img-berna')"></label>
+        <input class="img-url" placeholder="URL…" onblur="this.value&&(document.getElementById('img-berna').src=this.value)">
+      </div>
+    </div>
+
+    <!-- IMAGEN 2: Mecanismo interno - BASE64 -->
+    <div>
+      <div class="photo-frame">
+        <img id="img-gallo"
+          src="img/extracted/automatas-religiosos-04.webp" class="img-full" alt="..."
+            onclick="openLB(this.src)"
+            style="cursor:zoom-in;"
+          alt="Mecanismo Interno Reloj"
+          onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'380\' height=\'210\' style=\'background:%23111\'%3E%3Ctext y=\'50%25\' x=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-size=\'13\' fill=\'%23c8941a\'%3EMecanismo Interno%3C/text%3E%3C/svg%3E'" loading="lazy" decoding="async">
+        <div class="pcap">Mecanismo Interno · Engranajes y Transmisión</div>
+      </div>
+      <div class="img-ctrl">
+        <label class="img-btn">📁 Local<input type="file" accept="image/*" style="display:none" onchange="loadImg(event,'img-gallo')"></label>
+        <input class="img-url" placeholder="URL…" onblur="this.value&&(document.getElementById('img-gallo').src=this.value)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ III ESQUEMAS 3D ══════════════════════════ -->
+<div class="section" id="tab-esquemas">
+  <div class="sec-eyebrow">// III · ilustraciones 3D didácticas</div>
+  <h2>Esquemas 3D del Mecanismo</h2>
+
+  <div class="hl">Las imágenes 3D a continuación muestran los componentes principales del reloj astronómico en perspectiva isométrica. Cada elemento está coloreado según su función: <b>dorado = transmisión de tiempo</b>, <b>azul = cómputo astronómico</b>, <b>bronce = autómatas mecánicos</b>.</div>
+
+  <div class="viewer3d">
+    <canvas id="view3d" width="860" height="540"></canvas>
+    <div class="btns">
+      <button class="btn" onclick="rot3d('y+')">↻ Rotar Y+</button>
+      <button class="btn" onclick="rot3d('y-')">↺ Rotar Y−</button>
+      <button class="btn" onclick="rot3d('x+')">↑ Elevar</button>
+      <button class="btn" onclick="rot3d('x-')">↓ Descender</button>
+      <button class="btn" onclick="anim3d()">▶ Animar</button>
+      <button class="btn" onclick="reset3d()">⟲ Reset</button>
+    </div>
+    <p class="clbl">Reloj Astronómico · Vista 3D isométrica · Estrasburgo 1842 · Reconstrucción didáctica</p>
+  </div>
+
+  <!-- IMAGEN 5: Engranajes detalle - BASE64 -->
+  <h3 style="margin-top:2rem">Tren de engranajes — corte didáctico</h3>
+  <div class="gallery-grid">
+    <div class="gallery-item" onclick="openLightbox(this)">
+      <img src="img/extracted/automatas-religiosos-05.webp" alt="Engranajes Detalle" loading="lazy" decoding="async">
+      <div class="gallery-caption">Detalle de Engranajes · Sistema de Transmisión</div>
+    </div>
+    <div class="schematic">
+      <svg width="100%" viewBox="0 0 860 420" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="ag2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="rgba(200,148,26,.8)"/></marker>
+        </defs>
+        <rect width="860" height="420" fill="#080604"/>
+        <rect x="0" y="0" width="860" height="28" fill="rgba(200,148,26,.08)"/>
+        <text x="430" y="18" text-anchor="middle" font-family="'Cinzel',serif" font-size="11" fill="#c8941a">TREN DE ENGRANAJES — RELOJ DE ESTRASBURGO · ANÁLISIS TÉCNICO DIDÁCTICO</text>
+
+        <!-- MOTRIZ / PESO MOTOR -->
+        <circle cx="80" cy="210" r="40" fill="rgba(139,90,42,.2)" stroke="rgba(200,148,26,.6)" stroke-width="2"/>
+        <g stroke="rgba(200,148,26,.5)" stroke-width="1.5" fill="none">
+          <line x1="80" y1="170" x2="80" y2="250"/><line x1="40" y1="210" x2="120" y2="210"/>
+          <line x1="52" y1="182" x2="108" y2="238"/><line x1="108" y1="182" x2="52" y2="238"/>
+        </g>
+        <circle cx="80" cy="210" r="8" fill="rgba(200,148,26,.4)"/>
+        <text x="80" y="268" text-anchor="middle" font-family="serif" font-size="9" fill="#c8941a">MOTRIZ</text>
+        <text x="80" y="280" text-anchor="middle" font-family="serif" font-size="8" fill="rgba(200,148,26,.5)">Ø 80cm · 120 dientes</text>
+        <!-- Weight hanging -->
+        <line x1="80" y1="170" x2="80" y2="130" stroke="rgba(200,148,26,.3)" stroke-width="1" stroke-dasharray="3 2"/>
+        <rect x="70" y="110" width="20" height="20" fill="rgba(139,90,42,.3)" stroke="rgba(200,148,26,.4)" stroke-width="1"/>
+        <text x="80" y="105" text-anchor="middle" font-family="serif" font-size="8" fill="rgba(200,148,26,.4)">PESO 150kg</text>
+
+        <!-- PINION 1 -->
+        <circle cx="200" cy="210" r="18" fill="rgba(100,80,30,.3)" stroke="rgba(200,148,26,.5)" stroke-width="1.5"/>
+        <g stroke="rgba(200,148,26,.4)" stroke-width="1">
+          <line x1="200" y1="192" x2="200" y2="228"/><line x1="182" y1="210" x2="218" y2="210"/>
+          <line x1="187" y1="197" x2="213" y2="223"/><line x1="213" y1="197" x2="187" y2="223"/>
+        </g>
+        <circle cx="200" cy="210" r="4" fill="rgba(200,148,26,.5)"/>
+        <text x="200" y="243" text-anchor="middle" font-family="serif" font-size="8" fill="rgba(200,148,26,.5)">Piñón 1:8</text>
+
+        <!-- ESCAPEMENT -->
+        <rect x="280" y="180" width="60" height="60" rx="4" fill="rgba(42,60,96,.2)" stroke="rgba(100,150,220,.4)" stroke-width="1.5"/>
+        <line x1="310" y1="180" x2="310" y2="240" stroke="rgba(100,150,220,.4)" stroke-width="1"/>
+        <line x1="280" y1="210" x2="340" y2="210" stroke="rgba(100,150,220,.4)" stroke-width="1"/>
+        <!-- anchor symbol -->
+        <path d="M295 200 Q310 188 325 200 L325 220 Q310 232 295 220 Z" fill="none" stroke="rgba(100,150,220,.6)" stroke-width="1.5"/>
+        <text x="310" y="258" text-anchor="middle" font-family="serif" font-size="9" fill="#6a9aee">ESCAPAMENTO</text>
+        <text x="310" y="270" text-anchor="middle" font-family="serif" font-size="8" fill="rgba(100,150,220,.5)">Verge · c. 1360</text>
+        <!-- pendulum -->
+        <line x1="310" y1="240" x2="310" y2="320" stroke="rgba(100,150,220,.3)" stroke-width="1" stroke-dasharray="4 2"/>
+        <circle cx="310" cy="325" r="12" fill="rgba(42,60,96,.3)" stroke="rgba(100,150,220,.3)" stroke-width="1"/>
+        <text x="310" y="350" text-anchor="middle" font-family="serif" font-size="8" fill="rgba(100,150,220,.4)">PÉNDULO</text>
+
+        <!-- CALENDAR WHEEL -->
+        <circle cx="450" cy="210" r="50" fill="rgba(26,58,106,.15)" stroke="rgba(100,150,200,.4)" stroke-width="2"/>
+        <circle cx="450" cy="210" r="45" fill="none" stroke="rgba(100,150,200,.2)" stroke-width="1" stroke-dasharray="3 2"/>
+        <!-- 365 teeth suggestion -->
+        <g stroke="rgba(100,150,200,.35)" stroke-width="1.2">
+          <line x1="450" y1="160" x2="450" y2="155"/>
+          <line x1="474" y1="164" x2="477" y2="159"/>
+          <line x1="493" y1="177" x2="498" y2="173"/>
+          <line x1="500" y1="200" x2="505" y2="198"/>
+          <line x1="498" y1="223" x2="503" y2="225"/>
+          <line x1="477" y1="241" x2="480" y2="246"/>
+          <line x1="450" y1="248" x2="450" y2="253"/>
+          <line x1="423" y1="241" x2="420" y2="246"/>
+          <line x1="402" y1="223" x2="397" y2="225"/>
+          <line x1="400" y1="200" x2="395" y2="198"/>
+          <line x1="402" y1="177" x2="397" y2="173"/>
+          <line x1="426" y1="164" x2="423" y2="159"/>
+        </g>
+        <text x="450" y="205" text-anchor="middle" font-family="serif" font-size="10" fill="#6a9aee">RUEDA</text>
+        <text x="450" y="218" text-anchor="middle" font-family="serif" font-size="10" fill="#6a9aee">CALENDARIO</text>
+        <text x="450" y="278" text-anchor="middle" font-family="serif" font-size="9" fill="rgba(100,150,200,.6)">365 dientes</text>
+        <text x="450" y="290" text-anchor="middle" font-family="serif" font-size="8" fill="rgba(100,150,200,.4)">1 vuelta = 1 año</text>
+
+        <!-- AUTOMATA CAM -->
+        <ellipse cx="590" cy="210" rx="45" ry="35" fill="rgba(139,58,16,.15)" stroke="rgba(200,120,60,.4)" stroke-width="1.5"/>
+        <ellipse cx="590" cy="210" rx="30" ry="20" fill="none" stroke="rgba(200,120,60,.3)" stroke-width="1"/>
+        <!-- cam profile -->
+        <path d="M605 185 Q620 195 618 210 Q615 225 605 235 Q590 245 575 235 Q560 225 558 210 Q556 195 565 188 Q578 178 590 180 Q598 182 605 185Z" fill="none" stroke="rgba(200,120,60,.5)" stroke-width="1.5" stroke-dasharray="4 2"/>
+        <circle cx="590" cy="210" r="6" fill="rgba(200,120,60,.4)"/>
+        <line x1="590" y1="175" x2="590" y2="145" stroke="rgba(200,120,60,.3)" stroke-width="1" stroke-dasharray="3 2"/>
+        <text x="590" y="135" text-anchor="middle" font-family="serif" font-size="8" fill="rgba(200,120,60,.6)">leva →</text>
+        <text x="590" y="126" text-anchor="middle" font-family="serif" font-size="8" fill="rgba(200,120,60,.5)">figura</text>
+        <text x="590" y="265" text-anchor="middle" font-family="serif" font-size="9" fill="#e8a060">LEVA AUTÓMATA</text>
+        <text x="590" y="277" text-anchor="middle" font-family="serif" font-size="8" fill="rgba(200,120,60,.5)">perfil excéntrico</text>
+
+        <!-- BELL STRIKER -->
+        <rect x="700" y="175" width="80" height="70" rx="6" fill="rgba(100,80,20,.15)" stroke="rgba(200,180,60,.35)" stroke-width="1.5"/>
+        <!-- bell shape -->
+        <path d="M720 195 Q740 182 760 195 L762 220 Q740 230 718 220Z" fill="rgba(200,180,60,.15)" stroke="rgba(200,180,60,.4)" stroke-width="1.5"/>
+        <!-- hammer -->
+        <line x1="740" y1="220" x2="740" y2="238" stroke="rgba(200,180,60,.4)" stroke-width="2"/>
+        <circle cx="740" cy="240" r="5" fill="rgba(200,180,60,.4)"/>
+        <text x="740" y="262" text-anchor="middle" font-family="serif" font-size="9" fill="#e8d860">CAMPANA</text>
+        <text x="740" y="274" text-anchor="middle" font-family="serif" font-size="8" fill="rgba(200,180,60,.4)">+ martillo mecánico</text>
+
+        <!-- Connecting lines -->
+        <line x1="120" y1="210" x2="182" y2="210" stroke="rgba(200,148,26,.4)" stroke-width="2" marker-end="url(#ag2)"/>
+        <line x1="218" y1="210" x2="278" y2="210" stroke="rgba(200,148,26,.4)" stroke-width="2" marker-end="url(#ag2)"/>
+        <line x1="342" y1="210" x2="398" y2="210" stroke="rgba(200,148,26,.4)" stroke-width="2" marker-end="url(#ag2)"/>
+        <line x1="500" y1="210" x2="543" y2="210" stroke="rgba(200,148,26,.4)" stroke-width="2" marker-end="url(#ag2)"/>
+        <line x1="637" y1="210" x2="698" y2="210" stroke="rgba(200,148,26,.4)" stroke-width="2" marker-end="url(#ag2)"/>
+
+        <text x="161" y="205" text-anchor="middle" font-family="serif" font-size="8" fill="rgba(200,148,26,.4)">→</text>
+        <text x="430" y="205" text-anchor="middle" font-family="serif" font-size="8" fill="rgba(200,148,26,.4)">→</text>
+
+        <text x="430" y="400" text-anchor="middle" font-family="'Cinzel',serif" font-size="8" fill="rgba(200,148,26,.25)">DWG. STRB-1842-GT · TREN DE ENGRANAJES · RECONSTRUCCIÓN DIDÁCTICA · USO EDUCATIVO</text>
+        <rect x="0.5" y="0.5" width="859" height="419" fill="none" stroke="rgba(200,148,26,.25)" stroke-width="1"/>
+      </svg>
+      <p class="clbl">Tren de engranajes principal · Estrasburgo 1842 · Análisis técnico Schwilgué · Reconstrucción didáctica</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ IV SIMULADOR ══════════════════════════ -->
+<div class="section" id="tab-sim">
+  <div class="sec-eyebrow">// IV · simulador interactivo del reloj</div>
+  <h2>Simulador del Reloj Astronómico</h2>
+
+  <div class="hl">Simulación del <b>Reloj de Estrasburgo</b> en tiempo real. Muestra las tres esferas principales (tiempo solar, tiempo lunar, calendario), el desfile de apóstoles al mediodía y el gallo mecánico. Los engranajes animados muestran el tren de transmisión.</div>
+
+  <div class="clock-wrap">
+    <canvas id="clock-canvas" width="700" height="700" style="max-width:100%"></canvas>
+    <div class="btns" style="margin-top:1rem">
+      <button class="btn" onclick="clockSpeed(1)" id="btn-1x">1× Real</button>
+      <button class="btn lit" onclick="clockSpeed(60)" id="btn-60x">60× Minutos</button>
+      <button class="btn" onclick="clockSpeed(3600)" id="btn-3600x">3600× Horas</button>
+      <button class="btn" onclick="clockSpeed(86400)" id="btn-day">24h en 30s</button>
+      <button class="btn" onclick="triggerApostles()">✦ Desfile apóstoles</button>
+      <button class="btn" onclick="triggerRooster()">🐓 Gallo canta</button>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-top:1.5rem">
+    <div>
+      <h3>Estado del reloj en tiempo real</h3>
+      <div class="mech-panel" id="mech-panel">
+        <div class="mech-row"><span>Tiempo solar</span><span class="mech-val" id="mp-hora">--:--:--</span></div>
+        <div class="mech-row"><span>Fase lunar</span><span class="mech-val" id="mp-luna">--</span></div>
+        <div class="mech-row"><span>Día del año</span><span class="mech-val" id="mp-dia">--</span></div>
+        <div class="mech-row"><span>Ciclo zodiacal</span><span class="mech-val" id="mp-zodiac">--</span></div>
+        <div class="mech-row"><span>Próximo desfile</span><span class="mech-val" id="mp-prox">12:30:00</span></div>
+        <div class="mech-row"><span>Velocidad simulación</span><span class="mech-val" id="mp-vel">60×</span></div>
+        <div class="mech-row"><span>Engranajes activos</span><span class="mech-val" id="mp-gears">90+</span></div>
+      </div>
+    </div>
+    <div>
+      <h3>Eventos mecánicos programados</h3>
+      <div class="tl">
+        <div class="tl-item"><div class="tl-yr">Cada cuarto de hora</div><p>Ángel da vuelta a un reloj de arena. Campanero toca el número de cuartos.</p></div>
+        <div class="tl-item"><div class="tl-yr">Cada hora en punto</div><p>Figura de la Muerte toca la campana. Una de las 4 figuras alegóricas desfila (Infancia, Juventud, Madurez, Vejez).</p></div>
+        <div class="tl-item"><div class="tl-yr">12:00 mediodía</div><p>Gallo mecánico abre el pico, agita las alas y canta 3 veces. Cristo bendice a los apóstoles.</p></div>
+        <div class="tl-item"><div class="tl-yr">12:30 mediodía</div><p>Desfile de los 12 apóstoles ante Cristo. Cada uno hace una reverencia. Dura ~3 minutos.</p></div>
+        <div class="tl-item"><div class="tl-yr">Cada día</div><p>El puntero del calendario avanza. La esfera lunar muestra la fase correcta.</p></div>
+        <div class="tl-item"><div class="tl-yr">Cada año</div><p>La rueda del zodíaco completa un ciclo. El indicador de Pascua calcula la fecha del año siguiente.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ V HARDWARE ══════════════════════════ -->
+<div class="section" id="tab-hardware">
+  <div class="sec-eyebrow">// V · hardware · componentes y materiales</div>
+  <h2>Hardware Medieval</h2>
+
+  <div class="hl">Los componentes del reloj eran el estado del arte de la metalurgia y la mecánica medieval. Cada pieza era forjada y ajustada a mano — sin maquinaria de precisión. La tolerancia de ajuste se medía con la uña del pulgar.</div>
+
+  <div class="card-grid">
+    <div class="comp-card">
+      <div class="icon">⚙️</div>
+      <div class="cname">Ruedas dentadas</div>
+      <p>Forjadas en hierro dulce y latón. Los dientes se limaban individualmente para asegurar el engrane suave. La rueda principal medía hasta 90 cm de diámetro.</p>
+      <div class="spec">Hierro forjado + latón · 8–365 dientes · s. XIV–XIX</div>
+    </div>
+    <div class="comp-card">
+      <div class="icon">⏱️</div>
+      <div class="cname">Escapamento de verja</div>
+      <p>Mecanismo regulador de velocidad. La "verja" (eje con paletas) interactúa con la "foliot" o el péndulo para liberar los engranajes a ritmo constante.</p>
+      <div class="spec">Hierro forjado · Precisión ±5 min/día · c. 1280</div>
+    </div>
+    <div class="comp-card">
+      <div class="icon">🔩</div>
+      <div class="cname">Levas excéntricas</div>
+      <p>Discos con perfil asimétrico que convertían el movimiento rotatorio en lineal. Cada figura autómata tenía su propia leva diseñada para imitar el movimiento natural.</p>
+      <div class="spec">Bronce fundido · Perfil tallado a mano · único por figura</div>
+    </div>
+    <div class="comp-card">
+      <div class="icon">🏗️</div>
+      <div class="cname">Armazón de hierro</div>
+      <p>Estructura portante forjada en hierro dulce. Los bastidores se ensamblaban con pernos y cuñas. Sin soldadura — todo mecánico y desmontable para mantenimiento.</p>
+      <div class="spec">Hierro dulce · ~500 kg estructura · pernos M12 equiv.</div>
+    </div>
+    <div class="comp-card">
+      <div class="icon">📿</div>
+      <div class="cname">Cadenas y poleas</div>
+      <p>Sistema de pesos motores suspendidos por cadenas de eslabones forjados. El peso (100–200 kg) caía lentamente durante 8 días antes de necesitar recarga.</p>
+      <div class="spec">Hierro forjado · Eslabón 20mm · Recarga semanal</div>
+    </div>
+    <div class="comp-card">
+      <div class="icon">🪆</div>
+      <div class="cname">Figuras articuladas</div>
+      <p>Talladas en roble y pintadas. Las articulaciones usaban pivotes de bronce. Los gestos (reverencia, bendición) se programaban mediante sistemas de leva y varillería.</p>
+      <div class="spec">Roble tallado · Bronce articulaciones · 30–70 cm altura</div>
+    </div>
+    <div class="comp-card">
+      <div class="icon">🔔</div>
+      <div class="cname">Campanas de bronce</div>
+      <p>Fundidas con aleaciones específicas para cada tono. Los martillos mecánicos se accionaban mediante palancas conectadas al tren de engranajes de las campanas.</p>
+      <div class="spec">Bronce 78% Cu · 22% Sn · Fundición Alsacia · s. XVI</div>
+    </div>
+    <div class="comp-card">
+      <div class="icon">🌐</div>
+      <div class="cname">Esfera astronómica</div>
+      <p>Esfera dorada dividida en 360° representando la eclíptica. La posición del sol se mostraba mediante un puntero movido por una rueda anual de 365 dientes.</p>
+      <div class="spec">Latón dorado · Ø 1.2m · Escala 1:1 del horizonte local</div>
+    </div>
+    <div class="comp-card">
+      <div class="icon">🌙</div>
+      <div class="cname">Indicador lunar</div>
+      <p>Semiesfera giratoria dividida en negro y dorado. Una rueda de ciclo lunisolar (235 meses = 19 años) la hacía girar para mostrar la fase correcta en cada momento.</p>
+      <div class="spec">Ciclo Metónico · 235 meses · precisión ±1 día / 50 años</div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:2rem">Comparativa técnica por siglos</h3>
+  <table class="spec-table">
+    <thead><tr><th>Componente</th><th>S. XIV (1354)</th><th>S. XVI (1574)</th><th>S. XIX (1842)</th><th>Equivalente moderno</th></tr></thead>
+    <tbody>
+      <tr><td>Precisión horaria</td><td>±15 min/día</td><td>±5 min/día</td><td>±30 seg/día</td><td>±0.001 seg/día (cuarzo)</td></tr>
+      <tr><td>N.º figuras autómatas</td><td>~5</td><td>~25</td><td>70+</td><td>Ilimitado (digital)</td></tr>
+      <tr><td>Cómputo calendario</td><td>Manual</td><td>Mecánico (100 años)</td><td>Mecánico (500 años)</td><td>Software perpetuo</td></tr>
+      <tr><td>Material dominante</td><td>Hierro forjado</td><td>Hierro + latón</td><td>Acero + latón + bronce</td><td>Silicio + aluminio</td></tr>
+      <tr><td>Tiempo construcción</td><td>~5 años</td><td>~8 años</td><td>~4 años (Schwilgué)</td><td>~2 horas (impresora 3D)</td></tr>
+      <tr><td>Artesanos involucrados</td><td>~12</td><td>~30</td><td>~60</td><td>~1 (diseño CAD)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="g2" style="margin-top:1.5rem">
+    <div>
+      <div class="photo-frame">
+        <img id="img-mecanism"
+          src="img/extracted/automatas-religiosos-06.webp"
+          alt="Mecanismo reloj astronómico"
+          onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'380\' height=\'210\' style=\'background:%23111\'%3E%3Ctext y=\'50%25\' x=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-size=\'12\' fill=\'%23c8941a\'%3EMecanismo interior%3C/text%3E%3C/svg%3E'" loading="lazy" decoding="async">
+        <div class="pcap">Interior del mecanismo · Ruedas y escapamento</div>
+      </div>
+      <div class="img-ctrl">
+        <label class="img-btn">📁 Local<input type="file" accept="image/*" style="display:none" onchange="loadImg(event,'img-mecanism')"></label>
+        <input class="img-url" placeholder="URL…" onblur="this.value&&(document.getElementById('img-mecanism').src=this.value)">
+      </div>
+    </div>
+    <div>
+      <div class="photo-frame r">
+        <img id="img-apóstoles"
+          src="img/extracted/automatas-religiosos-07.webp"
+          alt="Desfile apóstoles Estrasburgo"
+          onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'380\' height=\'210\' style=\'background:%23111\'%3E%3Ctext y=\'50%25\' x=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-size=\'12\' fill=\'%23c8941a\'%3EDesfile de apóstoles%3C/text%3E%3C/svg%3E'" loading="lazy" decoding="async">
+        <div class="pcap">Desfile de los 12 apóstoles · Estrasburgo · 12:30h</div>
+      </div>
+      <div class="img-ctrl">
+        <label class="img-btn">📁 Local<input type="file" accept="image/*" style="display:none" onchange="loadImg(event,'img-apóstoles')"></label>
+        <input class="img-url" placeholder="URL…" onblur="this.value&&(document.getElementById('img-apóstoles').src=this.value)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ VI LEGADO ══════════════════════════ -->
+<div class="section" id="tab-legado">
+  <div class="sec-eyebrow">// VI · legado e impacto histórico</div>
+  <h2>Legado</h2>
+
+  <div class="hl">Los autómatas religiosos de catedral no fueron solo curiosidades mecánicas — <b>fundaron la tradición occidental de las máquinas interactivas</b>. Desde los androides de Vaucanson hasta los robots modernos, la idea de que una máquina puede imitar comportamientos vivos tiene sus raíces en el gallo de Estrasburgo.</div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin:1.5rem 0">
+    <div class="legacy-item"><div class="ly">XIII</div><div class="lt">Primeros relojes de torre</div><p>Salisbury (c. 1280), Wells (c. 1390). Solo campanas. La primera maquinaria pública de tiempo.</p></div>
+    <div class="legacy-item"><div class="ly">1354</div><div class="lt">Gallo de Estrasburgo</div><p>Primera figura mecánica compleja de uso público. Canta, abre el pico, agita las alas. Prototipo del autómata moderno.</p></div>
+    <div class="legacy-item"><div class="ly">1410</div><div class="lt">Orloj de Praga</div><p>Primer reloj con desfile completo de figuras. Combina tiempo, astronomía y moralidad cristiana en un dispositivo.</p></div>
+    <div class="legacy-item"><div class="ly">1550</div><div class="lt">Relojes de bolsillo</div><p>La miniaturización de los mecanismos de reloj lleva a los primeros relojes portátiles. Nace el mercado personal de la medición del tiempo.</p></div>
+    <div class="legacy-item"><div class="ly">1738</div><div class="lt">Vaucanson</div><p>Jacques de Vaucanson crea el Pato Digestivo y el Flautista. Los autómatas de catedral son su inspiración directa.</p></div>
+    <div class="legacy-item"><div class="ly">1805</div><div class="lt">Telar Jacquard</div><p>El sistema de leva programable de los relojes inspira las tarjetas perforadas de Jacquard — antecesoras de la programación.</p></div>
+    <div class="legacy-item"><div class="ly">1822</div><div class="lt">Máquina de Babbage</div><p>La Máquina Diferencial hereda la lógica de reducción de engranajes de los relojes astronómicos medievales.</p></div>
+    <div class="legacy-item"><div class="ly">2024</div><div class="lt">Robótica y animatrónica</div><p>Los parques temáticos, robots industriales y figuras animatrices son la descendencia directa de los apóstoles de Estrasburgo.</p></div>
+  </div>
+
+  <div class="quote">
+    "El reloj astronómico es la síntesis de todo el saber medieval: teología, astronomía, matemáticas y mecánica. Es la enciclopedia hecha máquina."
+    <cite>— David Landes, "Revolution in Time", 1983</cite>
+  </div>
+
+  <div class="g2" style="margin-top:2rem">
+    <div>
+      <h3>Guía didáctica para docentes</h3>
+      <div class="didact">
+        <h4>Cómo usar este material en clase</h4>
+        <p>Cada sección corresponde a un módulo de 50 minutos. La sección de Simulador puede usarse en grupos para que los estudiantes "programen" los eventos del reloj.</p>
+      </div>
+      <div class="didact" style="margin-top:.8rem">
+        <h4>Conceptos que enseña</h4>
+        <ul style="margin-left:1.2rem;line-height:2">
+          <li>Historia de la tecnología interactiva</li>
+          <li>Mecánica de engranajes y transmisión</li>
+          <li>Astronomía medieval: Sol, Luna, planetas</li>
+          <li>Función social del tiempo en la Edad Media</li>
+          <li>Origen de la programación (levas como "software")</li>
+          <li>Arte, religión y tecnología como síntesis</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <h3>Actividades propuestas</h3>
+      <div class="tl">
+        <div class="tl-item"><div class="tl-yr">Primaria</div><p>Construir un reloj de agua simple (clepsidra). Comparar con el reloj mecánico. ¿Qué necesitamos para medir el tiempo?</p></div>
+        <div class="tl-item"><div class="tl-yr">Secundaria</div><p>Calcular la relación de reducción necesaria para que una rueda de 360 dientes gire una vez al año a partir de una rueda que gira una vez por hora.</p></div>
+        <div class="tl-item"><div class="tl-yr">Universidad</div><p>Diseñar en CAD una leva que reproduzca el movimiento de reverencia de un apóstol. Analizar la función de la leva como "programa" mecánico.</p></div>
+        <div class="tl-item"><div class="tl-yr">Investigación</div><p>Comparar la leva del reloj de Estrasburgo con una tarjeta perforada de Jacquard y un bucle de programa en Python. ¿Qué tienen en común?</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ VII GALERÍA ══════════════════════════ -->
+<div class="section" id="tab-galeria">
+  <div class="sec-eyebrow">// VII · galería fotográfica · colección</div>
+  <h2>Galería de Imágenes</h2>
+  
+  <div class="hl">Colección fotográfica de los principales relojes astronómicos europeos y sus mecanismos internos. Imágenes en alta resolución incrustadas directamente en Base64.</div>
+  
+  <div class="gallery-grid">
+    <div class="gallery-item" onclick="openLightbox(this)">
+      <img src="img/extracted/automatas-religiosos-08.webp" alt="Gallo Mecánico Estrasburgo"     
+          class="img-full" alt="..."
+          onclick="openLB(this.src)"
+          style="cursor:zoom-in;" loading="lazy" decoding="async">
+      <div class="gallery-caption">Gallo Mecánico · Catedral de Estrasburgo · Siglo XIV</div>
+    </div>
+    <div class="gallery-item" onclick="openLightbox(this)">
+      <img src="img/extracted/automatas-religiosos-09.webp" alt="Mecanismo Astronómico" class="img-full" alt="..."
+        onclick="openLB(this.src)"
+        style="cursor:zoom-in;" loading="lazy" decoding="async">
+      <div class="gallery-caption">Mecanismo Interno · Sistema de Engranajes</div>
+    </div>
+    <div class="gallery-item" onclick="openLightbox(this)">
+      <img src="img/extracted/automatas-religiosos-10.webp" alt="Vista Praga Orloj" class="img-full" alt="..."
+          onclick="openLB(this.src)"
+          style="cursor:zoom-in;" loading="lazy" decoding="async">
+      <div class="gallery-caption">Reloj Orloj · Plaza del Ayuntamiento · Praga</div>
+    </div>
+    <div class="gallery-item" onclick="openLightbox(this)">
+      <img src="img/extracted/automatas-religiosos-11.webp" alt="Torre Reloj"class="img-full" alt="..."
+          onclick="openLB(this.src)"
+          style="cursor:zoom-in;" loading="lazy" decoding="async">
+      <div class="gallery-caption">Torre del Reloj · Arquitectura Gótica</div>
+    </div>
+    <div class="gallery-item" onclick="openLightbox(this)">
+      <img src="img/extracted/automatas-religiosos-12.webp" alt="Engranajes Detalle" class="img-full" alt="..."
+          onclick="openLB(this.src)"
+          style="cursor:zoom-in;" loading="lazy" decoding="async">
+      <div class="gallery-caption">Detalle de Engranajes · Precisión Medieval</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <span class="lightbox-close">&times;</span>
+  <img id="lightbox-img" src="" alt="Vista ampliada" loading="lazy" decoding="async">
+</div>
+
+<footer>
+  <p class="big">Autómatas Religiosos</p>
+  <p>Relojes Astronómicos · Catedrales Europeas · Siglos XIII–XIX</p>
+  <p>Reloj de Estrasburgo · Orloj de Praga · Zytglogge de Berna</p>
+  <p style="margin-top:1rem;opacity:.4;font-size:.7rem">Sitio educativo de libre uso · Historia de la Tecnología · Imágenes: Base64 embebidas + Wikimedia Commons</p>
+</footer>
+
+<script>
+/* ─── IMAGE UTILITIES ─────────────────────────────── */
+function loadImg(e,id){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=ev=>document.getElementById(id).src=ev.target.result;r.readAsDataURL(f);
+}
+
+/* ─── LIGHTBOX ────────────────────────────────────── */
+function openLightbox(el){
+  const img=el.querySelector('img');
+  document.getElementById('lightbox-img').src=img.src;
+  document.getElementById('lightbox').classList.add('active');
+}
+function closeLightbox(){
+  document.getElementById('lightbox').classList.remove('active');
+}
+
+/* ─── NAV ────────────────────────────────────────── */
+function showTab(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  window.scrollTo({top:document.querySelector('.nav').offsetTop-4,behavior:'smooth'});
+  if(id==='planos')setTimeout(()=>drawPlano('fachada'),60);
+  if(id==='esquemas')setTimeout(()=>draw3D(),60);
+}
+
+/* ─── PLANO CANVAS ────────────────────────────────── */
+function drawPlano(mode){
+  const cv=document.getElementById('plano-canvas');if(!cv)return;
+  const ctx=cv.getContext('2d'),W=960,H=580;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#080604';ctx.fillRect(0,0,W,H);
+  // engineering border
+  ctx.strokeStyle='rgba(200,148,26,.4)';ctx.lineWidth=2;ctx.strokeRect(3,3,W-6,H-6);
+  ctx.strokeStyle='rgba(200,148,26,.2)';ctx.lineWidth=1;ctx.strokeRect(12,12,W-24,H-24);
+  // title
+  ctx.fillStyle='rgba(200,148,26,.1)';ctx.fillRect(0,0,W,32);
+  ctx.fillStyle='#c8941a';ctx.font='bold 12px "Cinzel",serif';ctx.textAlign='center';
+  const titles={fachada:'FACHADA COMPLETA · RELOJ DE ESTRASBURGO · VERSIÓN 1842 · SCHWILGUÉ',mecanismo:'MECANISMO CENTRAL · ESCAPAMENTO Y TREN PRINCIPAL',engranajes:'SISTEMA DE ENGRANAJES · RELACIONES DE TRANSMISIÓN',automatas:'AUTÓMATAS Y FIGURAS · SISTEMA DE LEVAS Y VARILLERÍA'};
+  ctx.fillText(titles[mode]||'',W/2,20);
+  document.getElementById('plano-lbl').textContent=titles[mode]||'';
+
+  if(mode==='fachada')drawFachada(ctx);
+  else if(mode==='mecanismo')drawMecanismo(ctx);
+  else if(mode==='engranajes')drawEngranajes(ctx);
+  else if(mode==='automatas')drawAutomatas(ctx);
+
+  ctx.fillStyle='rgba(200,148,26,.25)';ctx.font='8px "Cinzel",serif';ctx.textAlign='right';
+  ctx.fillText('DWG. CATEDRAL-STRASBOURG-'+mode.toUpperCase()+' · RECONSTRUCCIÓN DIDÁCTICA · © USO EDUCATIVO',W-16,H-8);
+}
+
+function gearSymbol(ctx,cx,cy,r,teeth,angle,col){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);
+  ctx.strokeStyle=col;ctx.lineWidth=1;
+  for(let i=0;i<teeth;i++){
+    const a=(i/teeth)*Math.PI*2;
+    const a1=((i-.4)/teeth)*Math.PI*2;
+    const a2=((i+.4)/teeth)*Math.PI*2;
+    ctx.beginPath();ctx.moveTo(r*Math.cos(a1),r*Math.sin(a1));
+    ctx.lineTo((r+6)*Math.cos(a),r*Math.sin(a)+6*Math.sin(a));
+    ctx.lineTo(r*Math.cos(a2),r*Math.sin(a2));ctx.stroke();
+  }
+  ctx.fillStyle=col.replace(',.',',.08').replace(')',')').replace('rgba','rgba');
+  ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle=col;ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,r*.3,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+  ctx.restore();
+}
+
+function drawFachada(ctx){
+  // Gothic arch silhouette
+  ctx.strokeStyle='rgba(200,148,26,.5)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(100,560);ctx.lineTo(100,140);
+  ctx.quadraticCurveTo(480,20,860,140);ctx.lineTo(860,560);ctx.stroke();
+  // inner arch
+  ctx.strokeStyle='rgba(200,148,26,.25)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(130,550);ctx.lineTo(130,160);
+  ctx.quadraticCurveTo(480,60,830,160);ctx.lineTo(830,550);ctx.stroke();
+
+  // ZONE 1: Astronomical sphere (top)
+  ctx.beginPath();ctx.arc(480,220,90,0,Math.PI*2);
+  ctx.fillStyle='rgba(26,58,106,.15)';ctx.fill();
+  ctx.strokeStyle='rgba(100,150,220,.5)';ctx.lineWidth=2;ctx.stroke();
+  // zodiac ring
+  ctx.beginPath();ctx.arc(480,220,80,0,Math.PI*2);ctx.strokeStyle='rgba(200,148,26,.4)';ctx.lineWidth=1;ctx.stroke();
+  ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'].forEach((z,i)=>{
+    const a=(i/12)*Math.PI*2-Math.PI/2;
+    ctx.fillStyle='rgba(200,148,26,.7)';ctx.font='11px serif';ctx.textAlign='center';
+    ctx.fillText(z,480+72*Math.cos(a),220+72*Math.sin(a)+4);
+  });
+  // sun indicator
+  const sa=Date.now()/5000;
+  ctx.beginPath();ctx.arc(480+55*Math.cos(sa),220+55*Math.sin(sa),6,0,Math.PI*2);
+  ctx.fillStyle='rgba(232,184,64,.8)';ctx.fill();
+  // moon indicator
+  ctx.beginPath();ctx.arc(480+40*Math.cos(sa*.0748),220+40*Math.sin(sa*.0748),4,0,Math.PI*2);
+  ctx.fillStyle='rgba(180,180,200,.6)';ctx.fill();
+  ctx.fillStyle='rgba(100,150,220,.6)';ctx.font='10px "Cinzel",serif';ctx.textAlign='center';
+  ctx.fillText('ESFERA ASTRONÓMICA',480,330);
+
+  // ZONE 2: Apostles parade windows
+  ctx.strokeStyle='rgba(200,148,26,.3)';ctx.lineWidth=1;
+  ctx.strokeRect(200,360,560,80);
+  ctx.fillStyle='rgba(200,148,26,.05)';ctx.fillRect(200,360,560,80);
+  ctx.fillStyle='rgba(200,148,26,.5)';ctx.font='10px "Cinzel",serif';ctx.textAlign='center';
+  ctx.fillText('VENTANAS DEL DESFILE DE APÓSTOLES',480,350);
+  // apostle figures simplified
+  for(let i=0;i<12;i++){
+    const x=215+i*46;
+    ctx.fillStyle='rgba(200,148,26,.2)';ctx.strokeStyle='rgba(200,148,26,.35)';ctx.lineWidth=1;
+    ctx.fillRect(x,368,36,64);ctx.strokeRect(x,368,36,64);
+    // head
+    ctx.beginPath();ctx.arc(x+18,372,8,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(200,148,26,.5)';ctx.font='7px serif';ctx.textAlign='center';
+    ctx.fillText(String.fromCodePoint(9664+i),x+18,410);
+  }
+
+  // ZONE 3: Time faces
+  // Hours
+  ctx.beginPath();ctx.arc(220,450,55,0,Math.PI*2);ctx.fillStyle='rgba(30,20,8,.6)';ctx.fill();ctx.strokeStyle='rgba(200,148,26,.5)';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='rgba(200,148,26,.5)';ctx.font='9px "Cinzel",serif';ctx.textAlign='center';ctx.fillText('HORAS',220,520);
+  for(let i=1;i<=12;i++){const a=(i/12)*Math.PI*2-Math.PI/2;ctx.fillStyle='rgba(200,148,26,.6)';ctx.font='9px serif';ctx.textAlign='center';ctx.fillText(i,220+44*Math.cos(a),450+44*Math.sin(a)+3);}
+  // Calendar
+  ctx.beginPath();ctx.arc(740,450,55,0,Math.PI*2);ctx.fillStyle='rgba(26,58,106,.2)';ctx.fill();ctx.strokeStyle='rgba(100,150,220,.5)';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='rgba(100,150,220,.5)';ctx.font='9px "Cinzel",serif';ctx.textAlign='center';ctx.fillText('CALENDARIO',740,520);
+  for(let i=1;i<=31;i++){const a=(i/31)*Math.PI*2-Math.PI/2;ctx.fillStyle='rgba(100,150,220,.5)';ctx.font='6px serif';ctx.textAlign='center';ctx.fillText(i,740+44*Math.cos(a),450+44*Math.sin(a)+2);}
+
+  // Rooster position
+  ctx.beginPath();ctx.arc(480,490,20,0,Math.PI*2);ctx.fillStyle='rgba(139,58,16,.3)';ctx.fill();ctx.strokeStyle='rgba(200,120,60,.6)';ctx.stroke();
+  ctx.fillStyle='rgba(200,120,60,.7)';ctx.font='16px serif';ctx.textAlign='center';ctx.fillText('🐓',480,496);
+  ctx.fillStyle='rgba(200,120,60,.5)';ctx.font='9px "Cinzel",serif';ctx.textAlign='center';ctx.fillText('GALLO',480,525);
+
+  // Labels
+  ctx.fillStyle='rgba(200,148,26,.3)';ctx.font='8px "Cinzel",serif';ctx.textAlign='left';
+  ctx.fillText('← 6.5 m →',750,560);
+}
+
+function drawMecanismo(ctx){
+  ctx.fillStyle='rgba(200,148,26,.6)';ctx.font='bold 13px "Cinzel",serif';ctx.textAlign='left';
+  ctx.fillText('Mecanismo central — Escapamento de verja y tren principal',30,60);
+  // Main frame
+  ctx.fillStyle='rgba(139,90,42,.1)';ctx.strokeStyle='rgba(200,148,26,.4)';ctx.lineWidth=2;
+  ctx.fillRect(200,80,560,420);ctx.strokeRect(200,80,560,420);
+  // Gears
+  const ang=Date.now()/2000;
+  gearSymbol(ctx,480,300,70,40,ang,'rgba(200,148,26,.5)');
+  gearSymbol(ctx,340,300,35,20,-ang*2,'rgba(200,148,26,.4)');
+  gearSymbol(ctx,620,300,35,20,-ang*2,'rgba(200,148,26,.4)');
+  gearSymbol(ctx,340,200,20,12,ang*3.5,'rgba(100,150,220,.5)');
+  gearSymbol(ctx,620,200,20,12,ang*3.5,'rgba(100,150,220,.5)');
+  // Escapement
+  ctx.fillStyle='rgba(42,60,96,.3)';ctx.strokeStyle='rgba(100,150,220,.5)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(460,160);ctx.lineTo(500,160);ctx.lineTo(500,240);ctx.lineTo(460,240);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='rgba(100,150,220,.7)';ctx.font='9px "Cinzel",serif';ctx.textAlign='center';
+  ctx.fillText('VERGE',480,170);ctx.fillText('ESCAPAMENTO',480,182);
+  // Pendulum
+  ctx.strokeStyle='rgba(200,148,26,.4)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(480,240);ctx.lineTo(480+30*Math.sin(Date.now()/700),420);ctx.stroke();
+  ctx.beginPath();ctx.arc(480+30*Math.sin(Date.now()/700),420,14,0,Math.PI*2);
+  ctx.fillStyle='rgba(200,148,26,.3)';ctx.fill();ctx.strokeStyle='rgba(200,148,26,.5)';ctx.stroke();
+  ctx.fillStyle='rgba(200,148,26,.6)';ctx.font='9px "Cinzel",serif';ctx.textAlign='center';ctx.fillText('PÉNDULO',480,450);
+  // Weight
+  ctx.strokeStyle='rgba(200,148,26,.3)';ctx.lineWidth=1;ctx.setLineDash([4,3]);
+  ctx.beginPath();ctx.moveTo(310,80);ctx.lineTo(310,150);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='rgba(139,90,42,.3)';ctx.strokeStyle='rgba(200,148,26,.4)';ctx.lineWidth=1.5;
+  ctx.fillRect(290,150,40,50);ctx.strokeRect(290,150,40,50);
+  ctx.fillStyle='rgba(200,148,26,.5)';ctx.font='8px serif';ctx.textAlign='center';ctx.fillText('~120 kg',310,170);ctx.fillText('PESO',310,185);ctx.fillText('MOTOR',310,197);
+  // Labels
+  ctx.fillStyle='rgba(200,148,26,.5)';ctx.font='9px "Cinzel",serif';ctx.textAlign='center';
+  ctx.fillText('Rueda motriz Ø 80cm',480,385);ctx.fillText('120 dientes · hierro forjado',480,397);
+  ctx.fillText('Piñón 1:4',340,380);ctx.fillText('Piñón 1:4',620,380);
+  ctx.fillStyle='rgba(100,150,220,.5)';ctx.fillText('Rueda calendario',340,270);ctx.fillText('Rueda horaria',620,270);
+}
+
+function drawEngranajes(ctx){
+  ctx.fillStyle='rgba(200,148,26,.6)';ctx.font='bold 13px "Cinzel",serif';ctx.textAlign='left';
+  ctx.fillText('Relaciones de transmisión — Del impulso al movimiento anual',30,60);
+  // Transmission chain
+  const stages=[
+    {x:100,y:290,r:55,t:60,col:'rgba(200,148,26,.5)',lbl:'MOTRIZ\n60d',sub:'1 vuelta\n~8h'},
+    {x:240,y:290,r:28,t:30,col:'rgba(200,148,26,.4)',lbl:'RED.1\n30d',sub:'1:2'},
+    {x:340,y:290,r:40,t:40,col:'rgba(100,150,220,.5)',lbl:'HORARIA\n40d',sub:'1h'},
+    {x:460,y:290,r:20,t:20,col:'rgba(100,150,220,.4)',lbl:'MIN.\n20d',sub:'1min'},
+    {x:540,y:290,r:30,t:30,col:'rgba(42,96,80,.6)',lbl:'LUNAR\n235d',sub:'1 mes'},
+    {x:660,y:290,r:50,t:100,col:'rgba(139,58,16,.5)',lbl:'ANUAL\n365d',sub:'1 año'},
+    {x:800,y:290,r:22,t:12,col:'rgba(80,60,20,.5)',lbl:'LEVA\nFIG.',sub:'autómata'},
+  ];
+  const t=Date.now()/2000;
+  stages.forEach((s,i)=>{gearSymbol(ctx,s.x,s.y,s.r,s.t,t*(i%2===0?1:-1)*(stages[0].r/s.r),s.col);const lines=s.lbl.split('\n');ctx.fillStyle=s.col.replace(',.',',.9)').replace(')',')');ctx.font='bold 9px "Cinzel",serif';ctx.textAlign='center';ctx.fillText(lines[0],s.x,s.y-s.r-16);ctx.fillText(lines[1]||'',s.x,s.y-s.r-4);const sl=s.sub.split('\n');ctx.fillStyle=s.col.replace(',.',',.6)').replace(')',')');ctx.font='8px serif';ctx.textAlign='center';sl.forEach((l,li)=>ctx.fillText(l,s.x,s.y+s.r+14+li*11))});
+  // Connecting arrows
+  for(let i=0;i<stages.length-1;i++){const s1=stages[i],s2=stages[i+1];ctx.strokeStyle='rgba(200,148,26,.3)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(s1.x+s1.r+3,s1.y);ctx.lineTo(s2.x-s2.r-3,s2.y);ctx.stroke();ctx.fillStyle='rgba(200,148,26,.5)';ctx.beginPath();ctx.moveTo(s2.x-s2.r-3,s2.y);ctx.lineTo(s2.x-s2.r-10,s2.y-5);ctx.lineTo(s2.x-s2.r-10,s2.y+5);ctx.closePath();ctx.fill();}
+  // Overall ratio
+  ctx.fillStyle='rgba(200,148,26,.4)';ctx.font='10px "Cinzel",serif';ctx.textAlign='center';
+  ctx.fillText('Relación total: 1 impulso (8h) → 1 año calendario',430,420);
+  ctx.fillText('Reducción: ×8,760 (horas en un año)',430,435);
+}
+
+function drawAutomatas(ctx){
+  ctx.fillStyle='rgba(200,148,26,.6)';ctx.font='bold 13px "Cinzel",serif';ctx.textAlign='left';
+  ctx.fillText('Sistema de autómatas — Levas y varillería',30,60);
+
+  // Apostle figure diagram
+  const figures=[
+    {x:100,y:200,name:'APÓSTOL',col:'rgba(200,148,26,.5)'},
+    {x:250,y:200,name:'ÁNGEL',col:'rgba(100,150,220,.5)'},
+    {x:400,y:200,name:'MUERTE',col:'rgba(80,80,80,.6)'},
+    {x:550,y:200,name:'GALLO',col:'rgba(200,120,60,.5)'},
+    {x:700,y:200,name:'DIABLO',col:'rgba(139,20,20,.5)'},
+  ];
+
+  figures.forEach(f=>{
+    // figure body
+    ctx.fillStyle=f.col.replace(',.',',.1)').replace(')',')');ctx.strokeStyle=f.col;ctx.lineWidth=1.5;
+    ctx.fillRect(f.x-20,f.y-60,40,90);ctx.strokeRect(f.x-20,f.y-60,40,90);
+    // head
+    ctx.beginPath();ctx.arc(f.x,f.y-70,15,0,Math.PI*2);ctx.fill();ctx.stroke();
+    // arm articulation
+    ctx.beginPath();ctx.moveTo(f.x-20,f.y-40);ctx.lineTo(f.x-40,f.y-20+10*Math.sin(Date.now()/600+f.x*.01));ctx.stroke();
+    ctx.beginPath();ctx.arc(f.x-20,f.y-40,4,0,Math.PI*2);ctx.fillStyle=f.col;ctx.fill();
+    // leva
+    ctx.fillStyle=f.col.replace(',.',',.15)').replace(')',')');ctx.strokeStyle=f.col;ctx.lineWidth=1;
+    ctx.beginPath();ctx.ellipse(f.x,f.y+60,22,16,Date.now()/1000,0,Math.PI*2);ctx.fill();ctx.stroke();
+    // cam to arm linkage
+    ctx.strokeStyle=f.col.replace(',.',',.35)').replace(')',')');ctx.lineWidth=.8;ctx.setLineDash([3,2]);
+    ctx.beginPath();ctx.moveTo(f.x,f.y+44);ctx.lineTo(f.x-40,f.y-20+10*Math.sin(Date.now()/600+f.x*.01));ctx.stroke();ctx.setLineDash([]);
+    // labels
+    ctx.fillStyle=f.col.replace(',.',',.7)').replace(')',')');ctx.font='bold 9px "Cinzel",serif';ctx.textAlign='center';
+    ctx.fillText(f.name,f.x,f.y+40);
+    ctx.fillStyle='rgba(200,148,26,.35)';ctx.font='7px serif';
+    ctx.fillText('LEVA',f.x,f.y+84);ctx.fillText('articulación',f.x,f.y-20);
+  });
+
+  // Connecting shaft
+  ctx.strokeStyle='rgba(200,148,26,.3)';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(60,260);ctx.lineTo(780,260);ctx.stroke();
+  ctx.fillStyle='rgba(200,148,26,.4)';ctx.font='9px "Cinzel",serif';ctx.textAlign='center';
+  ctx.fillText('Eje común de levas — Rueda principal del desfile',420,290);
+  ctx.fillText('1 vuelta cada 24 horas → activa cada figura en su momento programado',420,305);
+
+  // Gallo detail
+  ctx.fillStyle='rgba(200,120,60,.1)';ctx.strokeStyle='rgba(200,120,60,.4)';ctx.lineWidth=1;
+  ctx.strokeRect(480,350,200,120);
+  ctx.fillStyle='rgba(200,120,60,.5)';ctx.font='bold 10px "Cinzel",serif';ctx.textAlign='center';
+  ctx.fillText('GALLO — DETALLE MECANISMO',580,368);
+  ctx.fillStyle='rgba(200,120,60,.4)';ctx.font='8px serif';
+  ctx.fillText('Leva A: apertura pico',580,386);
+  ctx.fillText('Leva B: agitar alas',580,398);
+  ctx.fillText('Fuelle: producción del canto',580,410);
+  ctx.fillText('3 cantos = 3 segundos cada uno',580,422);
+  ctx.fillText('Activación: 12:00:00 mediodía',580,434);
+  ctx.fillText('Antigüedad: gallo original c. 1354',580,446);
+}
+
+/* ─── 3D VIEWER ────────────────────────────────────── */
+let rx=0.35,ry=0.6,r3anim=false,r3iv=null;
+function rot3d(d){if(d==='y+')ry+=.2;if(d==='y-')ry-=.2;if(d==='x+')rx+=.15;if(d==='x-')rx-=.15;draw3D()}
+function anim3d(){r3anim=!r3anim;if(r3anim)r3iv=setInterval(()=>{ry+=.008;draw3D()},30);else clearInterval(r3iv)}
+function reset3d(){rx=.35;ry=.6;r3anim=false;clearInterval(r3iv);draw3D()}
+function proj(x,y,z){const cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry);const y2=y*cx-z*sx,z2=y*sx+z*cx;const x2=x*cy+z2*sy,z3=-x*sy+z2*cy;const sc=700/(700+z3);return{px:430+x2*sc,py:270+y2*sc,z:z3,s:sc}}
+function draw3D(){
+  const cv=document.getElementById('view3d');if(!cv)return;
+  const ctx=cv.getContext('2d');ctx.clearRect(0,0,860,540);
+  const gr=ctx.createRadialGradient(430,270,0,430,270,450);gr.addColorStop(0,'#1a1408');gr.addColorStop(1,'#060402');ctx.fillStyle=gr;ctx.fillRect(0,0,860,540);
+  // floor grid
+  ctx.strokeStyle='rgba(200,148,26,.08)';ctx.lineWidth=.5;
+  for(let i=-5;i<=5;i++){const p1=proj(i*60,-160,-300),p2=proj(i*60,-160,300),p3=proj(-300,-160,i*60),p4=proj(300,-160,i*60);ctx.beginPath();ctx.moveTo(p1.px,p1.py);ctx.lineTo(p2.px,p2.py);ctx.stroke();ctx.beginPath();ctx.moveTo(p3.px,p3.py);ctx.lineTo(p4.px,p4.py);ctx.stroke()}
+  // draw 3D box
+  const box=(x,y,z,w,h,d,col,lbl)=>{const corners=[proj(x,y,z),proj(x+w,y,z),proj(x+w,y+h,z),proj(x,y+h,z)];ctx.fillStyle=col;ctx.globalAlpha=.8;ctx.beginPath();corners.forEach((c,i)=>i?ctx.lineTo(c.px,c.py):ctx.moveTo(c.px,c.py));ctx.closePath();ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.beginPath();corners.forEach((c,i)=>i?ctx.lineTo(c.px,c.py):ctx.moveTo(c.px,c.py));ctx.closePath();ctx.stroke();// top
+  const top=[proj(x,y,z),proj(x+w,y,z),proj(x+w,y,z+d),proj(x,y,z+d)];ctx.fillStyle=col;ctx.globalAlpha=.5;ctx.beginPath();top.forEach((c,i)=>i?ctx.lineTo(c.px,c.py):ctx.moveTo(c.px,c.py));ctx.closePath();ctx.fill();ctx.globalAlpha=1;ctx.stroke();// side
+  const side=[proj(x+w,y,z),proj(x+w,y+h,z),proj(x+w,y+h,z+d),proj(x+w,y,z+d)];ctx.fillStyle=col;ctx.globalAlpha=.35;ctx.beginPath();side.forEach((c,i)=>i?ctx.lineTo(c.px,c.py):ctx.moveTo(c.px,c.py));ctx.closePath();ctx.fill();ctx.globalAlpha=1;ctx.stroke();const ct=proj(x+w/2,y+h/2,z);ctx.fillStyle='rgba(255,255,255,.85)';ctx.font=`bold ${Math.floor(12*ct.s)}px "Cinzel",serif`;ctx.textAlign='center';ctx.fillText(lbl,ct.px,ct.py+4)};
+
+  // Structure layers from base to top
+  box(-100,-160,-100,200,30,200,'rgba(100,80,40,.6)','BASE');
+  box(-90,-190,-90,180,30,180,'rgba(140,100,50,.6)','MAQUINARIA');
+  box(-80,-220,-80,160,30,160,'rgba(26,58,106,.6)','ASTRON.');
+  box(-70,-250,-70,140,30,140,'rgba(80,60,20,.6)','AUTÓM.');
+  box(-50,-280,-50,100,30,100,'rgba(139,58,16,.5)','CAMPANAS');
+  // Spire
+  const sp=proj(0,-310,0),sp2=proj(-25,-280,-25),sp3=proj(25,-280,-25),sp4=proj(25,-280,25),sp5=proj(-25,-280,25);
+  ctx.fillStyle='rgba(200,148,26,.4)';ctx.beginPath();[sp2,sp3,sp,sp2].forEach((c,i)=>i?ctx.lineTo(c.px,c.py):ctx.moveTo(c.px,c.py));ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(200,148,26,.6)';ctx.stroke();
+  ctx.beginPath();[sp3,sp4,sp,sp3].forEach((c,i)=>i?ctx.lineTo(c.px,c.py):ctx.moveTo(c.px,c.py));ctx.closePath();ctx.fill();ctx.stroke();
+
+  // Animated gear on front face
+  const gp=proj(0,-200,-100);
+  const gr2=Date.now()/1000;
+  ctx.save();ctx.translate(gp.px,gp.py);
+  ctx.strokeStyle='rgba(200,148,26,.4)';ctx.lineWidth=1;
+  for(let i=0;i<16;i++){const a=(i/16)*Math.PI*2+gr2;ctx.beginPath();ctx.moveTo(22*Math.cos(a)*gp.s,22*Math.sin(a)*gp.s);ctx.lineTo(28*Math.cos(a)*gp.s,28*Math.sin(a)*gp.s);ctx.stroke()}
+  ctx.beginPath();ctx.arc(0,0,22*gp.s,0,Math.PI*2);ctx.strokeStyle='rgba(200,148,26,.3)';ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle='rgba(200,148,26,.5)';ctx.font='bold 14px "Cinzel",serif';ctx.textAlign='center';
+  ctx.fillText('RELOJ ASTRONÓMICO · ESTRASBURGO 1842 · VISTA 3D',430,30);
+  ctx.fillStyle='rgba(200,148,26,.25)';ctx.font='10px "Cinzel",serif';
+  ctx.fillText('Rotar · Elevar · Animar engranajes',430,520);
+}
+
+/* ─── CLOCK SIMULATOR ─────────────────────────────── */
+let clockMultiplier=60;
+let clockTime=new Date();
+let apostleParade=false,apostleAngle=0,apostleFrame=0;
+let roosterActive=false,roosterFrame=0;
+
+function clockSpeed(m){
+  clockMultiplier=m;
+  document.getElementById('mp-vel').textContent=m+'×';
+  ['1x','60x','3600x','day'].forEach(id=>document.getElementById('btn-'+id)?.classList.remove('lit'));
+  const ids={1:'1x',60:'60x',3600:'3600x',86400:'day'};
+  document.getElementById('btn-'+(ids[m]||'60x'))?.classList.add('lit');
+}
+function triggerApostles(){apostleParade=true;apostleAngle=0;apostleFrame=0}
+function triggerRooster(){roosterActive=true;roosterFrame=0}
+
+const ZODIAC=['♈ Aries','♉ Tauro','♊ Géminis','♋ Cáncer','♌ Leo','♍ Virgo','♎ Libra','♏ Escorpio','♐ Sagitario','♑ Capricornio','♒ Acuario','♓ Piscis'];
+const PHASES=['🌑 Nueva','🌒 Creciente','🌓 C. Gibosa','🌕 Llena','🌖 M. Gibosa','🌗 Menguante','🌘 Cuarto M.'];
+
+let lastReal=Date.now();
+function animClock(){
+  const now=Date.now();
+  const dt=(now-lastReal)/1000*clockMultiplier;
+  lastReal=now;
+  clockTime=new Date(clockTime.getTime()+dt*1000);
+
+  const h=clockTime.getHours(),m=clockTime.getMinutes(),s=clockTime.getSeconds();
+  const ms=clockTime.getMilliseconds();
+  const dayOfYear=Math.floor((clockTime-new Date(clockTime.getFullYear(),0,0))/(1000*60*60*24));
+  const lunarCycle=(dayOfYear%30)/30;
+  const zodiacIdx=Math.floor(dayOfYear/30.5)%12;
+
+  document.getElementById('mp-hora').textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  document.getElementById('mp-luna').textContent=PHASES[Math.floor(lunarCycle*7)];
+  document.getElementById('mp-dia').textContent=`Día ${dayOfYear} del año`;
+  document.getElementById('mp-zodiac').textContent=ZODIAC[zodiacIdx];
+  document.getElementById('mp-prox').textContent=(h<12||h===12&&m<30)?`${12-h}h ${30-m}m`:'Mañana 12:30';
+
+  if(h===12&&m===0&&s===0)roosterActive=true;
+  if(h===12&&m===30&&s===0)apostleParade=true;
+
+  const cv=document.getElementById('clock-canvas');if(!cv)return;
+  const ctx=cv.getContext('2d'),W=700,H=700,cx=350,cy=350,R=280;
+  ctx.clearRect(0,0,W,H);
+
+  // Background
+  const bg=ctx.createRadialGradient(cx,cy,0,cx,cy,R);
+  bg.addColorStop(0,'#1a1408');bg.addColorStop(.7,'#0e0c06');bg.addColorStop(1,'#080604');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+  // Outer decorative ring
+  ctx.beginPath();ctx.arc(cx,cy,R+20,0,Math.PI*2);ctx.strokeStyle='rgba(200,148,26,.3)';ctx.lineWidth=3;ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,R+10,0,Math.PI*2);ctx.strokeStyle='rgba(200,148,26,.2)';ctx.lineWidth=1;ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.strokeStyle='rgba(200,148,26,.5)';ctx.lineWidth=2;ctx.stroke();
+
+  // Gothic arch background texture
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.clip();
+  // star field (zodiac background)
+  for(let i=0;i<80;i++){const sx=(i*137.5)%W,sy=(i*97.3)%H;ctx.beginPath();ctx.arc(sx,sy,Math.random()>.95?1.5:.5,0,Math.PI*2);ctx.fillStyle=`rgba(200,180,100,${.2+.4*Math.random()})`;ctx.fill()}
+  ctx.restore();
+
+  // ECLIPTIC ring (zodiac)
+  const eclR=R-20;
+  for(let i=0;i<12;i++){
+    const a1=(i/12)*Math.PI*2-Math.PI/2;const a2=((i+1)/12)*Math.PI*2-Math.PI/2;
+    ctx.fillStyle=i%2===0?'rgba(200,148,26,.06)':'rgba(200,148,26,.03)';
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,eclR,a1,a2);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(200,148,26,.2)';ctx.lineWidth=.5;ctx.stroke();
+    const am=(a1+a2)/2;
+    ctx.fillStyle='rgba(200,148,26,.5)';ctx.font='13px serif';ctx.textAlign='center';
+    ctx.fillText(['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'][i],cx+(eclR-14)*Math.cos(am),cy+(eclR-14)*Math.sin(am)+4);
+  }
+
+  // LUNAR SPHERE
+  const moonR=eclR-35;
+  const moonAngle=(dayOfYear/29.5)*Math.PI*2;
+  ctx.beginPath();ctx.arc(cx,cy,moonR,0,Math.PI*2);ctx.strokeStyle='rgba(150,150,180,.2)';ctx.lineWidth=1;ctx.stroke();
+  ctx.beginPath();ctx.arc(cx+moonR*Math.cos(moonAngle-Math.PI/2),cy+moonR*Math.sin(moonAngle-Math.PI/2),10,0,Math.PI*2);
+  ctx.fillStyle='rgba(200,200,220,.7)';ctx.fill();
+
+  // SUN indicator on ecliptic
+  const sunAngle=(dayOfYear/365.25)*Math.PI*2-Math.PI/2;
+  ctx.beginPath();ctx.arc(cx+(eclR-14)*Math.cos(sunAngle),cy+(eclR-14)*Math.sin(sunAngle),10,0,Math.PI*2);
+  ctx.fillStyle='rgba(232,184,64,.85)';ctx.fill();ctx.strokeStyle='rgba(255,220,100,.4)';ctx.stroke();
+
+  // HOUR MARKINGS
+  for(let i=1;i<=24;i++){
+    const a=(i/24)*Math.PI*2-Math.PI/2;const len=i%6===0?14:i%2===0?10:6;
+    ctx.strokeStyle=i%6===0?'rgba(200,148,26,.7)':'rgba(200,148,26,.35)';ctx.lineWidth=i%6===0?2:1;
+    ctx.beginPath();ctx.moveTo(cx+(moonR-25)*Math.cos(a),cy+(moonR-25)*Math.sin(a));ctx.lineTo(cx+(moonR-25-len)*Math.cos(a),cy+(moonR-25-len)*Math.sin(a));ctx.stroke();
+    if(i%6===0){ctx.fillStyle='rgba(200,148,26,.6)';ctx.font='11px "Cinzel",serif';ctx.textAlign='center';ctx.fillText(i,cx+(moonR-50)*Math.cos(a),cy+(moonR-50)*Math.sin(a)+4)}
+  }
+
+  // INNER CLOCK FACE
+  const innerR=moonR-80;
+  ctx.beginPath();ctx.arc(cx,cy,innerR,0,Math.PI*2);ctx.fillStyle='rgba(20,14,4,.6)';ctx.fill();ctx.strokeStyle='rgba(200,148,26,.4)';ctx.lineWidth=2;ctx.stroke();
+  // Roman numerals
+  ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'].forEach((n,i)=>{
+    const a=(i/12)*Math.PI*2-Math.PI/2;
+    ctx.fillStyle='rgba(200,148,26,.8)';ctx.font='bold 14px "Cinzel",serif';ctx.textAlign='center';
+    ctx.fillText(n,cx+(innerR-20)*Math.cos(a),cy+(innerR-20)*Math.sin(a)+5);
+  });
+
+  // CLOCK HANDS
+  const hAngle=(h%12+m/60)*Math.PI/6-Math.PI/2;
+  const mAngle=(m+s/60)*Math.PI/30-Math.PI/2;
+  const sAngle=(s+ms/1000)*Math.PI/30-Math.PI/2;
+  // hour hand
+  ctx.strokeStyle='rgba(200,148,26,.9)';ctx.lineWidth=6;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+(innerR-50)*Math.cos(hAngle),cy+(innerR-50)*Math.sin(hAngle));ctx.stroke();
+  // minute hand
+  ctx.strokeStyle='rgba(232,184,64,.8)';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+(innerR-25)*Math.cos(mAngle),cy+(innerR-25)*Math.sin(mAngle));ctx.stroke();
+  // second hand
+  ctx.strokeStyle='rgba(200,100,50,.9)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+(innerR-15)*Math.cos(sAngle),cy+(innerR-15)*Math.sin(sAngle));ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);ctx.fillStyle='rgba(200,100,50,.9)';ctx.fill();
+
+  // CENTER ORNAMENT
+  ctx.beginPath();ctx.arc(cx,cy,innerR*.15,0,Math.PI*2);
+  ctx.fillStyle='rgba(20,14,4,.8)';ctx.fill();ctx.strokeStyle='rgba(200,148,26,.5)';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='rgba(200,148,26,.6)';ctx.font='italic 10px "IM Fell English",serif';ctx.textAlign='center';
+  ctx.fillText('Strasbourg',cx,cy-4);ctx.fillText('1842',cx,cy+8);
+
+  // APOSTLE PARADE
+  if(apostleParade){
+    apostleFrame++;
+    const numAp=12;const baseY=cy+R+5;
+    for(let i=0;i<numAp;i++){
+      const offset=(i/numAp-apostleFrame/400)*W*1.5;
+      if(offset<-60||offset>W+60)continue;
+      const x=cx-300+offset;const y=baseY;
+      // robe
+      ctx.fillStyle='rgba(200,148,26,.4)';ctx.strokeStyle='rgba(200,148,26,.6)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(x-10,y+30);ctx.lineTo(x+10,y+30);ctx.lineTo(x+8,y-20);ctx.lineTo(x-8,y-20);ctx.closePath();ctx.fill();ctx.stroke();
+      // head
+      ctx.beginPath();ctx.arc(x,y-28,10,0,Math.PI*2);ctx.fill();ctx.stroke();
+      // bow animation
+      const bowAngle=Math.max(0,Math.sin((offset-cx)*.02)*.3);
+      ctx.save();ctx.translate(x,y-20);ctx.rotate(bowAngle);
+      ctx.strokeStyle='rgba(200,148,26,.5)';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-15,20);ctx.stroke();
+      ctx.restore();
+    }
+    if(apostleFrame>400){apostleParade=false;apostleFrame=0}
+  }
+
+  // ROOSTER
+  if(roosterActive){
+    roosterFrame++;
+    const beak=roosterFrame%20<10;const wingFlap=Math.sin(roosterFrame*.3)*.3;
+    const rx2=cx-120,ry=cy-R+80;
+    // body
+    ctx.fillStyle='rgba(200,120,50,.7)';ctx.strokeStyle='rgba(200,148,26,.8)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.ellipse(rx2,ry,20,15,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    // head
+    ctx.beginPath();ctx.arc(rx2+18,ry-8,10,0,Math.PI*2);ctx.fill();ctx.stroke();
+    // beak (open/close)
+    if(beak){ctx.beginPath();ctx.moveTo(rx2+28,ry-10);ctx.lineTo(rx2+38,ry-8);ctx.lineTo(rx2+28,ry-6);ctx.closePath();ctx.fillStyle='rgba(232,164,50,.8)';ctx.fill();}
+    else{ctx.beginPath();ctx.moveTo(rx2+28,ry-9);ctx.lineTo(rx2+38,ry-8);ctx.lineTo(rx2+28,ry-7);ctx.closePath();ctx.fillStyle='rgba(232,164,50,.8)';ctx.fill();}
+    // wings
+    ctx.save();ctx.translate(rx2-5,ry);ctx.rotate(wingFlap);
+    ctx.beginPath();ctx.ellipse(0,0,18,10,-.3,0,Math.PI*2);ctx.fillStyle='rgba(180,100,40,.6)';ctx.fill();ctx.stroke();
+    ctx.restore();
+    // crest
+    ctx.fillStyle='rgba(200,50,50,.7)';ctx.beginPath();ctx.moveTo(rx2+10,ry-18);ctx.lineTo(rx2+18,ry-25);ctx.lineTo(rx2+22,ry-18);ctx.closePath();ctx.fill();
+    // CANTANDO label
+    if(roosterFrame%30<20){ctx.fillStyle='rgba(200,148,26,.8)';ctx.font='italic 11px "IM Fell English",serif';ctx.textAlign='center';ctx.fillText('¡Cocorococó!',rx2-10,ry-40)}
+    if(roosterFrame>180){roosterActive=false;roosterFrame=0}
+  }
+
+  // Gothic decorative corners
+  ['♦','♦','♦','♦'].forEach((_,i)=>{const cx2=[30,W-30,30,W-30][i];const cy2=[30,30,H-30,H-30][i];ctx.fillStyle='rgba(200,148,26,.2)';ctx.font='18px serif';ctx.textAlign='center';ctx.fillText('✦',cx2,cy2+6)});
+
+  requestAnimationFrame(animClock);
+}
+
+/* ─── INIT ─────────────────────────────────────────── */
+window.addEventListener('load',()=>{
+  document.getElementById('tab-intro').classList.add('active');
+  animClock();
+  setTimeout(()=>draw3D(),200);
+});
+// ── LIGHTBOX ──
+function openLB(src) {
+  document.getElementById('lb-img').src = src;
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLB() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeLB();
+});
+</script>
+<div id="lightbox" onclick="closeLB()">
+  <button id="lb-close" onclick="closeLB()">✕</button>
+  <img id="lb-img" src="" alt="" loading="lazy" decoding="async">
+</div>
+<div id="lightbox" onclick="closeLB()">
+  <button id="lb-close" onclick="closeLB()">✕</button>
+  <img id="lb-img" src="" alt="" loading="lazy" decoding="async">
+</div>
+</body>
+</html>

@@ -30,3 +30,4 @@ Al terminar este capítulo podrás:
    Historia.rst
    Habitacion_China.rst
    Panoramica.rst
+   linea_tiempo.rst

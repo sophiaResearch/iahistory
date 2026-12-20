@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tres en Raya - Antiguo Egipto 1300 a.C. | Proyecto Didáctico 3D</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #333;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* ===== SISTEMA DE MODALES AISLADOS ===== */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.92);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: linear-gradient(145deg, #f4e5c2 0%, #fff 100%);
+            border: 4px solid #d4af37;
+            border-radius: 20px;
+            max-width: 1200px;
+            max-height: 92vh;
+            width: 100%;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 
+                0 30px 60px rgba(0,0,0,0.5),
+                0 0 0 4px #1e3c72,
+                inset 0 0 80px rgba(212, 175, 55, 0.15);
+            transform: scale(0.93) translateY(25px);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            padding: 35px 40px;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 18px;
+            right: 25px;
+            font-size: 2.8rem;
+            color: #1e3c72;
+            background: none;
+            border: none;
+            cursor: pointer;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            z-index: 15;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .modal-close:hover {
+            background: #d4af37;
+            color: #1e3c72;
+            transform: rotate(90deg) scale(1.1);
+            box-shadow: 0 0 25px rgba(212, 175, 55, 0.6);
+        }
+
+        .modal-header {
+            text-align: center;
+            padding-bottom: 22px;
+            border-bottom: 3px dashed #1e3c72;
+            margin-bottom: 28px;
+        }
+
+        .modal-header h2 {
+            color: #1e3c72;
+            font-size: 2.4rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #d4af37;
+        }
+
+        /* Navegación Principal */
+        nav {
+            background: #1e3c72;
+            padding: 12px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        nav button {
+            color: #f4e5c2;
+            background: none;
+            border: 2px solid transparent;
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-weight: bold;
+            font-size: 0.85rem;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        nav button:hover {
+            border: 2px solid #d4af37;
+            background: rgba(212, 175, 55, 0.25);
+            color: #1e3c72;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(212, 175, 55, 0.4);
+        }
+
+        /* Estilos base para contenido */
+        h1, h2, h3 {
+            color: #1e3c72;
+            margin-bottom: 18px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        h1 {
+            font-size: 3em;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.5);
+        }
+
+        p { margin-bottom: 1rem; text-align: justify; }
+
+        header {
+            background: linear-gradient(135deg, #d4af37 0%, #f4e5c2 50%, #8b6914 100%);
+            padding: 40px 20px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            border-bottom: 5px solid #1e3c72;
+        }
+
+        .subtitle {
+            font-size: 1.5em;
+            color: #5a4a0a;
+            font-weight: bold;
+        }
+
+        .intro-grid, .env-grid, .tools-grid, .legacy-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 22px;
+            margin-top: 20px;
+        }
+
+        .intro-card, .env-card, .tool-card, .legacy-card {
+            background: linear-gradient(135deg, #f4e5c2 0%, #fff 100%);
+            padding: 24px;
+            border-radius: 10px;
+            border-left: 5px solid #d4af37;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .intro-card:hover, .env-card:hover, .tool-card:hover {
+            transform: translateX(8px);
+            box-shadow: 0 12px 28px rgba(0,0,0,0.15);
+        }
+
+        .history-timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+
+        .timeline-item {
+            background: linear-gradient(135deg, #f4e5c2 0%, #fff 100%);
+            margin: 22px 0;
+            padding: 26px;
+            border-radius: 10px;
+            border-left: 5px solid #1e3c72;
+            position: relative;
+            transition: transform 0.3s;
+        }
+
+        .timeline-item:hover {
+            transform: translateX(10px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+        }
+
+        .timeline-item::before {
+            content: "🏺";
+            position: absolute;
+            left: -22px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 2em;
+            background: #d4af37;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .egypt-env {
+            background: linear-gradient(135deg, #87CEEB 0%, #f4e5c2 100%);
+            padding: 30px;
+            border-radius: 12px;
+            margin: 20px 0;
+        }
+
+        .env-icon { font-size: 3.2em; margin-bottom: 12px; }
+
+        /* 3D Board Styles */
+        .board-3d-container {
+            perspective: 1200px;
+            margin: 40px auto;
+            max-width: 650px;
+        }
+
+        .board-3d {
+            width: 420px;
+            height: 420px;
+            margin: 0 auto;
+            position: relative;
+            transform-style: preserve-3d;
+            transform: rotateX(60deg) rotateZ(45deg);
+            transition: transform 0.6s ease;
+            background: linear-gradient(145deg, #d4b896, #a68a64);
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .board-3d:hover {
+            transform: rotateX(35deg) rotateZ(0deg);
+        }
+
+        .grid-line {
+            position: absolute;
+            background: #8b4513;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.4);
+        }
+
+        .grid-line.horizontal { width: 100%; height: 9px; }
+        .grid-line.vertical { width: 9px; height: 100%; }
+
+        .stone-piece {
+            width: 85px; height: 85px;
+            border-radius: 50%;
+            position: absolute;
+            box-shadow: 6px 6px 12px rgba(0,0,0,0.5);
+            transition: all 0.35s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        .piece-x {
+            background: radial-gradient(circle at 30% 30%, #4a4a4a, #1a1a1a);
+            border: 4px solid #000;
+        }
+
+        .piece-o {
+            background: radial-gradient(circle at 30% 30%, #f4e5c2, #d4af37);
+            border: 4px solid #8b6914;
+            color: #1e3c72;
+        }
+
+        .tool-icon { font-size: 4.2em; margin-bottom: 12px; }
+        .legacy-icon { font-size: 3.2em; margin-bottom: 16px; }
+
+        /* Interactive Simulator */
+        .simulator-container {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: 40px;
+            border-radius: 12px;
+            margin: 30px 0;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 140px);
+            grid-template-rows: repeat(3, 140px);
+            gap: 12px;
+            margin: 30px auto;
+            max-width: 480px;
+            background: #8b4513;
+            padding: 12px;
+            border-radius: 12px;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.6);
+        }
+
+        .cell {
+            background: linear-gradient(135deg, #f4e5c2 0%, #d4af37 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4.2em;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s;
+            box-shadow: inset 0 3px 6px rgba(0,0,0,0.25);
+        }
+
+        .cell:hover:not(.taken) {
+            background: linear-gradient(135deg, #fff 0%, #f4e5c2 100%);
+            transform: scale(1.06);
+            box-shadow: 0 8px 20px rgba(212, 175, 55, 0.5);
+        }
+
+        .cell.taken { cursor: not-allowed; }
+        .cell.x { color: #1e3c72; }
+        .cell.o { color: #8b0000; }
+
+        .game-controls {
+            text-align: center;
+            margin: 22px 0;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #d4af37 0%, #f4e5c2 100%);
+            color: #1e3c72;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1.15em;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.25);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 22px rgba(0,0,0,0.35);
+            background: linear-gradient(135deg, #f4e5c2 0%, #d4af37 100%);
+        }
+
+        .status {
+            font-size: 1.6em;
+            color: #f4e5c2;
+            margin: 22px 0;
+            font-weight: bold;
+            text-align: center;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.4);
+        }
+
+        .didactic-info {
+            background: #fff3cd;
+            border-left: 6px solid #ffc107;
+            padding: 22px;
+            margin: 24px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .didactic-info h4 {
+            color: #856404;
+            margin-bottom: 12px;
+            font-size: 1.3em;
+        }
+
+        .legacy-card {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 32px;
+            border-radius: 12px;
+            text-align: center;
+            border: 3px solid #d4af37;
+        }
+
+        footer {
+            background: #1e3c72;
+            color: #f4e5c2;
+            text-align: center;
+            padding: 32px;
+            margin-top: 40px;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2.2em; }
+            .game-board {
+                grid-template-columns: repeat(3, 110px);
+                grid-template-rows: repeat(3, 110px);
+            }
+            .cell { font-size: 3em; }
+            .modal-content { padding: 25px 20px; }
+            .board-3d { width: 320px; height: 320px; }
+            .stone-piece { width: 65px; height: 65px; }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(25px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes modalEntrance {
+            from { opacity: 0; transform: scale(0.9) translateY(30px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-content { animation: modalEntrance 0.45s ease-out forwards; }
+
+        .win-animation { animation: pulse 0.5s ease-in-out 3; }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+        }
+
+
+         /* Placeholder para imágenes Base64 */
+       .img-placeholder {
+            display: inline-flex;              /* no ocupa todo el ancho */
+            width: fit-content;                /* se ajusta al contenido */
+            min-height: auto;                  /* elimina altura forzada */
+            
+            background: linear-gradient(135deg, var(--analog-blue) 0%, var(--circuit-gray) 100%);
+            border: 2px dashed var(--accent-gold); /* más fino */
+            border-radius: 8px;
+
+            align-items: center;
+            justify-content: center;
+
+            color: white;
+            text-align: center;
+
+            padding: 6px 10px;                 /* mucho más compacto */
+            margin: 10px auto;
+
+            font-size: 0.75rem;                /* texto más pequeño */
+            line-height: 1.2;
+
+            position: relative;
+            overflow: hidden;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .img-placeholder span {
+            position: relative;
+            z-index: 1;
+            background: rgba(30, 30, 20, 0.85);
+            padding: 14px 20px;
+            border-radius: 8px;
+            border: 2px solid #d4af37;
+        }
+
+        /* Scrollbar personalizado */
+        ::-webkit-scrollbar { width: 11px; }
+        ::-webkit-scrollbar-track { background: #f4e5c2; }
+        ::-webkit-scrollbar-thumb {
+            background: #1e3c72;
+            border-radius: 6px;
+            border: 3px solid #f4e5c2;
+        }
+        ::-webkit-scrollbar-thumb:hover { background: #d4af37; }
+
+        /* Algoritmo Section */
+        .algorithm-steps {
+            counter-reset: step-counter;
+            margin: 32px 0;
+        }
+        .algorithm-step {
+            counter-increment: step-counter;
+            position: relative;
+            padding-left: 65px;
+            margin-bottom: 28px;
+            min-height: 55px;
+        }
+        .algorithm-step::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0; top: 0;
+            width: 45px; height: 45px;
+            background: #d4af37;
+            color: #1e3c72;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.3rem;
+            box-shadow: 0 5px 12px rgba(212, 175, 55, 0.5);
+        }
+
+        .code-block {
+            background: #1a1a2e;
+            color: #e6e6e6;
+            padding: 18px;
+            border-radius: 10px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.92rem;
+            overflow-x: auto;
+            border-left: 5px solid #d4af37;
+            margin: 18px 0;
+        }
+        .code-block .kw { color: #569cd6; }
+        .code-block .fn { color: #dcdcaa; }
+        .code-block .str { color: #ce9178; }
+        .code-block .cmt { color: #6a9955; }
+
+        /* Galería Grid */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(20px, 1fr));
+            gap: 22px;
+            margin-top: 10px;
+        }
+        .gallery-item {
+            background: white;
+            border: 3px solid #1e3c72;
+            border-radius: 6px;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+        .gallery-item:hover {
+            transform: scale(1.04);
+            box-shadow: 0 12px 10px rgba(0,0,0,0.25);
+        }
+        .gallery-item .img-placeholder {
+            min-height: 4px;
+            margin: 0;
+            border-radius: 4px 4px 0 0;
+            border: none;
+        }
+        .gallery-caption {
+            padding: 2px 4px;
+            text-align: center;
+            font-size: 0.9rem;
+            font-weight: 1000;
+            color: #1e3c72;
+        }
+        /* ── LIGHTBOX ── */
+#lightbox {
+  display:none; position:fixed; inset:0; z-index:9999;
+  background:rgba(0,0,0,0.88); backdrop-filter:blur(8px);
+  align-items:center; justify-content:center; cursor:zoom-out;
+}
+#lightbox.open { display:flex; animation:fadeIn .2s; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+#lightbox img {
+  max-width:90vw; max-height:88vh;
+  border-radius:16px;
+  box-shadow:0 30px 80px rgba(0,0,0,.7);
+  transform:scale(0.95);
+  animation:zoomIn .25s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes zoomIn { to{transform:scale(1)} }
+#lb-close {
+  position:fixed; top:20px; right:26px;
+  color:white; font-size:2rem; cursor:pointer;
+  background:rgba(255,255,255,.15); border:none;
+  width:46px; height:46px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+}
+#lb-close:hover { background:rgba(255,255,255,.25); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🎮 TRES EN RAYA</h1>
+        <p class="subtitle">Antiguo Egipto - 1300 a.C.</p>
+        <p>Proyecto Didáctico Interactivo 3D</p>
+    </header>
+
+    <!-- NAVEGACIÓN CON BOTONES PARA MODALES -->
+    <nav>
+        <button onclick="openModal('inicio')">🏠 Inicio</button>
+        <button onclick="openModal('historia')">📜 Historia</button>
+        <button onclick="openModal('entorno')">🏛️ Entorno</button>
+        <button onclick="openModal('planos')">📐 Planos 3D</button>
+        <button onclick="openModal('esquemas')">🔷 Esquemas</button>
+        <button onclick="openModal('simulador')">🎲 Simulador</button>
+        <button onclick="openModal('herramientas')">🔨 Herramientas</button>
+        <button onclick="openModal('sim-didactico')">🎓 Sim. Didáctico</button>
+        <button onclick="openModal('algoritmo')">⚙️ Algoritmo</button>
+        <button onclick="openModal('entorno-epoca')">🕰️ Entorno Época</button>
+        <button onclick="openModal('legado')">🌍 Legado</button>
+        <button onclick="openModal('galeria')">🖼️ Galería</button>
+    </nav>
+
+    <!-- ===== SECCIÓN 1: INICIO ===== -->
+    <div id="inicio" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('inicio')">×</button>
+            <div class="modal-header">
+                <h2>🎯 Inicio del Proyecto</h2>
+            </div>
+            
+            <p>Bienvenidos a este viaje interactivo al antiguo Egipto para descubrir los orígenes del <strong>Tres en Raya</strong>, uno de los juegos de estrategia más antiguos de la humanidad.</p>
+            
+            <div class="intro-grid">
+                <div class="intro-card">
+                    <h3>🎓 Objetivo Didáctico</h3>
+                    <p>Comprender cómo las civilizaciones antiguas desarrollaron juegos de estrategia que sentaron las bases de la lógica matemática y el pensamiento crítico.</p>
+                </div>
+                <div class="intro-card">
+                    <h3>🔍 Metodología</h3>
+                    <p>Aprendizaje experiencial mediante visualización 3D, simulación interactiva y contextualización histórica del antiguo Egipto.</p>
+                </div>
+                <div class="intro-card">
+                    <h3>📚 Competencias</h3>
+                    <p>Desarrollo del pensamiento lógico-matemático, comprensión histórica, análisis espacial y resolución de problemas estratégicos.</p>
+                </div>
+                <div class="intro-card">
+                    <h3>🎮 Interactividad</h3>
+                    <p>Explora modelos 3D, juega partidas simuladas y descubre cómo se utilizaban piedras, semillas y tableros tallados en piedra.</p>
+                </div>
+            </div>
+
+            <div class="didactic-info">
+                <h4>💡 ¿Sabías que...?</h4>
+                <p>El Tres en Raya tiene sus raíces más antiguas en el Antiguo Egipto, alrededor del 1300 a.C., donde se han encontrado tableros de juego tallados en piedra [[1]]. Este juego era similar al "Three Men's Morris", donde los jugadores colocaban piezas (guijarros o semillas) para alinear tres en línea [[8]].</p>
+            </div>
+
+            <!-- 🖼️ IMAGEN 1/8: Placeholder Base64 para Hero Image -->
+            <!-- 
+            INSTRUCCIONES: Reemplaza este div con tu imagen en Base64
+            Ejemplo: <img src="../assets/img/Tres_en_Raya_Egipcia_3D.avif" alt="Tablero egipcio" style="width:100%; border-radius:12px;" loading="lazy" decoding="async">
+            -->
+            <img src="img/extracted/tres-en-raya-01.webp"
+            class="img-full" alt="..."
+                onclick="openLB(this.src)"
+                style="cursor:zoom-in;" loading="lazy" decoding="async">
+            <div class="img-placeholder">
+                <span> <br>
+                <small>Hero: Tablero original tallado en templo de Kurna (1300 a.C.)<br>
+                </small> </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 2: HISTORIA ===== -->
+    <div id="historia" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('historia')">×</button>
+            <div class="modal-header">
+                <h2>📜 Historia del Juego</h2>
+            </div>
+            
+            <div class="history-timeline">
+                <div class="timeline-item">
+                    <h3>🏺 1300 a.C. - Antiguo Egipto</h3>
+                    <p>Arqueólogos han descubierto tallados en cuadrículas 3×3 en tejas de techos en el templo de Kurna en Egipto, que datan aproximadamente del 1300 a.C. [[13]]. Estos tableros estaban grabados meticulosamente en los techos de los templos [[4]].</p>
+                </div>
+                
+                <div class="timeline-item">
+                    <h3>⚱️ "Three Men's Morris"</h3>
+                    <p>Conocido como "Three Men's Morris", este juego de estrategia similar al tres en raya se remonta al antiguo Egipto [[8]]. Era un juego de estrategia abstracta jugado en un tablero de tres por tres [[20]].</p>
+                </div>
+                
+                <div class="timeline-item">
+                    <h3>🪨 Materiales de Juego</h3>
+                    <p>Los antiguos egipcios utilizaban guijarros, semillas o piezas talladas para jugar. Los tableros se encontraban tallados en techos de templos, bancos de piedra e incluso en el suelo de lugares públicos [[12]].</p>
+                </div>
+                
+                <div class="timeline-item">
+                    <h3>🌍 Expansión Mundial</h3>
+                    <p>Este juego ancestral se extendió por todo el mundo antiguo, encontrándose evidencia arqueológica en Ceilán, Egipto, Grecia, China y el Imperio Romano [[26]].</p>
+                </div>
+            </div>
+
+            <div class="didactic-info">
+                <h4>📖 Contexto Histórico</h4>
+                <p>El juego era popular entre todas las clases sociales del antiguo Egipto. Se cree que era un pasatiempo tanto de faraones como de trabajadores, jugado durante descansos en la construcción de templos y tumbas.</p>
+            </div>
+
+            <!-- 🖼️ IMAGEN 2/8: Placeholder Base64 para Línea de Tiempo Visual -->
+            <!-- 
+            INSTRUCCIONES: Reemplaza este div con tu imagen en Base64
+            -->
+            <img src="img/extracted/tres-en-raya-02.webp"
+                onclick="openLB(this.src)"
+                style="cursor:zoom-in;" loading="lazy" decoding="async">
+            <div class="img-placeholder">
+                <span> <br>
+                <small> Infografia: Evolución histórica del Tres en Raya desde Egipto<br>
+                </small></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 3: ENTORNO ===== -->
+    <div id="entorno" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('entorno')">×</button>
+            <div class="modal-header">
+                <h2>🏛️ Entorno del Antiguo Egipto</h2>
+            </div>
+            
+            <div class="egypt-env">
+                <h3>🌍 Geografía y Sociedad</h3>
+                <p>El antiguo Egipto se desarrolló a lo largo del cauce medio y bajo del río Nilo, creando una civilización próspera que duró miles de años [[10]].</p>
+                
+                <div class="env-grid">
+                    <div class="env-card">
+                        <div class="env-icon">🏺</div>
+                        <h4>Templos</h4>
+                        <p>Lugares sagrados donde se tallaban los tableros de juego en techos y paredes</p>
+                    </div>
+                    <div class="env-card">
+                        <div class="env-icon">👷</div>
+                        <h4>Obreros</h4>
+                        <p>Trabajadores que jugaban durante sus descansos en la construcción</p>
+                    </div>
+                    <div class="env-card">
+                        <div class="env-icon">👑</div>
+                        <h4>Nobleza</h4>
+                        <p>Faraones y sacerdotes que disfrutaban juegos de estrategia</p>
+                    </div>
+                    <div class="env-card">
+                        <div class="env-icon">🌾</div>
+                        <h4>Agricultura</h4>
+                        <p>Semillas y guijarros del Nilo usados como piezas de juego</p>
+                    </div>
+                    <div class="env-card">
+                        <div class="env-icon">☀️</div>
+                        <h4>Clima</h4>
+                        <p>El clima seco preservó los tableros tallados en piedra por milenios</p>
+                    </div>
+                    <div class="env-card">
+                        <div class="env-icon">📜</div>
+                        <h4>Cultura</h4>
+                        <p>Civilización avanzada con escritura jeroglífica y matemáticas</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="didactic-info">
+                <h4>🎯 Uso Didáctico del Entorno</h4>
+                <p><strong>Actividad:</strong> Imagina que eres un obrero en el templo de Kurna en 1300 a.C. Durante tu descanso del mediodía, te sientas a la sombra y tallar un tablero en una losa de piedra. Usas guijarros del río Nilo como piezas. ¿Cómo desarrollarías estrategias para ganar?</p>
+            </div>
+
+            <!-- 🖼️ IMAGEN 3/8: Placeholder Base64 para Entorno Egipcio -->
+            <!-- 
+            INSTRUCCIONES: Reemplaza este div con tu imagen en Base64
+            -->
+            <img src="img/extracted/tres-en-raya-03.webp"
+            class="img-full" alt="..."
+                onclick="openLB(this.src)"
+                style="cursor:zoom-in;" loading="lazy" decoding="async">
+
+            <div class="img-placeholder">
+                <span> <br>
+                <small> Templo de Kurna con obreros jugando al Tres en Raya<br>
+                </small></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 4: PLANOS 3D ===== -->
+    <div id="planos" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('planos')">×</button>
+            <div class="modal-header">
+                <h2>📐 Planos y Visualización 3D</h2>
+            </div>
+            
+            <h3>🎨 Tablero Egipcio Tridimensional</h3>
+            <p>Visualiza cómo se veía un tablero de Tres en Raya en el antiguo Egipto desde diferentes perspectivas:</p>
+            
+            <div class="board-3d-container">
+                <div class="board-3d" id="board3d">
+                    <div class="grid-line horizontal" style="top: 33%;"></div>
+                    <div class="grid-line horizontal" style="top: 66%;"></div>
+                    <div class="grid-line vertical" style="left: 33%;"></div>
+                    <div class="grid-line vertical" style="left: 66%;"></div>
+                    <div class="stone-piece piece-x" style="top: 10%; left: 10%;">X</div>
+                    <div class="stone-piece piece-o" style="top: 10%; left: 55%;">O</div>
+                    <div class="stone-piece piece-x" style="top: 55%; left: 10%;">X</div>
+                </div>
+            </div>
+            
+            <div class="game-controls">
+                <button class="btn" onclick="rotateBoard()">🔄 Rotar Vista 3D</button>
+                <button class="btn" onclick="resetBoard3D()">⟲ Resetear</button>
+            </div>
+
+            <h3>📏 Dimensiones del Tablero Antiguo</h3>
+            <div class="intro-grid">
+                <div class="intro-card">
+                    <h4>📐 Tamaño</h4>
+                    <p>Los tableros encontrados medían aproximadamente 30-50 cm por lado, tallados en losas de piedra caliza o arenisca.</p>
+                </div>
+                <div class="intro-card">
+                    <h4>⚒️ Profundidad</h4>
+                    <p>Las líneas se tallaban con una profundidad de 2-5 mm para que fueran visibles y duraderas.</p>
+                </div>
+                <div class="intro-card">
+                    <h4>🪨 Piezas</h4>
+                    <p>Guijarros del Nilo de 3-5 cm de diámetro, o semillas grandes como fichas de juego.</p>
+                </div>
+            </div>
+
+            <div class="didactic-info">
+                <h4>🎓 Actividad Didáctica: Construye tu Tablero 3D</h4>
+                <p><strong>Materiales:</strong> Cartón, regla, lápiz, piedras pequeñas o semillas.<br>
+                <strong>Instrucciones:</strong> Crea un tablero tridimensional usando cartón corrugado. Marca las líneas con marcador oscuro. Usa piedras de diferentes colores o tamaños como piezas.</p>
+            </div>
+
+            <!-- 🖼️ IMAGEN 4/8: Placeholder Base64 para Plano Técnico 3D -->
+            <!-- 
+            INSTRUCCIONES: Reemplaza este div con tu imagen en Base64
+            -->
+            <img src="img/extracted/tres-en-raya-04.webp"
+            class="img-full" alt="..."
+                onclick="openLB(this.src)"
+                style="cursor:zoom-in;" loading="lazy" decoding="async">
+            <div class="img-placeholder">
+                <span> <br>
+                <small>Plano técnico: Vista isométrica del tablero con medidas<br>
+                </small></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 5: ESQUEMAS ===== -->
+    <div id="esquemas" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('esquemas')">×</button>
+            <div class="modal-header">
+                <h2>🔷 Esquemas y Diagramas</h2>
+            </div>
+            
+            <h3>📊 Esquema de Combinaciones Ganadoras</h3>
+            <p>El tablero 3×3 tiene <strong>8 combinaciones ganadoras</strong> posibles:</p>
+            
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 25px 0; max-width: 500px; margin-left: auto; margin-right: auto;">
+                <!-- Horizontales -->
+                <div style="background: #f4e5c2; padding: 15px; border-radius: 8px; text-align: center; border: 2px solid #d4af37;">
+                    <div style="font-size: 2em; margin-bottom: 8px;">▬▬▬</div>
+                    <small>Horizontal 1</small>
+                </div>
+                <div style="background: #f4e5c2; padding: 15px; border-radius: 8px; text-align: center; border: 2px solid #d4af37;">
+                    <div style="font-size: 2em; margin-bottom: 8px;">▬▬▬</div>
+                    <small>Horizontal 2</small>
+                </div>
+                <div style="background: #f4e5c2; padding: 15px; border-radius: 8px; text-align: center; border: 2px solid #d4af37;">
+                    <div style="font-size: 2em; margin-bottom: 8px;">▬▬▬</div>
+                    <small>Horizontal 3</small>
+                </div>
+                <!-- Verticales -->
+                <div style="background: #f4e5c2; padding: 15px; border-radius: 8px; text-align: center; border: 2px solid #d4af37;">
+                    <div style="font-size: 2em; margin-bottom: 8px; writing-mode: vertical-rl;">▮▮▮</div>
+                    <small>Vertical 1</small>
+                </div>
+                <div style="background: #f4e5c2; padding: 15px; border-radius: 8px; text-align: center; border: 2px solid #d4af37;">
+                    <div style="font-size: 2em; margin-bottom: 8px; writing-mode: vertical-rl;">▮▮▮</div>
+                    <small>Vertical 2</small>
+                </div>
+                <div style="background: #f4e5c2; padding: 15px; border-radius: 8px; text-align: center; border: 2px solid #d4af37;">
+                    <div style="font-size: 2em; margin-bottom: 8px; writing-mode: vertical-rl;">▮▮▮</div>
+                    <small>Vertical 3</small>
+                </div>
+                <!-- Diagonales -->
+                <div style="background: #f4e5c2; padding: 15px; border-radius: 8px; text-align: center; border: 2px solid #d4af37; grid-column: span 3;">
+                    <div style="font-size: 1.8em; margin-bottom: 8px;">╲ ╱</div>
+                    <small>Diagonales (2)</small>
+                </div>
+            </div>
+
+            <h3>🧮 Matemáticas del Juego</h3>
+            <div class="intro-grid">
+                <div class="intro-card">
+                    <h4>📊 Estadísticas</h4>
+                    <p>• 255,168 partidas posibles<br>• 46,080 terminan en victoria<br>• 24,080 empates con juego perfecto</p>
+                </div>
+                <div class="intro-card">
+                    <h4>🎯 Probabilidades</h4>
+                    <p>• Primer jugador (X): 58.5% de victorias<br>• Segundo jugador (O): 28.8%<br>• Empate: 12.7%</p>
+                </div>
+                <div class="intro-card">
+                    <h4>🧠 Complejidad</h4>
+                    <p>Árbol de decisiones con profundidad máxima de 9 movimientos. Ideal para enseñar algoritmos de búsqueda.</p>
+                </div>
+            </div>
+
+            <!-- 🖼️ IMAGEN 5/8: Placeholder Base64 para Diagrama de Combinaciones -->
+            <!-- 
+            INSTRUCCIONES: Reemplaza este div con tu imagen en Base64
+            -->
+            <img src="img/extracted/tres-en-raya-05.webp"
+            class="img-full" alt="..."
+                onclick="openLB(this.src)"
+                style="cursor:zoom-in;" loading="lazy" decoding="async">
+
+            <div class="img-placeholder">
+                <span> <br>
+                <small>Diagrama: Las 8 combinaciones ganadoras con colores<br>
+                </small> </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 6: SIMULADOR ===== -->
+    <div id="simulador" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('simulador')">×</button>
+            <div class="modal-header">
+                <h2>🎲 Simulador Interactivo</h2>
+            </div>
+            
+            <div class="simulator-container">
+                <div class="status" id="gameStatus">Turno de: X (Piedras Oscuras)</div>
+                
+                <div class="game-board" id="gameBoard">
+                    <div class="cell" data-index="0"></div>
+                    <div class="cell" data-index="1"></div>
+                    <div class="cell" data-index="2"></div>
+                    <div class="cell" data-index="3"></div>
+                    <div class="cell" data-index="4"></div>
+                    <div class="cell" data-index="5"></div>
+                    <div class="cell" data-index="6"></div>
+                    <div class="cell" data-index="7"></div>
+                    <div class="cell" data-index="8"></div>
+                </div>
+                
+                <div class="game-controls">
+                    <button class="btn" onclick="resetGame()">🔄 Nueva Partida</button>
+                    <button class="btn" onclick="showRules()">📖 Reglas del Juego</button>
+                </div>
+            </div>
+
+            <div class="didactic-info">
+                <h4>🎓 Cómo Utilizar Didácticamente el Simulador</h4>
+                
+                <h5>Nivel Básico (6-9 años):</h5>
+                <ul>
+                    <li>Introducir el concepto de turnos y reglas básicas</li>
+                    <li>Practicar la alineación de tres símbolos</li>
+                    <li>Desarrollar la motricidad fina al hacer clic</li>
+                </ul>
+
+                <h5>Nivel Intermedio (10-13 años):</h5>
+                <ul>
+                    <li>Analizar estrategias básicas de bloqueo</li>
+                    <li>Predecir movimientos del oponente</li>
+                    <li>Conectar con el contexto histórico egipcio</li>
+                </ul>
+
+                <h5>Nivel Avanzado (14+ años):</h5>
+                <ul>
+                    <li>Estudiar combinaciones ganadoras (8 posibilidades)</li>
+                    <li>Desarrollar algoritmos de pensamiento lógico</li>
+                    <li>Comparar con el Three Men's Morris original</li>
+                    <li>Analizar la evolución matemática del juego</li>
+                </ul>
+            </div>
+
+            <!-- 🖼️ IMAGEN 6/8: Placeholder Base64 para Captura del Simulador -->
+            <!-- 
+            INSTRUCCIONES: Reemplaza este div con tu imagen en Base64
+            -->
+            <img src="img/extracted/tres-en-raya-06.webp"
+            class="img-full" alt="..."
+                onclick="openLB(this.src)"
+                style="cursor:zoom-in;" loading="lazy" decoding="async">
+            <div class="img-placeholder">
+                <span> <br>
+                <small>Captura: Simulador en acción con partida en progreso<br>
+                </small> </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 7: HERRAMIENTAS ===== -->
+    <div id="herramientas" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('herramientas')">×</button>
+            <div class="modal-header">
+                <h2>🔨 Herramientas de la Época (1300 a.C.)</h2>
+            </div>
+            
+            <p>Los antiguos egipcios utilizaban herramientas simples pero efectivas para crear sus tableros de juego:</p>
+            
+            <div class="tools-grid">
+                <div class="tool-card">
+                    <div class="tool-icon">⛏️</div>
+                    <h4>Cinceles de Cobre</h4>
+                    <p>Herramientas de metal para tallar la piedra caliza y crear las líneas del tablero</p>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-icon">🔨</div>
+                    <h4>Mazos de Madera</h4>
+                    <p>Utilizados junto con los cinceles para golpear y tallar la piedra</p>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-icon">🪨</div>
+                    <h4>Piedras Abrasivas</h4>
+                    <p>Arena y piedras duras para pulir y suavizar las superficies</p>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-icon">📏</div>
+                    <h4>Cuerdas y Estacas</h4>
+                    <p>Para marcar líneas rectas y proporciones exactas en el tablero</p>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-icon">🪵</div>
+                    <h4>Madera de Acacia</h4>
+                    <p>Madera local usada para mangos de herramientas y tableros portátiles</p>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-icon">🌊</div>
+                    <h4>Guijarros del Nilo</h4>
+                    <p>Piedras redondeadas del río usadas como piezas de juego</p>
+                </div>
+            </div>
+
+            <div class="didactic-info">
+                <h4>🔬 Proceso de Fabricación Didáctico</h4>
+                <ol>
+                    <li><strong>Selección:</strong> Elegir una losa de piedra plana</li>
+                    <li><strong>Medición:</strong> Usar cuerdas para marcar el cuadrado 3×3</li>
+                    <li><strong>Tallado:</strong> Golpear suavemente con mazo y cincel siguiendo las líneas</li>
+                    <li><strong>Pulido:</strong> Suavizar con arena y agua del Nilo</li>
+                    <li><strong>Recolección:</strong> Buscar guijarros de diferentes colores o tamaños</li>
+                </ol>
+            </div>
+
+            <!-- 🖼️ IMAGEN 7/8: Placeholder Base64 para Herramientas Egipcias -->
+            <!-- 
+            INSTRUCCIONES: Reemplaza este div con tu imagen en Base64
+            -->
+            <img src="img/extracted/tres-en-raya-07.webp"
+            class="img-full" alt="..."
+                onclick="openLB(this.src)"
+                style="cursor:zoom-in;" loading="lazy" decoding="async">
+            <div class="img-placeholder">
+                <span> <br>
+                <small>Ilustración: Herramientas egipcias para tallar tableros<br>
+                </small> </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 8: SIMULADOR DIDÁCTICO ===== -->
+    <div id="sim-didactico" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('sim-didactico')">×</button>
+            <div class="modal-header">
+                <h2>🎓 Simulador Didáctico Explicado</h2>
+            </div>
+            
+            <p style="margin-bottom: 25px;">
+                Esta sección desglosa pedagógicamente cada componente del simulador para fines educativos.
+                Ideal para docentes de matemáticas, historia y tecnología.
+            </p>
+
+            <div class="intro-grid">
+                <div class="intro-card">
+                    <h4>🧭 Lógica del Juego</h4>
+                    <p>El simulador implementa un sistema de turnos con validación de victorias mediante un array de <code>winningConditions</code> que verifica las 8 combinaciones posibles.</p>
+                </div>
+                <div class="intro-card">
+                    <h4>⚙️ Estado del Juego</h4>
+                    <p>Variables clave: <code>gameBoard[]</code> (estado del tablero), <code>currentPlayer</code> (turno actual), <code>gameActive</code> (control de flujo).</p>
+                </div>
+                <div class="intro-card">
+                    <h4>🎨 Interfaz Visual</h4>
+                    <p>Cada celda tiene clases CSS dinámicas (<code>.x</code>, <code>.o</code>, <code>.taken</code>) que cambian su apariencia según el estado del juego.</p>
+                </div>
+                <div class="intro-card">
+                    <h4>🔔 Feedback al Usuario</h4>
+                    <p>El elemento <code>#gameStatus</code> muestra mensajes contextualizados con emojis y colores para reforzar el aprendizaje.</p>
+                </div>
+            </div>
+
+            <div class="didactic-info" style="margin-top: 30px;">
+                <h4>🔬 Actividad: Analiza el Código</h4>
+                <p><strong>Para estudiantes de programación:</strong> Localiza en el script la función <code>handleResultValidation()</code>. Identifica:</p>
+                <ol style="margin-left: 20px; margin-top: 10px;">
+                    <li>¿Cómo se verifica una victoria?</li>
+                    <li>¿Qué ocurre cuando hay empate?</li>
+                    <li>¿Cómo se alterna el turno entre jugadores?</li>
+                </ol>
+            </div>
+
+            <div class="code-block">
+                <span class="cmt">// Verificación de victoria - Lógica clave</span><br>
+                <span class="kw">for</span> (<span class="kw">let</span> i = <span class="str">0</span>; i &lt; winningConditions.length; i++) {<br>
+                &nbsp;&nbsp;<span class="kw">const</span> [a, b, c] = winningConditions[i];<br>
+                &nbsp;&nbsp;<span class="kw">if</span> (gameBoard[a] &amp;&amp; gameBoard[a] === gameBoard[b] &amp;&amp; gameBoard[a] === gameBoard[c]) {<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="cmt">// ¡Victoria! Resaltar celdas ganadoras</span><br>
+                &nbsp;&nbsp;&nbsp;&nbsp;winningCombo.forEach(idx => cells[idx].classList.add(<span class="str">'win-animation'</span>));<br>
+                &nbsp;&nbsp;}<br>
+                }
+            </div>
+
+            <!-- 🖼️ IMAGEN 8/8: Placeholder Base64 para Interfaz Didáctica -->
+            <!-- 
+            INSTRUCCIONES: Reemplaza este div con tu imagen en Base64
+            -->
+            <img src="img/extracted/tres-en-raya-08.webp"
+            class="img-full" alt="..."
+                onclick="openLB(this.src)"
+                style="cursor:zoom-in;" loading="lazy" decoding="async">
+            <div class="img-placeholder">
+                <span> <br>
+                <small>Diagrama educativo: Flujo del simulador con anotaciones<br>
+                </small></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 9: ALGORITMO ===== -->
+    <div id="algoritmo" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('algoritmo')">×</button>
+            <div class="modal-header">
+                <h2>⚙️ Algoritmo del Juego</h2>
+            </div>
+            
+            <p style="margin-bottom: 25px;">
+                El núcleo del simulador implementa una lógica clásica de Tres en Raya. 
+                A continuación, su estructura fundamental desglosada:
+            </p>
+
+            <div class="algorithm-steps">
+                <div class="algorithm-step">
+                    <h4>Inicialización</h4>
+                    <p>Se crea un array <code>gameBoard[9]</code> con valores vacíos y se establece el primer jugador como 'X'.</p>
+                </div>
+                <div class="algorithm-step">
+                    <h4>Manejo de Clics</h4>
+                    <div class="code-block">
+                        <span class="kw">function</span> <span class="fn">handleCellClick</span>(e) {<br>
+                        &nbsp;&nbsp;<span class="kw">const</span> idx = e.target.dataset.index;<br>
+                        &nbsp;&nbsp;<span class="kw">if</span> (gameBoard[idx] !== <span class="str">''</span> || !gameActive) <span class="kw">return</span>;<br>
+                        &nbsp;&nbsp;gameBoard[idx] = currentPlayer;<br>
+                        &nbsp;&nbsp;handleResultValidation();<br>
+                        }
+                    </div>
+                </div>
+                <div class="algorithm-step">
+                    <h4>Validación de Victoria</h4>
+                    <p>Se iteran las 8 combinaciones ganadoras. Si tres posiciones tienen el mismo valor no vacío, hay victoria.</p>
+                </div>
+                <div class="algorithm-step">
+                    <h4>Detección de Empate</h4>
+                    <p>Si el tablero está lleno (<code>!gameBoard.includes('')</code>) y no hay ganador, el juego termina en empate.</p>
+                </div>
+                <div class="algorithm-step">
+                    <h4>Alternancia de Turnos</h4>
+                    <p><code>currentPlayer = currentPlayer === 'X' ? 'O' : 'X'</code> - Operador ternario para cambiar de jugador.</p>
+                </div>
+            </div>
+
+            <div class="didactic-info" style="margin-top: 30px;">
+                <h4>🧠 Extensión Didáctica: Minimax</h4>
+                <p>Para niveles avanzados, se puede implementar el algoritmo <strong>Minimax</strong> para crear una IA invencible:</p>
+                <div class="code-block" style="font-size: 0.85rem;">
+                    <span class="kw">function</span> <span class="fn">minimax</span>(board, depth, isMaximizing) {<br>
+                    &nbsp;&nbsp;<span class="kw">if</span> (checkWin('O')) <span class="kw">return</span> <span class="str">10 - depth</span>;<br>
+                    &nbsp;&nbsp;<span class="kw">if</span> (checkWin('X')) <span class="kw">return</span> <span class="str">depth - 10</span>;<br>
+                    &nbsp;&nbsp;<span class="kw">if</span> (isBoardFull()) <span class="kw">return</span> <span class="str">0</span>;<br>
+                    &nbsp;&nbsp;<span class="cmt">// ... recursión para evaluar movimientos</span><br>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 10: ENTORNO DE LA ÉPOCA ===== -->
+    <div id="entorno-epoca" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('entorno-epoca')">×</button>
+            <div class="modal-header">
+                <h2>🕰️ Entorno Tecnológico de 1300 a.C.</h2>
+            </div>
+            
+            <p style="margin-bottom: 25px;">
+                Para apreciar la creatividad del Tres en Raya egipcio, es esencial comprender 
+                el contexto tecnológico y cultural de la época:
+            </p>
+
+            <div class="intro-grid">
+                <div class="intro-card">
+                    <h4>🏗️ Construcción Monumental</h4>
+                    <p>• Templos de Karnak y Luxor en construcción<br>• Técnicas avanzadas de tallado en piedra<br>• Organización laboral masiva</p>
+                </div>
+                <div class="intro-card">
+                    <h4>📐 Matemáticas Egipcias</h4>
+                    <p>• Sistema decimal sin cero<br>• Fracciones unitarias para mediciones<br>• Geometría práctica para arquitectura</p>
+                </div>
+                <div class="intro-card">
+                    <h4>✍️ Escritura Jeroglífica</h4>
+                    <p>• Sistema de escritura pictográfico<br>• Papiros para registro administrativo<br>• Escuelas de escribas</p>
+                </div>
+                <div class="intro-card">
+                    <h4>🎲 Juegos y Ocio</h4>
+                    <p>• Senet: juego de tablero religioso<br>• Mehen: juego de serpiente<br>• Tres en Raya: estrategia accesible</p>
+                </div>
+            </div>
+
+            <div class="didactic-info" style="margin-top: 30px;">
+                <h4>📊 Comparativa: Ayer vs Hoy</h4>
+                <table style="width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.95rem;">
+                    <tr style="background: #1e3c72; color: white;">
+                        <th style="padding: 10px; border: 1px solid #333;">Aspecto</th>
+                        <th style="padding: 10px; border: 1px solid #333;">1300 a.C.</th>
+                        <th style="padding: 10px; border: 1px solid #333;">Actualidad</th>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border: 1px solid #ccc;"><strong>Tablero</strong></td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Piedra tallada</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Pantalla digital</td>
+                    </tr>
+                    <tr style="background: #f9f9f9;">
+                        <td style="padding: 10px; border: 1px solid #ccc;"><strong>Piezas</strong></td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Guijarros/semillas</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Íconos virtuales</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border: 1px solid #ccc;"><strong>Reglas</strong></td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Transmisión oral</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Código programado</td>
+                    </tr>
+                    <tr style="background: #f9f9f9;">
+                        <td style="padding: 10px; border: 1px solid #ccc;"><strong>Acceso</strong></td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Local, físico</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Global, instantáneo</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 11: LEGADO ===== -->
+    <div id="legado" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('legado')">×</button>
+            <div class="modal-header">
+                <h2>🌍 Legado y Evolución</h2>
+            </div>
+            
+            <p>El Tres en Raya ha evolucionado desde el antiguo Egipto hasta convertirse en un fenómeno mundial:</p>
+            
+            <div class="legacy-grid">
+                <div class="legacy-card">
+                    <div class="legacy-icon">🌐</div>
+                    <h3>Juego Universal</h3>
+                    <p>Se juega en todo el mundo con diferentes nombres: Tic-Tac-Toe (inglés), Morpion (francés), Tris (italiano), Ta-Te-Ti (español)</p>
+                </div>
+                
+                <div class="legacy-card">
+                    <div class="legacy-icon">💻</div>
+                    <h3>Primer Videojuego</h3>
+                    <p>En 1952, OXO fue uno de los primeros videojuegos creados para la computadora EDSAC, ¡era un Tres en Raya!</p>
+                </div>
+                
+                <div class="legacy-card">
+                    <div class="legacy-icon">🤖</div>
+                    <h3>Inteligencia Artificial</h3>
+                    <p>Sirve como primer ejemplo para enseñar algoritmos de IA y árboles de decisión en programación</p>
+                </div>
+                
+                <div class="legacy-card">
+                    <div class="legacy-icon">📱</div>
+                    <h3>Era Digital</h3>
+                    <p>Disponible en millones de aplicaciones móviles y plataformas digitales alrededor del mundo</p>
+                </div>
+                
+                <div class="legacy-card">
+                    <div class="legacy-icon">🎓</div>
+                    <h3>Educación</h3>
+                    <p>Herramienta fundamental para enseñar lógica, estrategia y pensamiento crítico en escuelas</p>
+                </div>
+                
+                <div class="legacy-card">
+                    <div class="legacy-icon">🏆</div>
+                    <h3>Competencias</h3>
+                    <p>Existen campeonatos mundiales de juegos de estrategia que incluyen variantes del Tres en Raya</p>
+                </div>
+            </div>
+
+            <div class="didactic-info">
+                <h4>📊 Datos Curiosos del Legado</h4>
+                <ul>
+                    <li><strong>Arqueología:</strong> Se han encontrado tableros tallados en templos egipcios, catedrales inglesas y ruinas romanas [[24]]</li>
+                    <li><strong>Matemáticas:</strong> Existen 255,168 partidas posibles de Tres en Raya</li>
+                    <li><strong>Cultura:</strong> Aparece en películas, series y literatura como símbolo de estrategia simple</li>
+                    <li><strong>Evolución:</strong> Del Three Men's Morris egipcio al Nine Men's Morris medieval [[21]]</li>
+                </ul>
+            </div>
+
+            <div class="intro-grid">
+                <div class="intro-card">
+                    <h4>🎯 Aplicaciones Modernas</h4>
+                    <p>El concepto de "tres en línea" se usa en juegos como Connect Four, Gato, y variantes 3D</p>
+                </div>
+                <div class="intro-card">
+                    <h4>🔬 Investigación</h4>
+                    <p>Los arqueólogos continúan descubriendo nuevos tableros antiguos en excavaciones [[15]]</p>
+                </div>
+                <div class="intro-card">
+                    <h4>🌐 Globalización</h4>
+                    <p>Un juego que nació en Egipto hace 3,300 años ahora se juega en todos los continentes</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 12: GALERÍA ===== -->
+    <div id="galeria" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('galeria')">×</button>
+            <div class="modal-header">
+                <h2>🖼️ Galería Histórica</h2>
+            </div>
+            
+            <p style="margin-bottom: 25px; text-align: center;">
+                Colección visual del Tres en Raya y su contexto histórico egipcio. 
+                <em> </em>
+            </p>
+
+            <div class="gallery-grid">
+                <!-- Imagen 1 -->
+                <img src="img/extracted/tres-en-raya-09.webp"
+                    class="img-full" alt="..."
+                    onclick="openLB(this.src)"
+                    style="cursor:zoom-in;"
+                    class="gallery-item" loading="lazy" decoding="async">
+                    
+                    <div class="gallery-caption">Tablero original (1300 a.C.)</div>
+            </div>
+                <!-- Imagen 2 -->
+                <img src="img/extracted/tres-en-raya-10.webp"
+                    class="img-full" alt="..."
+                    onclick="openLB(this.src)"
+                    style="cursor:zoom-in;"
+                    class="gallery-item" loading="lazy" decoding="async">
+                    
+                    <div class="gallery-caption">Piezas Egipcia</div>
+                </>
+                <!-- Imagen 3 -->
+                <img src="img/extracted/tres-en-raya-11.webp"
+                class="img-full" alt="..."
+                    onclick="openLB(this.src)"
+                        style="cursor:zoom-in;" loading="lazy" decoding="async">
+                    <div class="gallery-item">
+                    
+                    <div class="gallery-caption">Templo de Kurna, Luxor</div>
+                </div>
+                <!-- Imagen 4 -->
+
+                <img src="img/extracted/tres-en-raya-12.webp"
+                class="img-full" alt="..."
+                    onclick="openLB(this.src)"
+                        style="cursor:zoom-in;" loading="lazy" decoding="async">
+                    <div class="gallery-item">
+                    
+                    <div class="gallery-caption">Cinceles y mazos de cobre</div>
+                </div>
+                <!-- Imagen 5 -->
+                <img src="img/extracted/tres-en-raya-13.webp"
+                class="img-full" alt="..."
+                    onclick="openLB(this.src)"
+                    style="cursor:zoom-in;" loading="lazy" decoding="async">
+                <div class="gallery-item">
+                    
+                    <div class="gallery-caption">Escritura de la época</div>
+                </div>
+                <!-- Imagen 6 -->
+                 <img src="img/extracted/tres-en-raya-14.webp"
+                 class="img-full" alt="..."
+                    onclick="openLB(this.src)"
+                    style="cursor:zoom-in;" loading="lazy" decoding="async">
+                <div class="gallery-item">
+                    
+                    <div class="gallery-caption">De Egipto a la era digital</div>
+                </div>
+                <!-- Imagen 7 -->
+                <img src="img/extracted/tres-en-raya-15.webp"
+                class="img-full" alt="..."
+                    onclick="openLB(this.src)"
+                    style="cursor:zoom-in;" loading="lazy" decoding="async"> 
+                <div class="gallery-item">
+                    
+                    <div class="gallery-caption">Uso educativo moderno</div>
+                </div>
+                <!-- Imagen 8 -->
+                 <img src="img/extracted/tres-en-raya-16.webp"
+                 class="img-full" alt="..."
+                    onclick="openLB(this.src)"
+                    style="cursor:zoom-in;" loading="lazy" decoding="async">
+                <div class="gallery-item">
+                    
+                    <div class="gallery-caption">Interfaz del proyecto actual</div>
+                </div>
+            </div>
+
+            
+        </div>
+    </div>
+
+    <footer>
+        <p><strong>Proyecto Didáctico: Tres en Raya - Antiguo Egipto 1300 a.C.</strong></p>
+        <p>Una herramienta educativa interactiva para aprender historia, matemáticas y estrategia</p>
+        <p>© 2024 - Material educativo de libre uso para fines didácticos</p>
+        <p style="margin-top: 12px; font-size: 0.9rem; opacity: 0.9;">
+            💡 Presiona <strong>Escape</strong> o haz clic en <strong>✕</strong> para cerrar cualquier sección
+        </p>
+    </footer>
+
+    <script>
+        // ===== SISTEMA DE MODALES =====
+        function openModal(modalId) {
+            // Cerrar todos los modales primero
+            document.querySelectorAll('.modal-overlay').forEach(modal => {
+                modal.classList.remove('active');
+            });
+            
+            // Abrir el modal solicitado
+            const target = document.getElementById(modalId);
+            if(target) {
+                target.classList.add('active');
+                document.body.style.overflow = 'hidden'; // Prevenir scroll del body
+                
+                // Si es el simulador, asegurar que el juego esté inicializado
+                if(modalId === 'simulador') {
+                    initGameListeners();
+                }
+            }
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if(modal) {
+                modal.classList.remove('active');
+                document.body.style.overflow = ''; // Restaurar scroll
+            }
+        }
+
+        // Cerrar con tecla Escape
+        document.addEventListener('keydown', function(e) {
+            if(e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.active').forEach(modal => {
+                    modal.classList.remove('active');
+                });
+                document.body.style.overflow = '';
+            }
+        });
+
+        // Cerrar al hacer clic en el overlay (fuera del contenido)
+        document.querySelectorAll('.modal-overlay').forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if(e.target === this) {
+                    this.classList.remove('active');
+                    document.body.style.overflow = '';
+                }
+            });
+        });
+
+        // ===== CÓDIGO ORIGINAL DEL JUEGO (ADAPTADO) =====
+        let currentPlayer = 'X';
+        let gameBoard = ['', '', '', '', '', '', '', '', ''];
+        let gameActive = true;
+
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
+        ];
+
+        function initGameListeners() {
+            const cells = document.querySelectorAll('#simulador .cell');
+            const statusDisplay = document.getElementById('gameStatus');
+            
+            cells.forEach(cell => {
+                // Remover listeners previos para evitar duplicados
+                cell.replaceWith(cell.cloneNode(true));
+            });
+            
+            // Re-seleccionar después de clonar
+            const newCells = document.querySelectorAll('#simulador .cell');
+            newCells.forEach(cell => {
+                cell.addEventListener('click', handleCellClick);
+            });
+        }
+
+        function handleCellClick(e) {
+            const clickedCell = e.target;
+            const clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'));
+
+            if (gameBoard[clickedCellIndex] !== '' || !gameActive) return;
+
+            handleCellPlayed(clickedCell, clickedCellIndex);
+            handleResultValidation();
+        }
+
+        function handleCellPlayed(cell, index) {
+            gameBoard[index] = currentPlayer;
+            cell.textContent = currentPlayer;
+            cell.classList.add('taken', currentPlayer.toLowerCase());
+        }
+
+        function handleResultValidation() {
+            let roundWon = false;
+            let winningCombo = [];
+
+            for (let i = 0; i < winningConditions.length; i++) {
+                const [a, b, c] = winningConditions[i];
+                if (gameBoard[a] && gameBoard[a] === gameBoard[b] && gameBoard[a] === gameBoard[c]) {
+                    roundWon = true;
+                    winningCombo = [a, b, c];
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                const winner = currentPlayer === 'X' ? 'Piedras Oscuras (X)' : 'Piedras Claras (O)';
+                document.getElementById('gameStatus').innerHTML = `🎉 ¡Ganador: ${winner}!`;
+                document.getElementById('gameStatus').style.color = '#90EE90';
+                gameActive = false;
+                
+                winningCombo.forEach(index => {
+                    document.querySelectorAll('#simulador .cell')[index].classList.add('win-animation');
+                });
+                return;
+            }
+
+            if (!gameBoard.includes('')) {
+                document.getElementById('gameStatus').innerHTML = '🤝 ¡Empate! El Nilo se lleva la victoria';
+                document.getElementById('gameStatus').style.color = '#FFD700';
+                gameActive = false;
+                return;
+            }
+
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            const playerName = currentPlayer === 'X' ? 'Piedras Oscuras (X)' : 'Piedras Claras (O)';
+            document.getElementById('gameStatus').innerHTML = `Turno de: ${playerName}`;
+        }
+
+        function resetGame() {
+            gameActive = true;
+            currentPlayer = 'X';
+            gameBoard = ['', '', '', '', '', '', '', '', ''];
+            document.getElementById('gameStatus').innerHTML = 'Turno de: X (Piedras Oscuras)';
+            document.getElementById('gameStatus').style.color = '#f4e5c2';
+            
+            document.querySelectorAll('#simulador .cell').forEach(cell => {
+                cell.textContent = '';
+                cell.classList.remove('taken', 'x', 'o', 'win-animation');
+            });
+        }
+
+        function showRules() {
+            alert(`📜 REGLAS DEL TRES EN RAYA - 1300 a.C.
+
+🎯 Objetivo: Alinear tres piezas iguales
+
+📋 Cómo jugar:
+1. Los jugadores turnan para colocar sus piezas
+2. X usa piedras oscuras (como basalto)
+3. O usa piedras claras (como caliza)
+4. El primero en alinear 3 gana
+
+🏆 Combinaciones ganadoras:
+- 3 en línea horizontal
+- 3 en línea vertical  
+- 3 en línea diagonal
+
+🏛️ En el antiguo Egipto se usaban:
+- Guijarros del río Nilo
+- Semillas de diferentes colores
+- Tableros tallados en piedra`);
+        }
+
+        // Visualización 3D
+        let rotation = 0;
+        
+        function rotateBoard() {
+            rotation += 45;
+            const board3d = document.getElementById('board3d');
+            board3d.style.transform = `rotateX(60deg) rotateZ(${45 + rotation}deg)`;
+        }
+
+        function resetBoard3D() {
+            rotation = 0;
+            const board3d = document.getElementById('board3d');
+            board3d.style.transform = 'rotateX(60deg) rotateZ(45deg)';
+        }
+
+        // Animación de entrada para modales
+        document.querySelectorAll('.modal-overlay').forEach(modal => {
+            modal.addEventListener('transitionend', function() {
+                if(this.classList.contains('active')) {
+                    this.querySelector('.modal-content')?.classList.add('active');
+                }
+            });
+        });
+
+        // Inicialización al cargar
+        window.addEventListener('load', () => {
+            // No abrir ningún modal automáticamente
+            console.log('🎮 Tres en Raya - Antiguo Egipto: Proyecto cargado. Haz clic en el menú para explorar.');
+        });
+        // ── LIGHTBOX ──
+function openLB(src) {
+  document.getElementById('lb-img').src = src;
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLB() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeLB();
+});
+    </script>
+    <div id="lightbox" onclick="closeLB()">
+  <button id="lb-close" onclick="closeLB()">✕</button>
+  <img id="lb-img" src="" alt="" loading="lazy" decoding="async">
+</div>
+
+</body>
+</html>

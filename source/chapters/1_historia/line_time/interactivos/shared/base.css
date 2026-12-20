@@ -1,0 +1,181 @@
+/**
+ * interactivos/shared/base.css
+ * Estilos compartidos para componentes comunes de interactivos:
+ *   • Lightbox de imágenes y videos (con barra de navegación y atajos)
+ *   • Sistema de modales y superposiciones accesibles
+ *   • Scrollbars y resets comunes
+ */
+
+:root {
+  --lb-bg: rgba(0, 0, 0, 0.90);
+  --lb-panel: rgba(20, 25, 40, 0.95);
+  --lb-border: rgba(255, 255, 255, 0.15);
+  --lb-text: #ffffff;
+  --lb-accent: #00d4ff;
+  --lb-danger: #ef4444;
+}
+
+/* Lightbox genérico para imágenes y playlists de video */
+#lightbox {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--lb-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+}
+
+#lightbox.open {
+  display: flex;
+  animation: lbFadeIn .2s ease-out;
+}
+
+@keyframes lbFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes lbZoomIn {
+  from { transform: scale(0.95); opacity: 0.8; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+#lightbox img {
+  max-width: 95vw;
+  max-height: 90vh;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 0 40px rgba(0, 0, 0, .7);
+  animation: lbZoomIn .25s cubic-bezier(.34, 1.56, .64, 1) forwards;
+  cursor: pointer;
+}
+
+#lightbox video {
+  width: 92vw;
+  height: 92vh;
+  object-fit: contain;
+  animation: lbZoomIn .25s cubic-bezier(.34, 1.56, .64, 1) forwards;
+  display: block;
+  margin: 0 auto;
+}
+
+/* Botón cerrar esquina superior */
+#lb-close {
+  position: fixed;
+  top: 20px;
+  right: 26px;
+  color: var(--lb-text);
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+  background: rgba(255, 255, 255, .15);
+  border: 1px solid var(--lb-border);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  transition: background .2s, transform .2s;
+}
+
+#lb-close:hover {
+  background: rgba(255, 255, 255, .3);
+  transform: scale(1.08);
+}
+
+/* Hint o subtítulo flotante */
+#lb-hint {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(255, 255, 255, .8);
+  font-size: 0.9rem;
+  background: rgba(0, 0, 0, .55);
+  border: 1px solid var(--lb-border);
+  padding: 6px 18px;
+  border-radius: 20px;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+}
+
+/* Barra de navegación de videos */
+#lb-playlist-nav {
+  display: flex;
+  gap: 12px;
+  margin-top: 14px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.lb-nav-btn {
+  background: rgba(255, 255, 255, .15);
+  color: var(--lb-text);
+  border: 1px solid var(--lb-border);
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background .2s, transform .15s;
+}
+
+.lb-nav-btn:hover {
+  background: rgba(255, 255, 255, .28);
+  transform: translateY(-1px);
+}
+
+.lb-nav-btn.lb-nav-close {
+  background: rgba(239, 68, 68, .5);
+}
+
+.lb-nav-btn.lb-nav-close:hover {
+  background: rgba(239, 68, 68, .85);
+}
+
+/* Modales estándar */
+.shared-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.shared-modal-overlay.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.shared-modal-card {
+  max-width: 90vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  border: 1px solid var(--lb-border);
+  background: var(--lb-panel);
+  color: var(--lb-text);
+  padding: 2rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+  transform: scale(0.96);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.shared-modal-overlay.open .shared-modal-card {
+  transform: scale(1);
+}

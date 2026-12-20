@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SNARC 1951 - Simulador Didáctico de la Primera Red Neuronal</title>
+    <style>
+        :root {
+            --vacuum-glow: #ff6b35;
+            --analog-blue: #004e89;
+            --paper-white: #f5f5f0;
+            --circuit-gray: #2d3436;
+            --accent-gold: #fdcb6e;
+            --modal-overlay: rgba(0, 0, 0, 0.85);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: var(--paper-white);
+            color: var(--circuit-gray);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* ===== SISTEMA DE SECCIONES AISLADAS (MODALES) ===== */
+        .section-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--modal-overlay);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            padding: 20px;
+        }
+
+        .section-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .section-content {
+            background: var(--paper-white);
+            border: 4px solid var(--analog-blue);
+            border-radius: 15px;
+            max-width: 1100px;
+            max-height: 90vh;
+            width: 100%;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 
+                0 25px 80px rgba(0,0,0,0.6),
+                0 0 0 4px var(--vacuum-glow),
+                inset 0 0 60px rgba(255, 107, 53, 0.1);
+            transform: scale(0.95) translateY(20px);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            padding: 30px;
+        }
+
+        .section-modal.active .section-content {
+            transform: scale(1) translateY(0);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 2.5rem;
+            color: var(--circuit-gray);
+            background: none;
+            border: none;
+            cursor: pointer;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            z-index: 10;
+            font-weight: bold;
+        }
+
+        .close-btn:hover {
+            background: var(--vacuum-glow);
+            color: white;
+            transform: rotate(90deg);
+            box-shadow: 0 0 20px var(--vacuum-glow);
+        }
+
+        .section-header {
+            text-align: center;
+            padding-bottom: 20px;
+            border-bottom: 3px dashed var(--analog-blue);
+            margin-bottom: 25px;
+        }
+
+        .section-header h2 {
+            color: var(--analog-blue);
+            font-size: 2.2rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 2px 2px 0 var(--accent-gold);
+        }
+
+        /* Navegación Principal */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: rgba(45, 52, 54, 0.95);
+            color: white;
+            padding: 1rem;
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        nav a {
+            color: var(--accent-gold);
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+            font-weight: bold;
+            font-size: 0.9rem;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        nav a:hover {
+            border: 2px solid var(--vacuum-glow);
+            background: rgba(255, 107, 53, 0.2);
+            box-shadow: 0 0 15px var(--vacuum-glow);
+            transform: translateY(-2px);
+        }
+
+        /* Estilos base para contenido de secciones */
+        section {
+            padding: 20px;
+        }
+
+        h1, h2, h3 {
+            color: var(--analog-blue);
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            text-shadow: 3px 3px 0 var(--vacuum-glow);
+        }
+
+        p {
+            margin-bottom: 1rem;
+            text-align: justify;
+        }
+
+        /* Hero Section */
+        #inicio-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: linear-gradient(135deg, #2d3436 0%, #000000 100%);
+            color: white;
+            position: relative;
+            overflow: hidden;
+            border-radius: 10px;
+            padding: 40px 20px;
+        }
+
+        #inicio-content::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 50px,
+                rgba(255, 107, 53, 0.1) 50px,
+                rgba(255, 107, 53, 0.1) 51px
+            );
+            animation: scan 8s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(50px); }
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--accent-gold);
+            margin-top: 1rem;
+            z-index: 1;
+        }
+
+        /* Timeline Historia */
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+
+        .timeline-item {
+            margin: 40px 0;
+            padding: 20px;
+            background: white;
+            border-left: 4px solid var(--vacuum-glow);
+            box-shadow: 5px 5px 0 rgba(0,0,0,0.1);
+            position: relative;
+            transition: transform 0.3s;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .timeline-item:hover {
+            transform: translateX(10px);
+            box-shadow: 8px 8px 0 var(--vacuum-glow);
+        }
+
+        .year {
+            display: inline-block;
+            background: var(--analog-blue);
+            color: white;
+            padding: 5px 15px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            border-radius: 3px;
+        }
+
+        /* Hardware 3D Visualization */
+        .hardware-showcase {
+            perspective: 1000px;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin: 40px 0;
+        }
+
+        .vacuum-tube {
+            width: 80px;
+            height: 150px;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: float 4s ease-in-out infinite;
+            cursor: pointer;
+        }
+
+        .vacuum-tube:nth-child(even) {
+            animation-delay: 1s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotateY(0deg); }
+            50% { transform: translateY(-20px) rotateY(10deg); }
+        }
+
+        .tube-glass {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, rgba(255,255,255,0.3) 0%, rgba(255,107,53,0.2) 50%, rgba(0,0,0,0.8) 100%);
+            border: 2px solid rgba(255,255,255,0.5);
+            border-radius: 50% 50% 40% 40%;
+            position: relative;
+            box-shadow: 
+                inset 0 0 20px rgba(255,107,53,0.5),
+                0 0 30px rgba(255,107,53,0.3);
+        }
+
+        .tube-filament {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40%;
+            height: 60%;
+            background: linear-gradient(to top, #ff6b35, #ffd93d);
+            border-radius: 50%;
+            filter: blur(8px);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; transform: translateX(-50%) scale(1); }
+            50% { opacity: 1; transform: translateX(-50%) scale(1.1); box-shadow: 0 0 20px #ff6b35; }
+        }
+
+        .tube-base {
+            position: absolute;
+            bottom: -20px;
+            width: 60%;
+            height: 20px;
+            background: #2d3436;
+            left: 20%;
+            border-radius: 0 0 5px 5px;
+        }
+
+        .pin {
+            position: absolute;
+            bottom: -35px;
+            width: 4px;
+            height: 15px;
+            background: gold;
+        }
+
+        /* Planos/Diagramas */
+        .diagram-container {
+            background: white;
+            padding: 30px;
+            border: 2px solid var(--circuit-gray);
+            position: relative;
+            margin: 30px 0;
+            overflow: hidden;
+            border-radius: 10px;
+        }
+
+        .diagram-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .neuron-card {
+            background: #f8f9fa;
+            border: 2px solid var(--analog-blue);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 8px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .neuron-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,78,137,0.3);
+        }
+
+        .neuron-card::before {
+            content: 'NEURONA ' attr(data-id);
+            position: absolute;
+            top: -10px;
+            left: 10px;
+            background: var(--analog-blue);
+            color: white;
+            padding: 2px 10px;
+            font-size: 0.8rem;
+            border-radius: 3px;
+        }
+
+        .connection-line {
+            stroke: var(--circuit-gray);
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .active-path {
+            stroke: var(--vacuum-glow);
+            stroke-width: 3;
+            filter: drop-shadow(0 0 5px var(--vacuum-glow));
+        }
+
+        /* Simulador de Laberinto */
+        #simulador-content {
+            background: #1a1a1a;
+            color: #0f0;
+            border: 3px solid var(--vacuum-glow);
+            border-radius: 10px;
+        }
+
+        #simulador-content h2 {
+            color: var(--vacuum-glow);
+            text-align: center;
+        }
+
+        .simulator-container {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .simulator-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        #maze-canvas {
+            background: #000;
+            border: 2px solid #333;
+            display: block;
+            margin: 0 auto;
+            box-shadow: 0 0 20px rgba(255,107,53,0.3);
+            border-radius: 5px;
+        }
+
+        .control-panel {
+            background: #2d3436;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--vacuum-glow);
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--accent-gold);
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            background: var(--vacuum-glow);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            width: 100%;
+            margin: 5px 0;
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+
+        .btn:hover {
+            background: var(--accent-gold);
+            color: black;
+            box-shadow: 0 0 15px var(--vacuum-glow);
+            transform: translateY(-2px);
+        }
+
+        .stats {
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            margin: 10px 0;
+            font-family: monospace;
+            border-left: 3px solid var(--vacuum-glow);
+            border-radius: 3px;
+        }
+
+        .synapse-weight {
+            display: inline-block;
+            width: 30px;
+            height: 10px;
+            background: linear-gradient(to right, #000, var(--vacuum-glow));
+            margin: 0 2px;
+            border: 1px solid #333;
+            border-radius: 2px;
+        }
+
+        /* Tooltip educativo */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            border-bottom: 2px dotted var(--vacuum-glow);
+            cursor: help;
+        }
+
+        .tooltip-content {
+            display: none;
+            position: absolute;
+            background: var(--circuit-gray);
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            width: 300px;
+            z-index: 100;
+            top: 100%;
+            left: 0;
+            border: 1px solid var(--vacuum-glow);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        .tooltip:hover .tooltip-content {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Galería de Imágenes */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .gallery-item {
+            background: white;
+            border: 2px solid var(--circuit-gray);
+            border-radius: 8px;
+            overflow: hidden;
+            transition: transform 0.3s;
+            cursor: pointer;
+        }
+
+        .gallery-item:hover {
+            transform: scale(1.03);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            display: block;
+            background: linear-gradient(135deg, var(--analog-blue), var(--circuit-gray));
+        }
+
+        .gallery-caption {
+            padding: 10px;
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        /* Algoritmo Section */
+        .algorithm-steps {
+            counter-reset: step-counter;
+            margin: 30px 0;
+        }
+
+        .algorithm-step {
+            counter-increment: step-counter;
+            position: relative;
+            padding-left: 60px;
+            margin-bottom: 25px;
+            min-height: 50px;
+        }
+
+        .algorithm-step::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 40px;
+            height: 40px;
+            background: var(--vacuum-glow);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 10px rgba(255, 107, 53, 0.4);
+        }
+
+        .code-block {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            border-left: 4px solid var(--accent-gold);
+            margin: 15px 0;
+        }
+
+        .code-block .keyword { color: #569cd6; }
+        .code-block .function { color: #dcdcaa; }
+        .code-block .string { color: #ce9178; }
+        .code-block .comment { color: #6a9955; }
+
+        /* Footer */
+        footer {
+            background: var(--circuit-gray);
+            color: white;
+            text-align: center;
+            padding: 40px 20px;
+            border-top: 5px solid var(--vacuum-glow);
+        }
+
+        .glitch {
+            animation: glitch 1s linear infinite;
+        }
+
+        @keyframes glitch {
+            2%, 64% { transform: translate(2px,0) skew(0deg); }
+            4%, 60% { transform: translate(-2px,0) skew(0deg); }
+            62% { transform: translate(0,0) skew(5deg); }
+        }
+
+        .interactive-demo {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border: 2px dashed var(--analog-blue);
+            border-radius: 8px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            margin: 10px 0;
+            accent-color: var(--vacuum-glow);
+        }
+
+        /* Placeholder para imágenes Base64 */
+       .img-placeholder {
+    display: inline-flex;              /* no ocupa todo el ancho */
+    width: fit-content;                /* se ajusta al contenido */
+    min-height: auto;                  /* elimina altura forzada */
+    
+    background: linear-gradient(135deg, var(--analog-blue) 0%, var(--circuit-gray) 100%);
+    border: 2px dashed var(--accent-gold); /* más fino */
+    border-radius: 8px;
+
+    align-items: center;
+    justify-content: center;
+
+    color: white;
+    text-align: center;
+
+    padding: 6px 10px;                 /* mucho más compacto */
+    margin: 10px auto;
+
+    font-size: 0.75rem;                /* texto más pequeño */
+    line-height: 1.2;
+
+    position: relative;
+    overflow: hidden;
+}
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .img-placeholder span {
+            position: relative;
+            z-index: 1;
+            background: rgba(0,0,0,0.6);
+            padding: 10px 15px;
+            border-radius: 5px;
+        }
+
+        /* Scrollbar personalizado */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--paper-white);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--analog-blue);
+            border-radius: 5px;
+            border: 2px solid var(--paper-white);
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--vacuum-glow);
+        }
+
+        /* Animación de entrada para contenido */
+        @keyframes contentFadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-content.active {
+            animation: contentFadeIn 0.5s ease-out forwards;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .section-content {
+                margin: 10px;
+                max-height: 95vh;
+                padding: 20px 15px;
+            }
+            
+            .section-header h2 {
+                font-size: 1.8rem;
+            }
+            
+            nav {
+                padding: 0.5rem;
+            }
+            
+            nav a {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.8rem;
+            }
+            
+            .hardware-showcase {
+                gap: 15px;
+            }
+            
+            .vacuum-tube {
+                width: 60px;
+                height: 120px;
+            }
+        }
+        /* ── LIGHTBOX ── */
+#lightbox {
+  display:none; position:fixed; inset:0; z-index:9999;
+  background:rgba(0,0,0,0.88); backdrop-filter:blur(8px);
+  align-items:center; justify-content:center; cursor:zoom-out;
+}
+#lightbox.open { display:flex; animation:fadeIn .2s; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+#lightbox img {
+  width:100vw;
+  height:100vh;
+  object-fit:contain;
+  border-radius:0;
+  box-shadow:none;
+  transform:scale(0.95);
+  animation:zoomIn .25s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes zoomIn { to{transform:scale(1)} }
+#lb-close {
+  position:fixed; top:20px; right:26px;
+  color:white; font-size:2rem; cursor:pointer;
+  background:rgba(255,255,255,.15); border:none;
+  width:46px; height:46px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+}
+#lb-close:hover { background:rgba(255,255,255,.25); }
+
+    </style>
+</head>
+<body>
+
+    <!-- NAVEGACIÓN PRINCIPAL -->
+    <nav>
+        <a onclick="openSection('inicio')">Inicio</a>
+        <a onclick="openSection('historia')">Historia</a>
+        <a onclick="openSection('entorno')">Entorno</a>
+        <a onclick="openSection('hardware')">Hardware</a>
+        <a onclick="openSection('planos')">Planos</a>
+        <a onclick="openSection('simulador')">Simulador</a>
+        <a onclick="openSection('simulador-didactico')">Sim. Didáctico</a>
+        <a onclick="openSection('algoritmo')">Algoritmo</a>
+        <a onclick="openSection('entorno-epoca')">Entorno Época</a>
+        <a onclick="openSection('legado')">Legado</a>
+        <a onclick="openSection('galeria')">Galería</a>
+    </nav>
+
+    <!-- ===== SECCIÓN 1: INICIO ===== -->
+    <div id="inicio" class="section-modal">
+        <div class="section-content">
+            <button class="close-btn" onclick="closeSection('inicio')">×</button>
+            <div class="section-header">
+                <h2>🚀 SNARC 1951</h2>
+                <p class="subtitle">Stochastic Neural Analog Reinforcement Calculator</p>
+            </div>
+            
+            <div id="inicio-content">
+                <h1 style="z-index: 1; font-size: 3.5rem; margin-bottom: 20px;">SNARC 1951</h1>
+                <p class="subtitle" style="font-size: 1.4rem;">Primera Red Neuronal Artificial en Hardware</p>
+                <div style="margin-top: 40px; z-index: 1; max-width: 700px;">
+                    <p style="font-size: 1.2rem; line-height: 1.9;">
+                        Descubre cómo <strong>Marvin Minsky</strong> y <strong>Dean Edmonds</strong> construyeron en 1951 
+                        el primer sistema capaz de <span class="glitch" style="color: var(--vacuum-glow); font-weight: bold;">aprender</span> 
+                        mediante refuerzo estocástico utilizando 40 tubos de vacío.
+                    </p>
+                    <p style="margin-top: 20px; font-size: 1rem; opacity: 0.9;">
+                        Una máquina pionera que sentó las bases del Machine Learning moderno, 
+                        décadas antes de que existieran las computadoras digitales accesibles.
+                    </p>
+                </div>
+                <div style="margin-top: 40px; z-index: 1;">
+                    <button class="btn" onclick="openSection('simulador')" style="padding: 15px 40px; font-size: 1.1rem;">
+                        ▶ Probar Simulador Interactivo
+                    </button>
+                </div>
+            </div>
+
+            <!-- 🖼️ IMAGEN 1: Placeholder Base64 para Hero Image -->
+            <!-- 
+            INSTRUCCIONES: Reemplaza este div con tu imagen en Base64
+            Ejemplo: <img src="../assets/img/SNARC (1951)El Stochastic Neural Analog Reinforcement Calculator.avif" alt="SNARC Original" style="width:100%; border-radius:10px; margin-top:20px;" loading="lazy" decoding="async">
+             -->
+
+            <img src="img/extracted/snarc-01.webp" class="img-full" alt="..."
+                onclick="openLB(this.src)"
+                style="width:85%; cursor:zoom-in;"  loading="lazy" decoding="async">
+                        
+                         
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 2: HISTORIA ===== -->
+    <div id="historia" class="section-modal">
+        <div class="section-content">
+            <button class="close-btn" onclick="closeSection('historia')">×</button>
+            <div class="section-header">
+                <h2>📜 Historia del Proyecto</h2>
+            </div>
+            
+            <div class="timeline">
+                <div class="timeline-item">
+                    <span class="year">1951</span>
+                    <h3>Concepción en Princeton</h3>
+                    <p>
+                        <strong>Marvin Minsky</strong>, estudiante de doctorado en Princeton, 
+                        colabora con <strong>Dean Edmonds</strong> para construir una máquina 
+                        que simule el comportamiento del cerebro humano. No existían computadoras 
+                        digitales accesibles, por lo que debieron construir hardware analógico especializado.
+                    </p>
+                    <div class="tooltip">
+                        ¿Por qué tubos de vacío?
+                        <div class="tooltip-content">
+                            Los tubos de vacío actuaban como válvulas controladoras de voltaje, 
+                            similar a cómo las neuronas controlan el flujo de señales eléctricas. 
+                            Cada tubo representaba una neurona con umbral de activación ajustable.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="timeline-item">
+                    <span class="year">Principio</span>
+                    <h3>El Problema del Laberinto</h3>
+                    <p>
+                        El SNARC fue diseñado para resolver un problema específico: 
+                        <strong>aprender a salir de un laberinto</strong>. La máquina debía 
+                        encontrar el camino óptimo mediante ensayo y error, reforzando las 
+                        conexiones sinápticas que llevaron al éxito.
+                    </p>
+                </div>
+
+                <div class="timeline-item">
+                    <span class="year">Innovación</span>
+                    <h3>Aprendizaje por Refuerzo</h3>
+                    <p>
+                        A diferencia de las computadoras programables de la época, el SNARC 
+                        modificaba sus propios parámetros internos (<em>pesos sinápticos</em>) 
+                        basándose en el éxito o fracaso de sus intentos previos. Este fue el 
+                        primer caso de <strong>machine learning</strong> implementado en hardware.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 🖼️ IMAGEN 2: Placeholder Base64 para Timeline Visual -->
+            <!-- 
+            INSTRUCCIONES: Reemplaza este div con tu imagen en Base64
+            Ejemplo: <img src="../assets/img/SNARC (1951)El Stochastic Neural Analog Reinforcement Calculator.avif" alt="Línea de tiempo SNARC" style="width:100%; border-radius:10px; margin-top:20px;" loading="lazy" decoding="async">
+            -->
+            <img src="img/extracted/snarc-02.webp" class="img-full" alt="..."
+                onclick="openLB(this.src)"
+                style="width:85%; cursor:zoom-in;" loading="lazy" decoding="async">
+            
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 3: ENTORNO ===== -->
+    <div id="entorno" class="section-modal">
+        <div class="section-content">
+            <button class="close-btn" onclick="closeSection('entorno')">×</button>
+            <div class="section-header">
+                <h2>🎓 Entorno Académico</h2>
+            </div>
+            
+            <div class="diagram-container">
+                <h3>Contexto: Universidad de Princeton, 1951</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 20px;">
+                    <div class="neuron-card" data-id="01">
+                        <h4>El Departamento de Matemáticas</h4>
+                        <p>Princeton era un centro de investigación pionero en teoría de la computación. Von Neumann trabajaba en el IAS cercano.</p>
+                    </div>
+                    <div class="neuron-card" data-id="02">
+                        <h4>Limitaciones Técnicas</h4>
+                        <p>No existían lenguajes de programación ni memoria digital accesible. Todo debía cablearse físicamente.</p>
+                    </div>
+                    <div class="neuron-card" data-id="03">
+                        <h4>Influencias Teóricas</h4>
+                        <p>McCulloch y Pitts (1943) habían propuesto modelos matemáticos de neuronas. Minsky buscó implementarlos físicamente.</p>
+                    </div>
+                    <div class="neuron-card" data-id="04">
+                        <h4>Recursos Disponibles</h4>
+                        <p>40 tubos de vacío, resistencias, capacitores, y un generador de números aleatorios basado en ruido electrónico.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="interactive-demo">
+                <h3>Comparativa: SNARC vs Computadoras Modernas</h3>
+                <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+                    <tr style="background: var(--analog-blue); color: white;">
+                        <th style="padding: 10px; border: 1px solid #333;">Característica</th>
+                        <th style="padding: 10px; border: 1px solid #333;">SNARC (1951)</th>
+                        <th style="padding: 10px; border: 1px solid #333;">Computadora Actual</th>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Neuronas</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">40 (físicas)</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Millones (simuladas)</td>
+                    </tr>
+                    <tr style="background: #f0f0f0;">
+                        <td style="padding: 10px; border: 1px solid #ccc;">Tecnología</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Tubos de vacío analógicos</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Transistores digitales (nm)</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Programación</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Cableado físico + ajuste de potenciómetros</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Software flexible</td>
+                    </tr>
+                    <tr style="background: #f0f0f0;">
+                        <td style="padding: 10px; border: 1px solid #ccc;">Aprendizaje</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Refuerzo estocástico analógico</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Backpropagation, gradient descent</td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- 🖼️ IMAGEN 3: Placeholder Base64 para Entorno Princeton -->
+            <!-- 
+            INSTRUCCIONES: Reemplaza este div con tu imagen en Base64
+            Ejemplo: <img src="../assets/img/SNARC (1951)El Stochastic Neural Analog Reinforcement Calculator.avif" alt="Princeton 1951" style="width:100%; border-radius:10px; margin-top:20px;" loading="lazy" decoding="async">
+            -->
+            <img src="img/extracted/snarc-03.webp" class="img-full" alt="..."
+                onclick="openLB(this.src)"
+                style="width:65%; cursor:zoom-in;" loading="lazy" decoding="async">
+            
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 4: HARDWARE ===== -->
+    <div id="hardware" class="section-modal">
+        <div class="section-content">
+            <button class="close-btn" onclick="closeSection('hardware')">×</button>
+            <div class="section-header">
+                <h2>🔧 Hardware: Anatomía del SNARC</h2>
+            </div>
+            
+            <p style="margin-bottom: 30px;">
+                El SNARC utilizaba <strong>40 tubos de vacío</strong> organizados en una red 
+                conectada aleatoriamente. Cada tubo representaba una neurona artificial con 
+                propiedades ajustables:
+            </p>
+
+            <div class="hardware-showcase">
+                <!-- Visualización 3D de tubos -->
+                <div class="vacuum-tube" onclick="animateTube(this)">
+                    <div class="tube-glass">
+                        <div class="tube-filament"></div>
+                    </div>
+                    <div class="tube-base"></div>
+                    <div class="pin" style="left: 20%;"></div>
+                    <div class="pin" style="left: 50%;"></div>
+                    <div class="pin" style="left: 80%;"></div>
+                </div>
+                <div class="vacuum-tube" onclick="animateTube(this)">
+                    <div class="tube-glass">
+                        <div class="tube-filament"></div>
+                    </div>
+                    <div class="tube-base"></div>
+                    <div class="pin" style="left: 20%;"></div>
+                    <div class="pin" style="left: 50%;"></div>
+                    <div class="pin" style="left: 80%;"></div>
+                </div>
+                <div class="vacuum-tube" onclick="animateTube(this)">
+                    <div class="tube-glass">
+                        <div class="tube-filament"></div>
+                    </div>
+                    <div class="tube-base"></div>
+                    <div class="pin" style="left: 20%;"></div>
+                    <div class="pin" style="left: 50%;"></div>
+                    <div class="pin" style="left: 80%;"></div>
+                </div>
+                <div class="vacuum-tube" onclick="animateTube(this)">
+                    <div class="tube-glass">
+                        <div class="tube-filament"></div>
+                    </div>
+                    <div class="tube-base"></div>
+                    <div class="pin" style="left: 20%;"></div>
+                    <div class="pin" style="left: 50%;"></div>
+                    <div class="pin" style="left: 80%;"></div>
+                </div>
+                <div class="vacuum-tube" onclick="animateTube(this)">
+                    <div class="tube-glass">
+                        <div class="tube-filament"></div>
+                    </div>
+                    <div class="tube-base"></div>
+                    <div class="pin" style="left: 20%;"></div>
+                    <div class="pin" style="left: 50%;"></div>
+                    <div class="pin" style="left: 80%;"></div>
+                </div>
+            </div>
+
+            <div style="background: #fff; padding: 20px; border: 2px solid var(--circuit-gray); margin-top: 30px; border-radius: 10px;">
+                <h3>Componentes Principales:</h3>
+                <ul style="list-style: none; padding: 0;">
+                    <li style="padding: 10px; border-bottom: 1px solid #eee;">
+                        <strong>🔴 Neuronas (Tubos de Vacío):</strong> 
+                        Amplificadores de voltaje que se activan cuando la suma de entradas supera un umbral.
+                    </li>
+                    <li style="padding: 10px; border-bottom: 1px solid #eee;">
+                        <strong>⚡ Generador de Ruido:</strong> 
+                        Proporciona aleatoriedad para el comportamiento estocástico (exploración del laberinto).
+                    </li>
+                    <li style="padding: 10px; border-bottom: 1px solid #eee;">
+                        <strong>🎚️ Potenciómetros:</strong> 
+                        Resistencias variables que almacenan los "pesos" sinápticos, ajustables manualmente o por motores.
+                    </li>
+                    <li style="padding: 10px;">
+                        <strong>🧠 Memoria de Refuerzo:</strong> 
+                        Circuitos que incrementan la conductancia de conexiones exitosas mediante relés electromecánicos.
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 🖼️ IMAGEN 4: Placeholder Base64 para Diagrama de Hardware -->
+            <!-- 
+            INSTRUCCIONES: Reemplaza este div con tu imagen en Base64
+            Ejemplo: <img src="../assets/img/SNARC (1951)El Stochastic Neural Analog Reinforcement Calculator.avif" alt="Esquema hardware SNARC" style="width:100%; border-radius:10px; margin-top:20px;" loading="lazy" decoding="async">
+            -->
+            <img src="img/extracted/snarc-04.webp" class="img-full" alt="..."
+                onclick="openLB(this.src)"
+                style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+            
+                     
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 5: PLANOS Y ESQUEMAS ===== -->
+    <div id="planos" class="section-modal">
+        <div class="section-content">
+            <button class="close-btn" onclick="closeSection('planos')">×</button>
+            <div class="section-header">
+                <h2>📐 Planos Didácticos y Arquitectura</h2>
+            </div>
+            
+            <div class="diagram-container">
+                <svg viewBox="0 0 800 400" style="width: 100%; height: auto; background: #f8f9fa;">
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                            <polygon points="0 0, 10 3, 0 6" fill="#2d3436" />
+                        </marker>
+                    </defs>
+                    
+                    <!-- Capa de entrada -->
+                    <text x="50" y="30" font-family="monospace" font-size="14" fill="#004e89">CAPA DE ENTRADA (Sensores)</text>
+                    <circle cx="100" cy="80" r="20" fill="#fdcb6e" stroke="#2d3436" stroke-width="2"/>
+                    <text x="90" y="85" font-size="10">I1</text>
+                    <circle cx="100" cy="150" r="20" fill="#fdcb6e" stroke="#2d3436" stroke-width="2"/>
+                    <text x="90" y="155" font-size="10">I2</text>
+                    <circle cx="100" cy="220" r="20" fill="#fdcb6e" stroke="#2d3436" stroke-width="2"/>
+                    <text x="90" y="225" font-size="10">I3</text>
+
+                    <!-- Capa oculta -->
+                    <text x="350" y="30" font-family="monospace" font-size="14" fill="#004e89">RED INTERNA (40 neuronas)</text>
+                    <circle cx="400" cy="80" r="25" fill="#ff6b35" stroke="#2d3436" stroke-width="2" opacity="0.8"/>
+                    <circle cx="400" cy="150" r="25" fill="#ff6b35" stroke="#2d3436" stroke-width="2" opacity="0.8"/>
+                    <circle cx="400" cy="220" r="25" fill="#ff6b35" stroke="#2d3436" stroke-width="2" opacity="0.8"/>
+                    <circle cx="400" cy="290" r="25" fill="#ff6b35" stroke="#2d3436" stroke-width="2" opacity="0.8"/>
+
+                    <!-- Capa de salida -->
+                    <text x="650" y="30" font-family="monospace" font-size="14" fill="#004e89">CAPA DE SALIDA (Motores)</text>
+                    <circle cx="700" cy="100" r="20" fill="#74b9ff" stroke="#2d3436" stroke-width="2"/>
+                    <text x="690" y="105" font-size="10">M1</text>
+                    <circle cx="700" cy="200" r="20" fill="#74b9ff" stroke="#2d3436" stroke-width="2"/>
+                    <text x="690" y="205" font-size="10">M2</text>
+
+                    <!-- Conexiones con pesos variables -->
+                    <line x1="120" y1="80" x2="375" y2="80" class="connection-line" stroke-width="3" id="w1"/>
+                    <line x1="120" y1="150" x2="375" y2="150" class="connection-line" stroke-width="1" id="w2"/>
+                    <line x1="120" y1="220" x2="375" y2="220" class="connection-line" stroke-width="2" id="w3"/>
+                    
+                    <line x1="425" y1="80" x2="680" y2="100" class="connection-line" stroke-width="2" id="w4"/>
+                    <line x1="425" y1="150" x2="680" y2="100" class="connection-line" stroke-width="3" id="w5"/>
+                    <line x1="425" y1="220" x2="680" y2="200" class="connection-line" stroke-width="1" id="w6"/>
+                    <line x1="425" y1="290" x2="680" y2="200" class="connection-line" stroke-width="2" id="w7"/>
+
+                    <!-- Leyenda -->
+                    <text x="50" y="350" font-size="12" fill="#666">Grosor de línea = Peso sináptico</text>
+                    <line x1="50" y1="360" x2="100" y2="360" stroke="#ff6b35" stroke-width="4"/>
+                    <line x1="120" y1="360" x2="170" y2="360" stroke="#ff6b35" stroke-width="1"/>
+                </svg>
+            </div>
+
+            <div class="diagram-grid">
+                <div class="neuron-card" data-id="05">
+                    <h4>Arquitectura Aleatoria</h4>
+                    <p>Las conexiones entre neuronas no eran totalmente programadas, sino que tenían un componente aleatorio que permitía explorar diferentes estrategias.</p>
+                </div>
+                <div class="neuron-card" data-id="06">
+                    <h4>Refuerzo Hebbiano</h4>
+                    <p>Cuando el agente llegaba al objetivo, las conexiones activadas en ese momento se reforzaban (aumentaba su conductancia).</p>
+                </div>
+            </div>
+
+            <!-- 🖼️ IMAGEN 5: Placeholder Base64 para Plano Arquitectónico -->
+            <!-- 
+            INSTRUCCIONES: Reemplaza este div con tu imagen en Base64
+            Ejemplo: <img src="../assets/img/SNARC (1951)El Stochastic Neural Analog Reinforcement Calculator.avif" alt="Plano arquitectónico SNARC" style="width:100%; border-radius:10px; margin-top:20px;" loading="lazy" decoding="async">
+            -->
+            <img src="img/extracted/snarc-05.webp" class="img-full" alt="..."
+                onclick="openLB(this.src)"
+                style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+                <div class="img-placeholder">
+                  <div style="display:inline-block; padding:4px 6px; font-size:12px; max-width:200px;">
+                       <small> Plano original: Diseño arquitectónico de la red neuronal de 40 nodos<br>
+                       </small>
+                  </div>
+                            
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 6: SIMULADOR ===== -->
+    <div id="simulador" class="section-modal">
+        <div class="section-content" id="simulador-content">
+            <button class="close-btn" onclick="closeSection('simulador')" style="color: var(--vacuum-glow);">×</button>
+            <div class="section-header">
+                <h2 style="color: var(--vacuum-glow);">🎮 Simulador de Laberinto</h2>
+            </div>
+            <p style="text-align: center; color: #aaa; margin-bottom: 20px;">
+                Experimenta cómo el SNARC aprendía a resolver el laberinto mediante refuerzo estocástico
+            </p>
+
+            <div class="simulator-container">
+                <div>
+                    <canvas id="maze-canvas" width="500" height="500"></canvas>
+                    <div style="text-align: center; margin-top: 10px; color: #666; font-size: 0.9rem;">
+                        Laberinto virtual basado en los experimentos de Minsky (1951)
+                    </div>
+                </div>
+
+                <div class="control-panel">
+                    <h3 style="color: var(--vacuum-glow); margin-bottom: 20px;">Panel de Control</h3>
+                    
+                    <div class="control-group">
+                        <label>Velocidad de Simulación</label>
+                        <input type="range" id="speed" min="1" max="100" value="50">
+                    </div>
+
+                    <div class="control-group">
+                        <label>Tasa de Aprendizaje (α)</label>
+                        <input type="range" id="learning-rate" min="1" max="100" value="30">
+                        <div style="font-size: 0.8rem; color: #888;">
+                            Qué tanto se refuerzan las conexiones exitosas
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Exploración vs Explotación</label>
+                        <input type="range" id="epsilon" min="0" max="100" value="40">
+                        <div style="font-size: 0.8rem; color: #888;">
+                            Equilibrio entre probar caminos nuevos vs usar lo aprendido
+                        </div>
+                    </div>
+
+                    <button class="btn" onclick="startSimulation()">▶ Iniciar Aprendizaje</button>
+                    <button class="btn" onclick="resetSimulation()" style="background: #e74c3c;">↺ Reiniciar Red</button>
+                    <button class="btn" onclick="stepSimulation()" style="background: #3498db;">⏭ Paso a Paso</button>
+
+                    <div class="stats">
+                        <strong>Estadísticas:</strong><br>
+                        Intentos: <span id="attempts">0</span><br>
+                        Éxitos: <span id="successes">0</span><br>
+                        Tasa éxito: <span id="success-rate">0%</span><br>
+                        <br>
+                        <strong>Pesos Sinápticos:</strong><br>
+                        <div id="weights-viz" style="margin-top: 10px;">
+                            <!-- Se llenará dinámicamente -->
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 20px; padding: 10px; background: rgba(0,0,0,0.3); border-radius: 5px; font-size: 0.85rem;">
+                        <strong style="color: var(--accent-gold);">Cómo funciona:</strong><br>
+                        1. El punto verde explora el laberinto<br>
+                        2. Si llega a la meta (rojo), refuerza el camino<br>
+                        3. Los pesos gruesos = caminos preferidos<br>
+                        4. Converge hacia la ruta óptima
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 7: SIMULADOR DIDÁCTICO ===== -->
+    <div id="simulador-didactico" class="section-modal">
+        <div class="section-content">
+            <button class="close-btn" onclick="closeSection('simulador-didactico')">×</button>
+            <div class="section-header">
+                <h2>🎓 Simulador Didáctico Explicado</h2>
+            </div>
+            
+            <p style="margin-bottom: 25px;">
+                Esta sección desglosa pedagógicamente cada componente del simulador para fines educativos.
+                Ideal para estudiantes de ciencias de la computación, inteligencia artificial e historia de la tecnología.
+            </p>
+
+            <div class="diagram-grid">
+                <div class="neuron-card" data-id="EDU-01">
+                    <h4>🧭 Agente de Aprendizaje</h4>
+                    <p>Representa al "cerebro" del SNARC. Toma decisiones basadas en los pesos sinápticos actuales y la aleatoriedad controlada (ε-greedy).</p>
+                </div>
+                <div class="neuron-card" data-id="EDU-02">
+                    <h4>⚖️ Función de Refuerzo</h4>
+                    <p>Cuando el agente alcanza la meta, se aplica: <code>w<sub>nuevo</sub> = w<sub>viejo</sub> + α × (1 - w<sub>viejo</sub>)</code>, donde α es la tasa de aprendizaje.</p>
+                </div>
+                <div class="neuron-card" data-id="EDU-03">
+                    <h4>🎲 Componente Estocástico</h4>
+                    <p>El generador de ruido electrónico original se simula con <code>Math.random()</code>. Permite exploración inicial antes de converger.</p>
+                </div>
+                <div class="neuron-card" data-id="EDU-04">
+                    <h4>📊 Visualización de Pesos</h4>
+                    <p>El grosor y opacidad de las líneas en el laberinto representan la "fuerza" de cada conexión sináptica aprendida.</p>
+                </div>
+            </div>
+
+            <div class="interactive-demo" style="margin-top: 30px;">
+                <h3>🔬 Experimento Didáctico Sugerido</h3>
+                <ol style="margin-left: 20px; margin-top: 15px;">
+                    <li style="margin-bottom: 10px;">Establece α = 100% y ε = 0% → Observa convergencia rápida pero posible sobreajuste.</li>
+                    <li style="margin-bottom: 10px;">Establece α = 10% y ε = 80% → Observa exploración prolongada y aprendizaje más robusto.</li>
+                    <li style="margin-bottom: 10px;">Reinicia y compara: ¿Cuántos intentos necesita cada configuración para encontrar la ruta óptima?</li>
+                </ol>
+                <p style="margin-top: 15px; font-style: italic; color: var(--analog-blue);">
+                    💡 Este ejercicio ilustra el trade-off fundamental en Machine Learning: 
+                    <strong>exploración vs explotación</strong>.
+                </p>
+            </div>
+
+            <!-- 🖼️ IMAGEN 6: Placeholder Base64 para Interfaz Didáctica -->
+            <!-- 
+            INSTRUCCIONES: Reemplaza este div con tu imagen en Base64
+            Ejemplo: <img src="../assets/img/SNARC (1951)El Stochastic Neural Analog Reinforcement Calculator.avif" alt="Interfaz didáctica" style="width:100%; border-radius:10px; margin-top:20px;" loading="lazy" decoding="async">
+            -->
+            <img src="img/extracted/snarc-06.webp" class="img-full" alt="..."
+                onclick="openLB(this.src)"
+                style="width:75%; cursor:zoom-in;" loading="lazy" decoding="async">
+                <div class="img-placeholder">
+                <div style="display:inline-block; padding:4px 6px; font-size:12px; max-width:200px;">
+                  <small> Captura educativa: Interfaz del simulador con anotaciones pedagógicas<br>
+                  </small>
+                </div>
+               
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 8: ALGORITMO ===== -->
+    <div id="algoritmo" class="section-modal">
+        <div class="section-content">
+            <button class="close-btn" onclick="closeSection('algoritmo')">×</button>
+            <div class="section-header">
+                <h2>⚙️ Algoritmo de Aprendizaje</h2>
+            </div>
+            
+            <p style="margin-bottom: 25px;">
+                El núcleo del SNARC implementaba una versión hardware del <strong>aprendizaje por refuerzo estocástico</strong>. 
+                A continuación, su lógica fundamental desglosada paso a paso:
+            </p>
+
+            <div class="algorithm-steps">
+                <div class="algorithm-step">
+                    <h4>Inicialización Aleatoria</h4>
+                    <p>Todos los pesos sinápticos <code>w<sub>ij</sub></code> se inicializan con valores aleatorios en [0, 1], simulando la "tabula rasa" neuronal.</p>
+                </div>
+                <div class="algorithm-step">
+                    <h4>Selección de Acción (ε-greedy)</h4>
+                    <p>En cada estado, el agente elige:</p>
+                    <div class="code-block">
+                        <span class="keyword">if</span> (<span class="function">random</span>() &lt; ε) {<br>
+                        &nbsp;&nbsp;<span class="comment">// Exploración: acción aleatoria</span><br>
+                        &nbsp;&nbsp;acción = <span class="function">random_choice</span>(acciones_disponibles);<br>
+                        } <span class="keyword">else</span> {<br>
+                        &nbsp;&nbsp;<span class="comment">// Explotación: mejor acción conocida</span><br>
+                        &nbsp;&nbsp;acción = <span class="function">argmax</span>(pesos[estado_actual]);<br>
+                        }
+                    </div>
+                </div>
+                <div class="algorithm-step">
+                    <h4>Ejecución y Observación</h4>
+                    <p>El agente ejecuta la acción y observa el nuevo estado. Si alcanza la meta, se dispara la señal de refuerzo.</p>
+                </div>
+                <div class="algorithm-step">
+                    <h4>Actualización de Pesos (Regla de Refuerzo)</h4>
+                    <div class="code-block">
+                        <span class="comment">// Para cada conexión usada en el camino exitoso:</span><br>
+                        w<sub>nuevo</sub> = w<sub>viejo</sub> + α × (1 - w<sub>viejo</sub>) × recompensa<br><br>
+                        <span class="comment">// Donde:</span><br>
+                        <span class="comment">// α = tasa de aprendizaje (0 &lt; α ≤ 1)</span><br>
+                        <span class="comment">// recompensa = 1 si éxito, 0 si fracaso</span>
+                    </div>
+                </div>
+                <div class="algorithm-step">
+                    <h4>Convergencia</h4>
+                    <p>Tras múltiples episodios, los pesos convergen hacia una política óptima: el agente "aprende" el camino más corto.</p>
+                </div>
+            </div>
+
+            <div class="interactive-demo" style="margin-top: 30px;">
+                <h3>📐 Pseudocódigo Completo</h3>
+                <div class="code-block" style="font-size: 0.85rem;">
+                    <span class="keyword">function</span> <span class="function">SNARC_Learn</span>(laberinto, episodios, α, ε):<br>
+                    &nbsp;&nbsp;inicializar_pesos_aleatorios()<br>
+                    &nbsp;&nbsp;<span class="keyword">for</span> episodio <span class="keyword">in</span> <span class="function">range</span>(episodios):<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;estado = estado_inicial<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;camino = [estado]<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">while</span> <span class="keyword">not</span> es_meta(estado) <span class="keyword">and</span> <span class="function">len</span>(camino) &lt; MAX_PASOS:<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;acción = seleccionar_acción(estado, ε)<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;estado = ejecutar_acción(estado, acción)<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;camino.append(estado)<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">if</span> es_meta(estado):<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;reforzar_camino(camino, α)<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;registrar_éxito()<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">else</span>:<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;registrar_fracaso()<br>
+                    &nbsp;&nbsp;retornar pesos_finales
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 9: ENTORNO DE LA ÉPOCA ===== -->
+    <div id="entorno-epoca" class="section-modal">
+        <div class="section-content">
+            <button class="close-btn" onclick="closeSection('entorno-epoca')">×</button>
+            <div class="section-header">
+                <h2>🕰️ Entorno Tecnológico de 1951</h2>
+            </div>
+            
+            <p style="margin-bottom: 25px;">
+                Para apreciar la magnitud del logro de Minsky y Edmonds, es esencial comprender 
+                el contexto tecnológico de la época:
+            </p>
+
+            <div class="diagram-grid">
+                <div class="neuron-card" data-id="EP-01">
+                    <h4>💻 Computación en 1951</h4>
+                    <p>• ENIAC (1946): 18,000 tubos, 30 toneladas, 160 kW<br>
+                    • UNIVAC I (1951): Primera computadora comercial<br>
+                    • Sin lenguajes de alto nivel: programación en cableado o ensamblador</p>
+                </div>
+                <div class="neuron-card" data-id="EP-02">
+                    <h4>🔬 Neurociencia de la Época</h4>
+                    <p>• Modelo McCulloch-Pitts (1943): primera formalización matemática de neurona<br>
+                    • Teoría Hebbiana (1949): "Neuronas que disparan juntas, se conectan juntas"<br>
+                    • Sin conocimiento de plasticidad sináptica molecular</p>
+                </div>
+                <div class="neuron-card" data-id="EP-03">
+                    <h4>⚡ Electrónica Analógica</h4>
+                    <p>• Tubos de vacío: frágiles, calientes, consumo elevado<br>
+                    • Potenciómetros motorizados: memoria "analógica" ajustable<br>
+                    • Generadores de ruido: diodos de vacío para aleatoriedad física</p>
+                </div>
+                <div class="neuron-card" data-id="EP-04">
+                    <h4>🎓 Cultura Académica</h4>
+                    <p>• Princeton: centro de la revolución computacional (Von Neumann, Turing)<br>
+                    • Interdisciplinariedad incipiente: matemáticos + ingenieros + psicólogos<br>
+                    • Financiación militar: DARPA precursora impulsaba investigación en IA</p>
+                </div>
+            </div>
+
+            <div class="interactive-demo" style="margin-top: 30px;">
+                <h3>📊 Comparativa de Recursos Computacionales</h3>
+                <table style="width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem;">
+                    <tr style="background: var(--analog-blue); color: white;">
+                        <th style="padding: 10px; border: 1px solid #333;">Sistema</th>
+                        <th style="padding: 10px; border: 1px solid #333;">Año</th>
+                        <th style="padding: 10px; border: 1px solid #333;">"Neuronas"</th>
+                        <th style="padding: 10px; border: 1px solid #333;">Memoria</th>
+                        <th style="padding: 10px; border: 1px solid #333;">Potencia</th>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border: 1px solid #ccc;"><strong>SNARC</strong></td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">1951</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">40 (analógicas)</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">Potenciómetros</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">~500 W</td>
+                    </tr>
+                    <tr style="background: #f0f0f0;">
+                        <td style="padding: 10px; border: 1px solid #ccc;"><strong>ENIAC</strong></td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">1946</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">0 (no neuronal)</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">20 palabras</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">160,000 W</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; border: 1px solid #ccc;"><strong>Smartphone Actual</strong></td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">2024</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">10⁹+ (simuladas)</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">128+ GB</td>
+                        <td style="padding: 10px; border: 1px solid #ccc;">~5 W</td>
+                    </tr>
+                </table>
+                <p style="margin-top: 15px; font-style: italic; color: var(--analog-blue);">
+                    💡 El SNARC logró aprendizaje automático con menos recursos que un reloj digital moderno.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 10: LEGADO ===== -->
+    <div id="legado" class="section-modal">
+        <div class="section-content">
+            <button class="close-btn" onclick="closeSection('legado')">×</button>
+            <div class="section-header">
+                <h2>🏛️ Legado e Importancia Histórica</h2>
+            </div>
+            
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 40px; border-radius: 10px; margin: 30px 0;">
+                <h3 style="color: white; margin-bottom: 20px;">Impacto en la Inteligencia Artificial</h3>
+                <p style="font-size: 1.1rem; line-height: 1.8;">
+                    Aunque el SNARC físico ya no existe (no se conservaron piezas), su concepto 
+                    revolucionó la IA. Fue el primer paso hacia las redes neuronales profundas 
+                    actuales (Deep Learning).
+                </p>
+            </div>
+
+            <div class="diagram-grid">
+                <div class="neuron-card" data-id="07">
+                    <h4>De SNARC a Perceptrón</h4>
+                    <p>El trabajo de Minsky inspiró el Perceptrón de Rosenblatt (1958) y eventualmente las redes neuronales modernas.</p>
+                </div>
+                <div class="neuron-card" data-id="08">
+                    <h4>Aprendizaje por Refuerzo</h4>
+                    <p>El concepto de recompensar acciones exitosas es la base del Reinforcement Learning usado hoy en AlphaGo, robots, y autos autónomos.</p>
+                </div>
+                <div class="neuron-card" data-id="09">
+                    <h4>Hardware Neuromórfico</h4>
+                    <p>Hoy, chips como Intel Loihi y IBM TrueNorth retoman la idea de implementar redes neuronales directamente en silicio, 70 años después.</p>
+                </div>
+            </div>
+
+            <div class="interactive-demo" style="margin-top: 40px;">
+                <h3>Linaje Evolutivo</h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-top: 20px;">
+                    <div style="text-align: center; flex: 1; min-width: 150px;">
+                        <div style="font-size: 2rem;">📟</div>
+                        <strong>SNARC</strong><br>
+                        <small>1951</small><br>
+                        <small style="color: #666;">40 neuronas<br>Analógico</small>
+                    </div>
+                    <div style="font-size: 2rem; color: var(--vacuum-glow);">→</div>
+                    <div style="text-align: center; flex: 1; min-width: 150px;">
+                        <div style="font-size: 2rem;">💾</div>
+                        <strong>Perceptrón</strong><br>
+                        <small>1958</small><br>
+                        <small style="color: #666;">Hardware especializado<br>Aprendizaje supervisado</small>
+                    </div>
+                    <div style="font-size: 2rem; color: var(--vacuum-glow);">→</div>
+                    <div style="text-align: center; flex: 1; min-width: 150px;">
+                        <div style="font-size: 2rem;">🖥️</div>
+                        <strong>Backpropagation</strong><br>
+                        <small>1986</small><br>
+                        <small style="color: #666;">Software general<br>Multicapa</small>
+                    </div>
+                    <div style="font-size: 2rem; color: var(--vacuum-glow);">→</div>
+                    <div style="text-align: center; flex: 1; min-width: 150px;">
+                        <div style="font-size: 2rem;">🧠</div>
+                        <strong>Deep Learning</strong><br>
+                        <small>2012+</small><br>
+                        <small style="color: #666;">Millones de neuronas<br>GPU/TPU</small>
+                    </div>
+                </div>
+            </div>
+
+            <div style="background: #fffbe6; border-left: 5px solid var(--accent-gold); padding: 20px; margin-top: 30px; border-radius: 0 8px 8px 0;">
+                <h4>🎓 Valor Educativo Hoy</h4>
+                <p>
+                    El SNARC demuestra que los principios fundamentales del aprendizaje automático 
+                    son independientes de la tecnología. Ya sea con tubos de vacío o GPUs modernas, 
+                    la esencia permanece: <strong>ajustar conexiones basándose en el error para 
+                    minimizarlo</strong>.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SECCIÓN 11: GALERÍA ===== -->
+    <div id="galeria" class="section-modal">
+        <div class="section-content">
+            <button class="close-btn" onclick="closeSection('galeria')">×</button>
+            <div class="section-header">
+                <h2>🖼️ Galería Histórica</h2>
+            </div>
+            
+            <p style="margin-bottom: 25px; text-align: center;">
+                Colección visual del SNARC y su contexto histórico. 
+                <em> </em>
+            </p>
+
+            <div class="gallery-grid">
+                <!-- Imagen 1: Placeholder -->
+                <div class="gallery-item">
+                    <img src="img/extracted/snarc-07.webp"
+                     class="img-placeholder" style="min-height: 150px; margin: 0; border-radius: 8px 8px 0 0;" class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        style="cursor:zoom-in;" loading="lazy" decoding="async">
+                        <span style="font-size: 0.8rem;">
+                    
+                    <div class="gallery-caption">Fotografía del prototipo (1951)</div>
+                </div>
+                
+                <!-- Imagen 2: Placeholder -->
+                <div class="gallery-item">
+                    <img src="img/extracted/snarc-08.webp"
+                     class="img-placeholder" style="min-height: 150px; margin: 0; border-radius: 8px 8px 0 0;" class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        style="cursor:zoom-in;" loading="lazy" decoding="async">                     
+                  
+                    <div class="gallery-caption">Marvin Minsky en Princeton</div>
+                </div>
+                
+                <!-- Imagen 3: Placeholder -->
+                <div class="gallery-item">
+                    <img src="img/extracted/snarc-03.webp" 
+                     class="img-placeholder" style="min-height: 150px; margin: 0; border-radius: 8px 8px 0 0;" class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        style="cursor:zoom-in;" loading="lazy" decoding="async">
+                       <span style="font-size: 0.8rem;"> 
+                   <div class="gallery-caption">SNARC: La máquina de 1951 que aprendió a navegar por laberintos por sí sola </div>               
+                    
+                </div>
+                
+                <!-- Imagen 4: Placeholder -->
+                <div class="gallery-item">
+                    <img src="img/extracted/snarc-09.webp" 
+                     class="img-placeholder" style="min-height: 150px; margin: 0; border-radius: 8px 8px 0 0;" class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        style="cursor:zoom-in;" loading="lazy" decoding="async">
+                        <span style="font-size: 0.8rem;">
+                    
+                    <div class="gallery-caption">Una sola neurona de SNARC </div>
+                </div>
+                
+                <!-- Imagen 5: Placeholder -->
+                <div class="gallery-item">
+                    <img src="img/extracted/snarc-10.webp"
+                     class="img-placeholder" style="min-height: 150px; margin: 0; border-radius: 8px 8px 0 0;" class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        style="cursor:zoom-in;" loading="lazy" decoding="async">
+                        <span style="font-size: 0.8rem;">
+                    
+                    <div class="gallery-caption">Configuración experimental</div>
+                </div>
+                
+                <!-- Imagen 6: Placeholder -->
+                <div class="gallery-item">
+                    <img src="img/extracted/snarc-11.webp"
+                     class="img-placeholder" style="min-height: 150px; margin: 0; border-radius: 8px 8px 0 0;" class="img-full" alt="..."
+                        onclick="openLB(this.src)"
+                        style="cursor:zoom-in;" loading="lazy" decoding="async">
+                        <span style="font-size: 0.8rem;">
+                   
+                    <div class="gallery-caption">Evolución hacia IA moderna</div>
+                </div>
+            </div>
+
+            
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <p style="font-size: 1.2rem; margin-bottom: 10px;">SNARC 1951 - Simulador Didáctico</p>
+        <p>Marvin Minsky (1927-2016) & Dean Edmonds</p>
+        <p style="margin-top: 20px; font-size: 0.9rem; opacity: 0.8;">
+            Primera Red Neuronal Artificial en Hardware • Princeton University
+        </p>
+        <p style="margin-top: 15px; font-size: 0.85rem; opacity: 0.7;">
+            💡 Presiona <strong>Escape</strong> o haz clic en <strong>✕</strong> para cerrar cualquier sección
+        </p>
+    </footer>
+
+    <script>
+        // ===== SISTEMA DE SECCIONES MODALES =====
+        function openSection(sectionId) {
+            // Cerrar todas las secciones primero
+            document.querySelectorAll('.section-modal').forEach(modal => {
+                modal.classList.remove('active');
+            });
+            
+            // Abrir la sección solicitada
+            const target = document.getElementById(sectionId);
+            if(target) {
+                target.classList.add('active');
+                document.body.style.overflow = 'hidden'; // Prevenir scroll del body
+                
+                // Si es el simulador, inicializar canvas
+                if(sectionId === 'simulador' && !canvas) {
+                    initSimulator();
+                }
+            }
+        }
+
+        function closeSection(sectionId) {
+            const modal = document.getElementById(sectionId);
+            if(modal) {
+                modal.classList.remove('active');
+                document.body.style.overflow = ''; // Restaurar scroll
+                
+                // Detener simulación si está corriendo
+                if(sectionId === 'simulador' && isRunning) {
+                    isRunning = false;
+                    cancelAnimationFrame(animationId);
+                }
+            }
+        }
+
+        // Cerrar con tecla Escape
+        document.addEventListener('keydown', function(e) {
+            if(e.key === 'Escape') {
+                document.querySelectorAll('.section-modal.active').forEach(modal => {
+                    modal.classList.remove('active');
+                });
+                document.body.style.overflow = '';
+                
+                // Detener simulación si está activa
+                if(isRunning) {
+                    isRunning = false;
+                    cancelAnimationFrame(animationId);
+                }
+            }
+        });
+
+        // Cerrar al hacer clic en el overlay (fuera del contenido)
+        document.querySelectorAll('.section-modal').forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if(e.target === this) {
+                    this.classList.remove('active');
+                    document.body.style.overflow = '';
+                    
+                    // Detener simulación si aplica
+                    const id = this.id;
+                    if(id === 'simulador' && isRunning) {
+                        isRunning = false;
+                        cancelAnimationFrame(animationId);
+                    }
+                }
+            });
+        });
+
+        // ===== CÓDIGO DEL SIMULADOR (igual que original, adaptado) =====
+        let canvas, ctx;
+        let maze = [];
+        let agent = {x: 1, y: 1};
+        let goal = {x: 13, y: 13};
+        let path = [];
+        let weights = {};
+        let attempts = 0;
+        let successes = 0;
+        let isRunning = false;
+        let animationId;
+
+        function initSimulator() {
+            canvas = document.getElementById('maze-canvas');
+            if(!canvas) return;
+            ctx = canvas.getContext('2d');
+            initMaze();
+            drawMaze();
+            updateWeightsViz();
+        }
+
+        function initMaze() {
+            maze = [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,0,0,1,0,0,0,0,0,1,0,0,0,1],
+                [1,1,1,0,1,0,1,1,1,0,1,0,1,0,1],
+                [1,0,0,0,0,0,0,0,1,0,0,0,1,0,1],
+                [1,0,1,1,1,1,1,0,1,1,1,1,1,0,1],
+                [1,0,0,0,1,0,0,0,0,0,0,0,0,0,1],
+                [1,1,1,0,1,0,1,1,1,1,1,0,1,1,1],
+                [1,0,0,0,0,0,1,0,0,0,0,0,0,0,1],
+                [1,0,1,1,1,1,1,0,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,0,0,1,0,0,0,0,0,1],
+                [1,1,1,0,1,1,1,0,1,0,1,1,1,0,1],
+                [1,0,0,0,1,0,0,0,0,0,1,0,0,0,1],
+                [1,0,1,1,1,0,1,1,1,1,1,0,1,1,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ];
+            
+            for(let y=0; y<15; y++) {
+                for(let x=0; x<15; x++) {
+                    weights[`${x},${y}`] = {
+                        up: Math.random(),
+                        down: Math.random(),
+                        left: Math.random(),
+                        right: Math.random()
+                    };
+                }
+            }
+        }
+
+        function drawMaze() {
+            if(!ctx) return;
+            const cellSize = 33;
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for(let y=0; y<15; y++) {
+                for(let x=0; x<15; x++) {
+                    if(maze[y][x] === 1) {
+                        ctx.fillStyle = '#444';
+                        ctx.fillRect(x*cellSize, y*cellSize, cellSize, cellSize);
+                    } else {
+                        ctx.fillStyle = '#111';
+                        ctx.fillRect(x*cellSize, y*cellSize, cellSize, cellSize);
+                        
+                        if(weights[`${x},${y}`]) {
+                            const w = weights[`${x},${y}`];
+                            const cx = x*cellSize + cellSize/2;
+                            const cy = y*cellSize + cellSize/2;
+                            
+                            ctx.strokeStyle = `rgba(255, 107, 53, ${w.right})`;
+                            ctx.lineWidth = w.right * 3;
+                            ctx.beginPath();
+                            ctx.moveTo(cx, cy);
+                            ctx.lineTo(cx + cellSize/2, cy);
+                            ctx.stroke();
+
+                            ctx.strokeStyle = `rgba(255, 107, 53, ${w.down})`;
+                            ctx.lineWidth = w.down * 3;
+                            ctx.beginPath();
+                            ctx.moveTo(cx, cy);
+                            ctx.lineTo(cx, cy + cellSize/2);
+                            ctx.stroke();
+                        }
+                    }
+                }
+            }
+
+            // Meta
+            ctx.fillStyle = '#e74c3c';
+            ctx.beginPath();
+            ctx.arc(goal.x*cellSize + cellSize/2, goal.y*cellSize + cellSize/2, cellSize/3, 0, Math.PI*2);
+            ctx.fill();
+
+            // Agente
+            ctx.fillStyle = '#2ecc71';
+            ctx.beginPath();
+            ctx.arc(agent.x*cellSize + cellSize/2, agent.y*cellSize + cellSize/2, cellSize/3, 0, Math.PI*2);
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Ruta
+            if(path.length > 0) {
+                ctx.strokeStyle = 'rgba(46, 204, 113, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(path[0].x*cellSize + cellSize/2, path[0].y*cellSize + cellSize/2);
+                for(let p of path) {
+                    ctx.lineTo(p.x*cellSize + cellSize/2, p.y*cellSize + cellSize/2);
+                }
+                ctx.stroke();
+            }
+        }
+
+        function stepSimulation() {
+            const epsilon = document.getElementById('epsilon')?.value / 100 || 0.4;
+            const currentWeights = weights[`${agent.x},${agent.y}`];
+            
+            let directions = [];
+            if(agent.y > 0 && maze[agent.y-1][agent.x] === 0) directions.push({dir: 'up', x: 0, y: -1, weight: currentWeights.up});
+            if(agent.y < 14 && maze[agent.y+1][agent.x] === 0) directions.push({dir: 'down', x: 0, y: 1, weight: currentWeights.down});
+            if(agent.x > 0 && maze[agent.y][agent.x-1] === 0) directions.push({dir: 'left', x: -1, y: 0, weight: currentWeights.left});
+            if(agent.x < 14 && maze[agent.y][agent.x+1] === 0) directions.push({dir: 'right', x: 1, y: 0, weight: currentWeights.right});
+
+            if(directions.length === 0) { resetAgent(); return; }
+
+            let chosen;
+            if(Math.random() < epsilon) {
+                chosen = directions[Math.floor(Math.random() * directions.length)];
+            } else {
+                chosen = directions.reduce((max, curr) => curr.weight > max.weight ? curr : max);
+            }
+
+            path.push({x: agent.x, y: agent.y});
+            agent.x += chosen.x;
+            agent.y += chosen.y;
+
+            if(agent.x === goal.x && agent.y === goal.y) {
+                successes++;
+                reinforcePath();
+                resetAgent();
+            } else if(path.length > 50) {
+                resetAgent();
+            }
+
+            attempts++;
+            updateStats();
+            drawMaze();
+        }
+
+        function reinforcePath() {
+            const learningRate = document.getElementById('learning-rate')?.value / 100 || 0.3;
+            for(let i = 0; i < path.length - 1; i++) {
+                const current = path[i];
+                const next = path[i+1];
+                const key = `${current.x},${current.y}`;
+                
+                if(next.x > current.x) weights[key].right += learningRate * (1 - weights[key].right);
+                if(next.x < current.x) weights[key].left += learningRate * (1 - weights[key].left);
+                if(next.y > current.y) weights[key].down += learningRate * (1 - weights[key].down);
+                if(next.y < current.y) weights[key].up += learningRate * (1 - weights[key].up);
+            }
+            updateWeightsViz();
+        }
+
+        function resetAgent() {
+            agent = {x: 1, y: 1};
+            path = [];
+        }
+
+        function resetSimulation() {
+            attempts = 0;
+            successes = 0;
+            resetAgent();
+            initMaze();
+            updateStats();
+            drawMaze();
+            updateWeightsViz();
+        }
+
+        function startSimulation() {
+            if(isRunning) {
+                isRunning = false;
+                cancelAnimationFrame(animationId);
+                return;
+            }
+            
+            isRunning = true;
+            const speed = 101 - (document.getElementById('speed')?.value || 50);
+            
+            function loop() {
+                if(!isRunning) return;
+                stepSimulation();
+                setTimeout(() => {
+                    animationId = requestAnimationFrame(loop);
+                }, speed * 10);
+            }
+            loop();
+        }
+
+        function updateStats() {
+            const attemptsEl = document.getElementById('attempts');
+            const successesEl = document.getElementById('successes');
+            const rateEl = document.getElementById('success-rate');
+            if(attemptsEl) attemptsEl.textContent = attempts;
+            if(successesEl) successesEl.textContent = successes;
+            if(rateEl) {
+                const rate = attempts > 0 ? ((successes/attempts)*100).toFixed(1) : 0;
+                rateEl.textContent = rate + '%';
+            }
+        }
+
+        function updateWeightsViz() {
+            const container = document.getElementById('weights-viz');
+            if(!container) return;
+            let html = '';
+            const positions = ['1,1', '3,1', '1,3', '5,5'];
+            positions.forEach(pos => {
+                if(weights[pos]) {
+                    html += `<div style="margin: 5px 0; font-size: 0.8rem;">${pos}: `;
+                    html += `<span class="synapse-weight" style="opacity: ${weights[pos].right}"></span>`;
+                    html += `<span class="synapse-weight" style="opacity: ${weights[pos].down}"></span>`;
+                    html += `</div>`;
+                }
+            });
+            container.innerHTML = html;
+        }
+
+        function animateTube(element) {
+            element.style.animation = 'none';
+            setTimeout(() => {
+                element.style.animation = 'float 4s ease-in-out infinite';
+            }, 10);
+        }
+
+        // Inicializar simulador solo cuando se abra la sección
+        document.getElementById('simulador')?.addEventListener('transitionend', function(e) {
+            if(this.classList.contains('active') && !canvas) {
+                initSimulator();
+            }
+        });
+
+        // Inicialización al cargar
+        window.addEventListener('load', function() {
+            // No inicializar simulador automáticamente, solo cuando se abra la sección
+        });
+                // ── LIGHTBOX ──
+        function openLB(src) {
+        document.getElementById('lb-img').src = src;
+        document.getElementById('lightbox').classList.add('open');
+        document.body.style.overflow = 'hidden';
+        }
+        function closeLB() {
+        document.getElementById('lightbox').classList.remove('open');
+        document.body.style.overflow = '';
+        }
+        document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeLB();
+        });
+    </script>
+    <div id="lightbox" onclick="closeLB()">
+  <button id="lb-close" onclick="closeLB()">✕</button>
+  <img id="lb-img" src="" alt="" loading="lazy" decoding="async">
+</div>
+</body>
+</html>

@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Máquina Diferencial de Babbage - Simulador Didáctico 3D</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Inter',sans-serif;background:#f1efe7;color:#1e2a2f;scroll-behavior:smooth}
+
+        .nav-bar{position:sticky;top:0;background:rgba(34,51,34,0.97);color:white;display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;padding:0.8rem 1.5rem;z-index:200;box-shadow:0 4px 12px rgba(0,0,0,0.2)}
+        .nav-bar a{color:#f5e7d9;text-decoration:none;font-weight:500;font-size:0.85rem;transition:0.2s;padding:0.3rem 0.8rem;border-radius:30px}
+        .nav-bar a:hover{background:#d9b48b;color:#1e2a1e}
+
+        section{padding:3rem 2rem;max-width:1400px;margin:0 auto}
+        .section-title{font-size:2rem;font-weight:700;border-left:8px solid #b87333;padding-left:1.2rem;margin-bottom:2rem;color:#2c3e2f}
+
+        .card-grid{display:flex;flex-wrap:wrap;gap:2rem;justify-content:center}
+        .card{background:#fffef7;border-radius:28px;box-shadow:0 12px 28px rgba(0,0,0,0.08);padding:1.5rem;flex:1 1 280px;transition:transform 0.2s;border:1px solid #e2dcd0}
+        .card:hover{transform:translateY(-6px)}
+        .card h3{font-size:1.3rem;color:#b87333;margin-bottom:1rem}
+        .card p,.card li{line-height:1.6;color:#2c3e2f;font-size:0.95rem}
+
+        /* ── GALERÍA ── */
+        .gallery-section{background:linear-gradient(135deg,#1e2a1e,#2c3e2f);padding:3rem 2rem;margin:0}
+        .gallery-title{font-size:1.8rem;font-weight:700;color:#e8c68a;text-align:center;margin-bottom:0.4rem;letter-spacing:0.05em}
+        .gallery-sub{text-align:center;color:rgba(232,198,138,.6);font-size:0.9rem;font-style:italic;margin-bottom:2rem}
+        .gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.2rem;max-width:1200px;margin:0 auto}
+        .gal-card{background:rgba(255,255,255,0.05);border:1px solid rgba(184,115,51,0.3);border-top:2px solid #b87333;border-radius:12px;overflow:hidden;transition:transform .25s,box-shadow .25s;cursor:pointer}
+        .gal-card:hover{transform:translateY(-6px);box-shadow:0 16px 40px rgba(184,115,51,0.25)}
+        .gal-card img{width:100%;height:200px;object-fit:cover;display:block;filter:sepia(10%) contrast(1.05);transition:filter .3s}
+        .gal-card:hover img{filter:sepia(0%) contrast(1.1) brightness(1.05)}
+        .gal-caption{padding:0.8rem 1rem;background:rgba(0,0,0,0.3)}
+        .gal-caption h4{font-size:0.82rem;color:#e8c68a;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.2rem}
+        .gal-caption p{font-size:0.78rem;color:rgba(232,198,138,0.7);line-height:1.4;font-style:italic}
+
+        /* Lightbox */
+        .lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:1000;align-items:center;justify-content:center;flex-direction:column}
+        .lightbox.active{display:flex}
+        .lightbox img{max-width:90vw;max-height:75vh;border-radius:8px;border:2px solid #b87333;box-shadow:0 0 60px rgba(184,115,51,0.4)}
+        .lightbox-caption{color:#e8c68a;margin-top:1rem;font-size:0.95rem;text-align:center;max-width:600px}
+        .lightbox-close{position:absolute;top:1.5rem;right:2rem;color:#e8c68a;font-size:2rem;cursor:pointer;background:none;border:none;line-height:1}
+        .lightbox-nav{display:flex;gap:2rem;margin-top:1rem}
+        .lightbox-nav button{background:rgba(184,115,51,0.3);border:1px solid #b87333;color:#e8c68a;padding:0.5rem 1.5rem;border-radius:30px;cursor:pointer;font-size:0.9rem;transition:.2s}
+        .lightbox-nav button:hover{background:rgba(184,115,51,0.6)}
+
+        /* 3D */
+        .canvas-container{background:#2b2b24;border-radius:32px;overflow:hidden;box-shadow:0 20px 35px rgba(0,0,0,0.2);margin:1.5rem 0;border:1px solid #c0aa7a;position:relative}
+        #canvas3d{width:100%;height:520px;display:block}
+        .controles-simulador{background:#e9e2d4;padding:1rem;border-radius:48px;margin-top:1rem;display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;align-items:center}
+        .btn-sim{background:#5c3e25;border:none;color:white;padding:0.6rem 1.4rem;border-radius:40px;font-weight:bold;cursor:pointer;transition:0.2s;font-family:inherit;font-size:0.88rem}
+        .btn-sim:hover{background:#b87333;transform:scale(1.02)}
+        .btn-sim.active{background:#b87333;box-shadow:0 0 12px rgba(184,115,51,0.5)}
+
+        /* Simulador */
+        .resultado-tabla{background:#1e2a1e;color:#f3e5c9;padding:1rem;border-radius:28px;font-family:'Courier New',monospace;margin-top:1rem;overflow-x:auto;font-size:0.88rem}
+        table{width:100%;border-collapse:collapse}
+        th,td{padding:0.5rem;text-align:center;border-bottom:1px solid #b87333}
+        th{color:#e8c68a;font-weight:600}
+        input{font-family:monospace;padding:0.5rem;border-radius:30px;border:1px solid #b87333;width:100px;text-align:center;font-size:0.9rem}
+        label{font-size:0.9rem;font-weight:500}
+        .plano-img{background:#faf6e9;border-radius:24px;padding:1rem;text-align:center}
+        .plano-img svg{max-width:100%;height:auto;background:#fff6e5;border-radius:20px}
+
+        /* Gráfica */
+        #grafica-canvas{width:100%;max-width:700px;display:block;margin:1rem auto;border-radius:16px;border:1px solid #b87333}
+
+        /* Línea de tiempo */
+        .timeline{position:relative;padding:1rem 0;max-width:700px;margin:0 auto}
+        .timeline::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#b87333,#8b6946);transform:translateX(-50%)}
+        .tl-item{display:flex;gap:1rem;margin:1.5rem 0;position:relative;align-items:flex-start}
+        .tl-item:nth-child(odd){flex-direction:row-reverse;text-align:right}
+        .tl-dot{min-width:18px;height:18px;background:#b87333;border-radius:50%;border:3px solid #e8c68a;position:absolute;left:50%;transform:translateX(-50%);top:4px;z-index:1}
+        .tl-content{background:#fffef7;border:1px solid #e2dcd0;border-radius:12px;padding:0.8rem 1rem;flex:1;max-width:46%;box-shadow:0 4px 12px rgba(0,0,0,0.06)}
+        .tl-year{font-weight:700;color:#b87333;font-size:0.95rem}
+        .tl-content p{font-size:0.85rem;color:#2c3e2f;margin-top:0.2rem;line-height:1.5}
+
+        footer{background:#1e2a1e;color:#ddd2bd;text-align:center;padding:2rem;font-size:0.9rem}
+        @media(max-width:700px){section{padding:2rem 1rem}.section-title{font-size:1.6rem}.tl-content{max-width:42%}.timeline::before{left:16px}.tl-item,.tl-item:nth-child(odd){flex-direction:row;text-align:left}.tl-dot{left:16px}.tl-content{max-width:80%}}
+    </style>
+</head>
+<body>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox">
+  <button class="lightbox-close" onclick="closeLightbox()">×</button>
+  <img id="lb-img" src="" alt="" loading="lazy" decoding="async">
+  <div class="lightbox-caption" id="lb-caption"></div>
+  <div class="lightbox-nav">
+    <button onclick="lbNav(-1)">← Anterior</button>
+    <button onclick="lbNav(1)">Siguiente →</button>
+  </div>
+</div>
+
+<div class="nav-bar">
+    <a href="#inicio">⚙️ Inicio</a>
+    <a href="#galeria">🖼️ Galería</a>
+    <a href="#historia">📜 Historia</a>
+    <a href="#entorno">🌐 Modelo 3D</a>
+    <a href="#planos">📐 Planos</a>
+    <a href="#hardware">🔧 Hardware</a>
+    <a href="#simulador">🧮 Simulador</a>
+    <a href="#grafica">📈 Gráfica</a>
+    <a href="#legado">🏛️ Legado</a>
+</div>
+
+<!-- INICIO -->
+<section id="inicio">
+    <div class="section-title">⚙️ Máquina Diferencial (1822) — Simulador Didáctico</div>
+    <div class="card-grid">
+        <div class="card">
+            <h3>🧠 El Sueño de Babbage</h3>
+            <p>Charles Babbage diseñó la primera calculadora mecánica automática capaz de calcular y tabular funciones polinomiales mediante el método de diferencias finitas. Sus planos sentaron las bases de la computación moderna.</p>
+        </div>
+        <div class="card">
+            <h3>🎯 Objetivo del Simulador</h3>
+            <p>Explora cómo funciona una máquina diferencial: ingresa un polinomio, observa las diferencias sucesivas, visualiza la gráfica resultante y comprende el principio de tabulación automática.</p>
+        </div>
+        <div class="card">
+            <h3>📐 Modelo 3D + Galería</h3>
+            <p>Visualiza una reconstrucción 3D basada en los planos originales y explora la galería de imágenes históricas reales — incrustadas en el archivo para funcionar sin internet.</p>
+        </div>
+    </div>
+</section>
+
+<!-- GALERÍA DE IMÁGENES HISTÓRICAS -->
+<section class="gallery-section" id="galeria">
+  <h2 class="gallery-title">🖼️ Galería Histórica — Máquina Diferencial</h2>
+  <p class="gallery-sub">Imágenes reales incrustadas · Clic para ampliar · Navega con las flechas</p>
+  <div class="gallery-grid">
+    <div class="gal-card" onclick="openLightbox(0)">
+      <img src="img/extracted/maq-diferencial-01.webp" alt="Engranajes de bronce" loading="lazy" decoding="async">
+      <div class="gal-caption">
+        <h4>Ruedas de conteo — Engranajes de bronce</h4>
+        <p>Detalle de las columnas de discos de bronce que almacenan dígitos decimales. Cada disco representa una posición numérica.</p>
+      </div>
+    </div>
+    <div class="gal-card" onclick="openLightbox(1)">
+      <img src="img/extracted/maq-diferencial-02.webp" alt="Máquina Diferencial completa" loading="lazy" decoding="async">
+      <div class="gal-caption">
+        <h4>Máquina Diferencial N°2 — Science Museum, Londres</h4>
+        <p>Reconstrucción funcional completada en 1991 según los planos originales de Babbage. Demostró que el diseño era viable.</p>
+      </div>
+    </div>
+    <div class="gal-card" onclick="openLightbox(2)">
+      <img src="img/extracted/maq-diferencial-03.webp" alt="Plano original de Babbage" loading="lazy" decoding="async">
+      <div class="gal-caption">
+        <h4>Plano original de Babbage — c. 1830</h4>
+        <p>Grabado técnico de la sección de la Máquina Diferencial, conservado en el Science Museum de Londres.</p>
+      </div>
+    </div>
+    <div class="gal-card" onclick="openLightbox(3)">
+      <img src="img/extracted/maq-diferencial-04.webp" alt="Calculadoras mecánicas" loading="lazy" decoding="async">
+      <div class="gal-caption">
+        <h4>Calculadoras mecánicas de época</h4>
+        <p>Máquinas de calcular mecánicas del siglo XIX contemporáneas a Babbage. Antecesoras directas de las computadoras modernas.</p>
+      </div>
+    </div>
+    <div class="gal-card" onclick="openLightbox(4)">
+      <img src="img/extracted/maq-diferencial-05.webp" alt="Mecanismo de engranajes" loading="lazy" decoding="async">
+      <div class="gal-caption">
+        <h4>Mecanismo de diferencias — Vista detalle</h4>
+        <p>Conjunto de engranajes, levas y ejes del mecanismo diferencial. Cada vuelta del eje produce un nuevo valor tabulado.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HISTORIA CON LÍNEA DE TIEMPO -->
+<section id="historia">
+    <div class="section-title">📜 Línea de Tiempo Histórica</div>
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content"><div class="tl-year">1786</div><p>J.H. Müller propone una máquina de diferencias. El concepto precede a Babbage en 36 años.</p></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content"><div class="tl-year">1822</div><p>Babbage presenta su primer modelo de la Máquina Diferencial a la Royal Astronomical Society.</p></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content"><div class="tl-year">1823</div><p>El gobierno británico financia £1,500 iniciales para la construcción. Comienza la fabricación.</p></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content"><div class="tl-year">1842</div><p>El gobierno retira la financiación tras gastar £17,000. La máquina nunca se completa en vida de Babbage.</p></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content"><div class="tl-year">1843</div><p>Ada Lovelace traduce y amplía el artículo de Menabrea sobre la Máquina Analítica. Añade el primer algoritmo de la historia.</p></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content"><div class="tl-year">1991</div><p>El Science Museum de Londres construye la Máquina Diferencial N°2 siguiendo exactamente los planos de Babbage. Funciona perfectamente.</p></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content"><div class="tl-year">2000</div><p>Se construye el mecanismo de impresión diseñado por Babbage. La máquina completa imprime resultados tal como él concibió.</p></div>
+      </div>
+    </div>
+</section>
+
+<!-- MODELO 3D -->
+<section id="entorno">
+    <div class="section-title">🌐 Modelo 3D Interactivo</div>
+    <div class="canvas-container">
+        <canvas id="canvas3d"></canvas>
+    </div>
+    <div class="controles-simulador">
+        <button class="btn-sim" onclick="setVista('frontal')">📷 Vista Frontal</button>
+        <button class="btn-sim" onclick="setVista('lateral')">📷 Vista Lateral</button>
+        <button class="btn-sim" onclick="setVista('arriba')">📷 Vista Superior</button>
+        <button class="btn-sim active" id="btn-anim" onclick="toggleAnim()">⏸ Pausar engranajes</button>
+        <button class="btn-sim" onclick="setVista('reset')">🔄 Resetear vista</button>
+    </div>
+    <p style="text-align:center;margin-top:.6rem;font-size:.85rem;color:#5c3e25">🖱️ Arrastra para rotar · Rueda para zoom · Botón derecho para mover</p>
+</section>
+
+<!-- PLANOS -->
+<section id="planos">
+    <div class="section-title">📐 Planos Didácticos</div>
+    <div class="card-grid" style="margin-bottom:2rem">
+      <div class="card" style="text-align:center;cursor:pointer" onclick="openLightbox(2)">
+        <img src="img/extracted/maq-diferencial-03.webp" alt="Plano original" style="width:100%;border-radius:12px;margin-bottom:.8rem;filter:sepia(20%)" loading="lazy" decoding="async">
+        <h3>📄 Plano Original de Babbage</h3>
+        <p>Grabado técnico c.1830 · Clic para ampliar</p>
+      </div>
+      <div class="card">
+        <div class="plano-img">
+          <svg viewBox="0 0 800 380" xmlns="http://www.w3.org/2000/svg">
+            <rect width="800" height="380" fill="#f3ecdb" stroke="#b87333" stroke-width="2" rx="12"/>
+            <text x="40" y="36" font-family="monospace" font-size="13" fill="#2c3e2f" font-weight="bold">MÉTODO DE DIFERENCIAS FINITAS — DIAGRAMA DE PRINCIPIO</text>
+            <circle cx="140" cy="190" r="38" fill="none" stroke="#b87333" stroke-width="3" stroke-dasharray="4"/>
+            <circle cx="140" cy="190" r="22" fill="#d9b48b" stroke="#5c3e25" stroke-width="2"/>
+            <circle cx="260" cy="190" r="38" fill="none" stroke="#b87333" stroke-width="3"/>
+            <circle cx="260" cy="190" r="22" fill="#d9b48b" stroke="#5c3e25" stroke-width="2"/>
+            <circle cx="380" cy="190" r="38" fill="none" stroke="#b87333" stroke-width="3"/>
+            <circle cx="380" cy="190" r="22" fill="#d9b48b" stroke="#5c3e25" stroke-width="2"/>
+            <circle cx="500" cy="190" r="38" fill="none" stroke="#b87333" stroke-width="3"/>
+            <circle cx="500" cy="190" r="22" fill="#d9b48b" stroke="#5c3e25" stroke-width="2"/>
+            <line x1="178" y1="190" x2="222" y2="190" stroke="#2c3e2f" stroke-width="2.5" marker-end="url(#arr)"/>
+            <line x1="298" y1="190" x2="342" y2="190" stroke="#2c3e2f" stroke-width="2.5" marker-end="url(#arr)"/>
+            <line x1="418" y1="190" x2="462" y2="190" stroke="#2c3e2f" stroke-width="2.5" marker-end="url(#arr)"/>
+            <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#2c3e2f"/></marker></defs>
+            <text x="140" y="150" font-size="11" fill="#1e2a1e" text-anchor="middle">f(x)</text>
+            <text x="140" y="244" font-size="10" fill="#5c3e25" text-anchor="middle">Columna principal</text>
+            <text x="260" y="150" font-size="11" fill="#1e2a1e" text-anchor="middle">Δ¹</text>
+            <text x="260" y="244" font-size="10" fill="#5c3e25" text-anchor="middle">1ª diferencia</text>
+            <text x="380" y="150" font-size="11" fill="#1e2a1e" text-anchor="middle">Δ²</text>
+            <text x="380" y="244" font-size="10" fill="#5c3e25" text-anchor="middle">2ª diferencia</text>
+            <text x="500" y="150" font-size="11" fill="#1e2a1e" text-anchor="middle">Δ³</text>
+            <text x="500" y="244" font-size="10" fill="#5c3e25" text-anchor="middle">3ª diferencia</text>
+            <rect x="580" y="70" width="200" height="200" fill="#f0e5d2" stroke="#8b6946" stroke-width="1.5" rx="8"/>
+            <text x="680" y="92" font-weight="bold" fill="#b87333" text-anchor="middle" font-size="12">Ejemplo: f(x)=x²+2x+1</text>
+            <text x="590" y="115" font-size="11">x=0 → 1</text>
+            <text x="590" y="133" font-size="11">x=1 → 4 (Δ¹=3)</text>
+            <text x="590" y="151" font-size="11">x=2 → 9 (Δ¹=5, Δ²=2)</text>
+            <text x="590" y="169" font-size="11">x=3 → 16 (Δ¹=7, Δ²=2)</text>
+            <text x="590" y="187" font-size="11">x=4 → 25 (Δ¹=9, Δ²=2)</text>
+            <text x="590" y="210" font-size="10" fill="#5c3e25">Δ² constante = 2</text>
+            <text x="590" y="226" font-size="10" fill="#5c3e25">→ polinomio grado 2</text>
+            <text x="590" y="248" font-size="10" fill="#8b6946">Solo sumas generan</text>
+            <text x="590" y="262" font-size="10" fill="#8b6946">toda la tabla ✓</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+</section>
+
+<!-- HARDWARE -->
+<section id="hardware">
+    <div class="section-title">🔧 Hardware Mecánico</div>
+    <div class="card-grid">
+        <div class="card" style="cursor:pointer" onclick="openLightbox(0)">
+          <img src="img/extracted/maq-diferencial-01.webp" alt="Engranajes" style="width:100%;border-radius:12px;margin-bottom:.8rem;height:150px;object-fit:cover" loading="lazy" decoding="async">
+          <h3>⚙️ Ruedas dentadas de bronce</h3>
+          <p>Cada eje tiene ruedas de 10 posiciones (0-9) que almacenan dígitos decimales. Las ruedas se engranan para propagar acarreos automáticamente.</p>
+        </div>
+        <div class="card">
+          <h3>📟 Columnas de Registro</h3>
+          <p>Almacenan valores actuales y diferencias de hasta 6 órdenes. La Máquina Diferencial N°2 maneja números de 31 dígitos con 7 diferencias.</p>
+        </div>
+        <div class="card" style="cursor:pointer" onclick="openLightbox(4)">
+          <img src="img/extracted/maq-diferencial-05.webp" alt="Mecanismo" style="width:100%;border-radius:12px;margin-bottom:.8rem;height:150px;object-fit:cover" loading="lazy" decoding="async">
+          <h3>🔁 Crank y mecanismo de cómputo</h3>
+          <p>Una manivela acciona los ciclos: cada vuelta completa produce un nuevo valor tabulado. El acarreo se propaga mecánicamente entre columnas.</p>
+        </div>
+        <div class="card">
+          <h3>🖨️ Mecanismo de Impresión</h3>
+          <p>Babbage diseñó un sistema que imprime los resultados directamente en moldes de estereotipia, eliminando errores de transcripción — la primera "impresora automática".</p>
+        </div>
+    </div>
+    <div style="margin-top:2rem;text-align:center">
+      <img src="img/extracted/maq-diferencial-02.webp" alt="Máquina completa" style="max-width:100%;border-radius:16px;border:2px solid #b87333;box-shadow:0 8px 24px rgba(0,0,0,0.15)" loading="lazy" decoding="async">
+      <p style="margin-top:.6rem;font-size:.85rem;color:#5c3e25;font-style:italic">Máquina Diferencial N°2 — Science Museum, Londres, 1991</p>
+    </div>
+</section>
+
+<!-- SIMULADOR -->
+<section id="simulador">
+    <div class="section-title">🧮 Simulador — Método de Diferencias</div>
+    <div class="card" style="max-width:1000px;margin:0 auto">
+        <h3>📊 Tabula tu Polinomio: f(x) = a·x³ + b·x² + c·x + d</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:.8rem;justify-content:center;margin:1.2rem 0">
+            <label>a (x³): <input type="number" id="coef_a" value="1" step="0.5"></label>
+            <label>b (x²): <input type="number" id="coef_b" value="0" step="0.5"></label>
+            <label>c (x) : <input type="number" id="coef_c" value="2" step="0.5"></label>
+            <label>d (cte): <input type="number" id="coef_d" value="1" step="0.5"></label>
+            <label>Desde x=: <input type="number" id="inicio_x" value="0" step="1" style="width:70px"></label>
+            <label>Pasos: <input type="number" id="n_pasos" value="8" min="4" max="20" style="width:70px"></label>
+        </div>
+        <div style="display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem">
+          <button class="btn-sim" id="btnCalcular">🧮 Calcular Tabla</button>
+          <button class="btn-sim" onclick="copiarTabla()">📋 Copiar tabla</button>
+          <button class="btn-sim" onclick="actualizarGrafica()">📈 Ver Gráfica</button>
+        </div>
+        <div class="resultado-tabla" id="tablaResultados">
+            <p style="text-align:center;opacity:.7">Presiona "Calcular Tabla" para ver el método de diferencias en acción.</p>
+        </div>
+        <div style="margin-top:1rem;padding:1rem;background:#f5f0e6;border-radius:16px;border-left:4px solid #b87333">
+          <strong>💡 Cómo funciona la Máquina Diferencial:</strong><br>
+          <span style="font-size:.9rem">Las diferencias de orden superior se vuelven constantes. La máquina solo necesita <em>sumar</em> para generar toda la tabla — sin multiplicar. Observa la columna Δ³ si el polinomio es de grado 3.</span>
+        </div>
+    </div>
+</section>
+
+<!-- GRÁFICA -->
+<section id="grafica">
+  <div class="section-title">📈 Gráfica del Polinomio</div>
+  <div class="card" style="max-width:800px;margin:0 auto;text-align:center">
+    <h3>Visualización gráfica de f(x)</h3>
+    <p style="margin-bottom:1rem;font-size:.9rem">Usa el simulador de arriba para actualizar la gráfica con tus coeficientes.</p>
+    <canvas id="grafica-canvas" width="680" height="320"></canvas>
+    <div style="margin-top:.8rem;display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap">
+      <button class="btn-sim" onclick="actualizarGrafica()">🔄 Actualizar gráfica</button>
+      <button class="btn-sim" onclick="toggleGraficaModo()">🎨 Modo oscuro/claro</button>
+    </div>
+  </div>
+</section>
+
+<!-- LEGADO -->
+<section id="legado">
+    <div class="section-title">🏛️ Legado de Babbage</div>
+    <div class="card-grid">
+        <div class="card"><h3>💻 Antecesora de la Computación</h3><p>El concepto de unidad aritmética, memoria y programa almacenado de la máquina analítica (evolución de la diferencial) anticipó en 100 años la arquitectura de las computadoras modernas.</p></div>
+        <div class="card"><h3>🌟 Ada Lovelace — Primera Programadora</h3><p>Escribió el primer algoritmo de la historia para calcular los números de Bernoulli en la máquina de Babbage. Reconoció que la máquina podría ir más allá del cálculo numérico.</p></div>
+        <div class="card" style="cursor:pointer" onclick="openLightbox(1)">
+          <img src="img/extracted/maq-diferencial-02.webp" alt="Máquina" style="width:100%;border-radius:12px;margin-bottom:.8rem;height:120px;object-fit:cover" loading="lazy" decoding="async">
+          <h3>🏛️ Validación 169 años después</h3>
+          <p>La Máquina Diferencial N°2 construida en 1991 funciona perfectamente. Usa 8,000 piezas y pesa 5 toneladas. ¡El diseño de Babbage era completamente viable!</p>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <p>⚙️ Simulador Didáctico de Máquina Diferencial — Inspirado en Charles Babbage (1822)</p>
+    <p style="margin-top:.4rem;opacity:.7">Imágenes históricas incrustadas · Funciona sin internet · Uso educativo</p>
+</footer>
+
+<script>
+/* ════════════════════════════════════════
+   LIGHTBOX — Galería de imágenes
+   ════════════════════════════════════════ */
+const LB_DATA = [
+  { src: 'img/extracted/maq-diferencial-01.webp', cap: 'Ruedas de conteo de bronce — Detalle de las columnas de discos que almacenan dígitos decimales. Cada disco tiene 10 posiciones (0-9).' },
+  { src: 'img/extracted/maq-diferencial-02.webp',   cap: 'Máquina Diferencial N°2 — Science Museum, Londres. Reconstrucción funcional (1991) basada exactamente en los planos de Babbage. Usa 8,000 piezas y pesa 5 toneladas.' },
+  { src: 'img/extracted/maq-diferencial-03.webp',     cap: 'Plano original de Babbage (c. 1830) — Grabado técnico conservado en el Science Museum. Detalla la sección de la Máquina Diferencial.' },
+  { src: 'img/extracted/maq-diferencial-04.webp',       cap: 'Calculadoras mecánicas del siglo XIX contemporáneas a Babbage. Antecesoras directas de las computadoras — operan con engranajes y levas.' },
+  { src: 'img/extracted/maq-diferencial-05.webp',       cap: 'Mecanismo de diferencias — Vista detalle del conjunto de engranajes, levas y ejes. Cada vuelta del eje central produce un nuevo valor tabulado.' },
+];
+let lbIdx = 0;
+function openLightbox(i){ lbIdx=i; document.getElementById('lb-img').src=LB_DATA[i].src; document.getElementById('lb-caption').textContent=LB_DATA[i].cap; document.getElementById('lightbox').classList.add('active'); }
+function closeLightbox(){ document.getElementById('lightbox').classList.remove('active'); }
+function lbNav(d){ lbIdx=(lbIdx+d+LB_DATA.length)%LB_DATA.length; openLightbox(lbIdx); }
+document.getElementById('lightbox').addEventListener('click',function(e){ if(e.target===this)closeLightbox(); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape')closeLightbox(); if(e.key==='ArrowRight')lbNav(1); if(e.key==='ArrowLeft')lbNav(-1); });
+
+/* ════════════════════════════════════════
+   SIMULADOR — Tabla de diferencias
+   ════════════════════════════════════════ */
+function evalPoli(coef,x){ const [a,b,c,d]=coef; return a*x*x*x+b*x*x+c*x+d; }
+function genDiffs(coef,sx,steps){
+  const vals=[];
+  for(let i=0;i<=steps;i++){const x=sx+i;vals.push({x,y:evalPoli(coef,x)});}
+  let diffs=[vals.map(v=>v.y)];
+  while(diffs[diffs.length-1].length>1&&diffs.length<6){
+    const prev=diffs[diffs.length-1];const next=[];
+    for(let i=0;i<prev.length-1;i++)next.push(prev[i+1]-prev[i]);
+    diffs.push(next);
+  }
+  return{vals,diffs};
+}
+function renderTabla(){
+  const a=parseFloat(document.getElementById('coef_a').value)||0;
+  const b=parseFloat(document.getElementById('coef_b').value)||0;
+  const c=parseFloat(document.getElementById('coef_c').value)||0;
+  const d=parseFloat(document.getElementById('coef_d').value)||0;
+  const sx=parseInt(document.getElementById('inicio_x').value)||0;
+  const n=Math.min(parseInt(document.getElementById('n_pasos').value)||8,20);
+  const{vals,diffs}=genDiffs([a,b,c,d],sx,n);
+  let html='<table><thead><tr><th>x</th><th>f(x)</th>';
+  for(let i=1;i<diffs.length;i++)html+=`<th>Δ${i}</th>`;
+  html+='</tr></thead><tbody>';
+  for(let i=0;i<vals.length;i++){
+    html+=`<tr><td>${vals[i].x}</td><td>${vals[i].y.toFixed(3)}</td>`;
+    for(let dd=1;dd<diffs.length;dd++) html+=`<td>${i<diffs[dd].length?diffs[dd][i].toFixed(3):'—'}</td>`;
+    html+='</tr>';
+  }
+  html+='</tbody></table>';
+  const ordConst=diffs.length-1;
+  html+=`<p style="margin-top:12px;color:#e8c68a">📌 Las diferencias de orden ${ordConst} son (casi) constantes → el polinomio es de grado ≤ ${ordConst}. La Máquina Diferencial solo suma para generar toda la tabla.</p>`;
+  document.getElementById('tablaResultados').innerHTML=html;
+  actualizarGrafica();
+}
+document.getElementById('btnCalcular').addEventListener('click',renderTabla);
+
+function copiarTabla(){
+  const tabla=document.getElementById('tablaResultados').innerText;
+  navigator.clipboard.writeText(tabla).then(()=>alert('Tabla copiada al portapapeles')).catch(()=>alert('No se pudo copiar'));
+}
+
+/* ════════════════════════════════════════
+   GRÁFICA DEL POLINOMIO
+   ════════════════════════════════════════ */
+let graficaModoOscuro=true;
+function toggleGraficaModo(){ graficaModoOscuro=!graficaModoOscuro; actualizarGrafica(); }
+
+function actualizarGrafica(){
+  const cv=document.getElementById('grafica-canvas');
+  const ctx=cv.getContext('2d');
+  const W=cv.width,H=cv.height;
+  const a=parseFloat(document.getElementById('coef_a').value)||0;
+  const b=parseFloat(document.getElementById('coef_b').value)||0;
+  const c=parseFloat(document.getElementById('coef_c').value)||0;
+  const d=parseFloat(document.getElementById('coef_d').value)||0;
+  const sx=parseInt(document.getElementById('inicio_x').value)||0;
+  const n=Math.min(parseInt(document.getElementById('n_pasos').value)||8,20);
+
+  // Colores
+  const bg=graficaModoOscuro?'#1e2a1e':'#fffef7';
+  const grid=graficaModoOscuro?'rgba(184,115,51,0.2)':'rgba(184,115,51,0.3)';
+  const axisCol=graficaModoOscuro?'#b87333':'#5c3e25';
+  const lineCol='#e8c68a';
+  const dotCol='#cd9a5b';
+  const textCol=graficaModoOscuro?'#e8c68a':'#2c3e2f';
+
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const pad={t:30,r:20,b:40,l:60};
+  const pw=W-pad.l-pad.r,ph=H-pad.t-pad.b;
+
+  // Calcular rango
+  const vals=[];
+  for(let i=0;i<=n;i++){const x=sx+i;vals.push({x,y:a*x*x*x+b*x*x+c*x+d});}
+  const minY=Math.min(...vals.map(v=>v.y));const maxY=Math.max(...vals.map(v=>v.y));
+  const rangeY=maxY-minY||1;
+  const toCanvas=(x,y)=>({
+    cx:pad.l+(x-sx)/(n)*pw,
+    cy:pad.t+ph-(y-minY)/rangeY*ph
+  });
+
+  // Grid
+  ctx.strokeStyle=grid;ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){
+    const yv=minY+i*rangeY/5;const {cy}=toCanvas(sx,yv);
+    ctx.beginPath();ctx.moveTo(pad.l,cy);ctx.lineTo(pad.l+pw,cy);ctx.stroke();
+    ctx.fillStyle=textCol;ctx.font='11px monospace';ctx.textAlign='right';
+    ctx.fillText(yv.toFixed(1),pad.l-6,cy+4);
+  }
+  for(let i=0;i<=n;i+=Math.max(1,Math.floor(n/8))){
+    const {cx}=toCanvas(sx+i,minY);
+    ctx.beginPath();ctx.moveTo(cx,pad.t);ctx.lineTo(cx,pad.t+ph);ctx.stroke();
+    ctx.fillStyle=textCol;ctx.font='11px monospace';ctx.textAlign='center';
+    ctx.fillText(sx+i,cx,pad.t+ph+16);
+  }
+
+  // Ejes
+  ctx.strokeStyle=axisCol;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+ph);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t+ph);ctx.lineTo(pad.l+pw,pad.t+ph);ctx.stroke();
+
+  // Línea continua
+  ctx.strokeStyle=lineCol;ctx.lineWidth=2.5;ctx.beginPath();
+  for(let ii=0;ii<=n*10;ii++){
+    const x=sx+ii/10;const y=a*x*x*x+b*x*x+c*x+d;
+    const p=toCanvas(x,y);
+    ii===0?ctx.moveTo(p.cx,p.cy):ctx.lineTo(p.cx,p.cy);
+  }
+  ctx.stroke();
+
+  // Puntos calculados
+  vals.forEach(v=>{
+    const p=toCanvas(v.x,v.y);
+    ctx.beginPath();ctx.arc(p.cx,p.cy,5,0,Math.PI*2);
+    ctx.fillStyle=dotCol;ctx.fill();
+    ctx.strokeStyle=lineCol;ctx.lineWidth=1.5;ctx.stroke();
+  });
+
+  // Título
+  ctx.fillStyle=textCol;ctx.font='bold 13px monospace';ctx.textAlign='center';
+  const poly=`f(x) = ${a}x³ + ${b}x² + ${c}x + ${d}`;
+  ctx.fillText(poly,W/2,18);
+  ctx.fillStyle=textCol;ctx.font='11px monospace';ctx.textAlign='left';ctx.fillText('f(x)',4,pad.t);
+  ctx.fillStyle=textCol;ctx.textAlign='right';ctx.fillText('x',W-2,pad.t+ph+16);
+}
+</script>
+
+<script type="module">
+/* ════════════════════════════════════════
+   MODELO 3D THREE.JS
+   ════════════════════════════════════════ */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const canvas=document.getElementById('canvas3d');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x1e2a1e);
+scene.fog=new THREE.FogExp2(0x1e2a1e,0.008);
+
+const camera=new THREE.PerspectiveCamera(45,canvas.clientWidth/canvas.clientHeight,0.1,1000);
+camera.position.set(5,4,6);camera.lookAt(0,1,0);
+
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+window.addEventListener('resize',resize);resize();
+
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=0.05;
+
+// Iluminación
+scene.add(new THREE.AmbientLight(0x404060));
+const mainL=new THREE.DirectionalLight(0xffeebb,1.2);mainL.position.set(4,6,3);scene.add(mainL);
+const fillL=new THREE.PointLight(0xccaa77,0.5);fillL.position.set(-2,2,3);scene.add(fillL);
+const backL=new THREE.PointLight(0x6688aa,0.4);backL.position.set(0,2,-4);scene.add(backL);
+
+const grid=new THREE.GridHelper(12,20,0xb87333,0x9b7a5a);
+grid.position.y=-0.8;grid.material.transparent=true;grid.material.opacity=0.3;scene.add(grid);
+
+const grupo=new THREE.Group();
+// Base de madera
+const madera=new THREE.MeshStandardMaterial({color:0xaa8c64,roughness:0.7,metalness:0.1});
+const base=new THREE.Mesh(new THREE.BoxGeometry(6,0.2,4),madera);base.position.y=-0.5;grupo.add(base);
+
+// Columnas soporte
+const colMat=new THREE.MeshStandardMaterial({color:0xc0a36b,metalness:0.4});
+for(let i=-2;i<=2;i+=2){const p=new THREE.Mesh(new THREE.BoxGeometry(0.18,1.4,0.18),colMat);p.position.set(i,0.2,1.5);grupo.add(p);}
+
+// Ejes con engranajes (columnas de diferencias)
+const engMat=new THREE.MeshStandardMaterial({color:0xcd9a5b,metalness:0.85,roughness:0.3});
+const ejeMat=new THREE.MeshStandardMaterial({color:0x8b5a2b,metalness:0.6});
+const torusMat=new THREE.MeshStandardMaterial({color:0xddb582,metalness:0.7});
+const engranajes=[];
+
+[-1.8,-0.9,0,0.9,1.8].forEach((x,idx)=>{
+  const eje=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,2.6),ejeMat);
+  eje.position.set(x,0.2,0);grupo.add(eje);
+  [-1,0,1].forEach(z=>{
+    const r=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.16,20),engMat);
+    r.position.set(x,0.2,z*0.9);grupo.add(r);
+    const t=new THREE.Mesh(new THREE.TorusGeometry(0.38,0.05,12,36),torusMat);
+    t.rotation.x=Math.PI/2;t.position.set(x,0.2,z*0.9);grupo.add(t);
+    engranajes.push({mesh:r,speed:0.006*(idx%2===0?1:-1)});
+  });
+});
+
+// Panel frontal
+const panel=new THREE.Mesh(new THREE.BoxGeometry(5.2,0.9,0.1),new THREE.MeshStandardMaterial({color:0x3c2a1f,metalness:0.2}));
+panel.position.set(0,0.7,1.9);grupo.add(panel);
+
+// Cilindros de registro traseros
+for(let i=-1.8;i<=1.8;i+=0.9){
+  const cil=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,1.0,12),new THREE.MeshStandardMaterial({color:0xe8c68a,metalness:0.5}));
+  cil.position.set(i,0.5,-1.5);grupo.add(cil);
+}
+
+// Ruedas decorativas frontales
+const ruedasF=[];
+for(let i=0;i<7;i++){
+  const r=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.06,12,30),new THREE.MeshStandardMaterial({color:0xbc8f6a,metalness:0.8}));
+  r.position.set(-2.2+i*0.72,0.75,1.95);grupo.add(r);ruedasF.push(r);
+}
+
+scene.add(grupo);
+
+// Control de animación
+let animando=true;
+window.toggleAnim=function(){
+  animando=!animando;
+  const btn=document.getElementById('btn-anim');
+  btn.textContent=animando?'⏸ Pausar engranajes':'▶ Reanudar engranajes';
+  btn.classList.toggle('active',animando);
+};
+window.setVista=function(v){
+  const dur=800;const start={...camera.position};
+  const targets={frontal:{x:0,y:2,z:8},lateral:{x:8,y:2,z:0},arriba:{x:0,y:9,z:1},reset:{x:5,y:4,z:6}};
+  const t=targets[v];if(!t)return;
+  const s=Date.now();
+  function step(){const p=Math.min((Date.now()-s)/dur,1);const e=1-(1-p)*(1-p);
+    camera.position.set(start.x+(t.x-start.x)*e,start.y+(t.y-start.y)*e,start.z+(t.z-start.z)*e);
+    camera.lookAt(0,1,0);if(p<1)requestAnimationFrame(step);}
+  step();
+};
+
+let time=0;
+function animate(){
+  requestAnimationFrame(animate);time+=0.01;
+  if(animando){
+    engranajes.forEach(e=>e.mesh.rotation.z+=e.speed);
+    ruedasF.forEach((r,i)=>{r.rotation.x+=0.012*(i%2===0?1:-1);r.rotation.z+=0.006;});
+  }
+  controls.update();renderer.render(scene,camera);
+}
+animate();
+</script>
+</body>
+</html>

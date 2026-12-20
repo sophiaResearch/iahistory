@@ -28,8 +28,7 @@ templates_path = ['_templates']
 exclude_patterns = [
     '_build', 
     'Thumbs.db', 
-    '.DS_Store', 
-    '**/img'
+    '.DS_Store' 
 ]
 
 language = 'es'
@@ -46,7 +45,9 @@ html_theme_options = {
 html_context = {
     "default_mode": "light"
 }
-
+html_extra_path = [
+    "chapters/1_historia/line_time"
+]
 
 html_title = "Inteligencia Artificial: Fundamentos, Modelos y Práctica para el Mundo Real"
 html_static_path = ['_static']

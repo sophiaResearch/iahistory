@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Álgebra Booleana · George Boole · 1854</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════
+   VARIABLES Y RESET
+═══════════════════════════════════ */
+:root{
+  --green:#00ff41;--green2:#39ff14;--green3:#00cc33;
+  --dark:#000d00;--dark2:#001400;--dark3:#001a00;
+  --panel:#0a1a0a;--panel2:#0d200d;
+  --gold:#ffd700;--cyan:#00ffff;--magenta:#ff00ff;
+  --white:#f0fff0;--muted:rgba(0,255,65,.55);
+  --border:rgba(0,255,65,.25);--border2:rgba(0,255,65,.5);
+  --r:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--dark);color:var(--white);overflow-x:hidden;line-height:1.7}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,65,.015) 2px,rgba(0,255,65,.015) 4px);pointer-events:none;z-index:0}
+
+/* ═══════════════════════════════════
+   NAV
+═══════════════════════════════════ */
+.nav{position:sticky;top:0;z-index:100;background:rgba(0,13,0,.97);border-bottom:1px solid var(--border);backdrop-filter:blur(12px);display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;padding:.6rem 1rem}
+.nav a{font-family:'Share Tech Mono',monospace;font-size:.72rem;color:var(--muted);text-decoration:none;padding:.3rem .7rem;border:1px solid transparent;border-radius:20px;transition:all .2s;letter-spacing:.05em}
+.nav a:hover{color:var(--green);border-color:var(--border);background:rgba(0,255,65,.06)}
+
+/* ═══════════════════════════════════
+   HERO
+═══════════════════════════════════ */
+.hero{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4rem 2rem;overflow:hidden}
+.hero-canvas{position:absolute;inset:0;z-index:0;opacity:.35}
+#hero-c{width:100%;height:100%;display:block}
+.hero-content{position:relative;z-index:1}
+.hero-badge{font-family:'Share Tech Mono',monospace;font-size:.75rem;letter-spacing:.3em;color:var(--green);border:1px solid var(--border);padding:.3rem 1.2rem;border-radius:20px;display:inline-block;margin-bottom:1.5rem;text-transform:uppercase}
+.hero h1{font-family:'Orbitron',monospace;font-size:clamp(2rem,6vw,5rem);font-weight:900;color:var(--green);text-shadow:0 0 40px rgba(0,255,65,.6),0 0 80px rgba(0,255,65,.3);line-height:1.1;margin-bottom:.5rem;letter-spacing:.05em}
+.hero-sub{font-family:'Share Tech Mono',monospace;font-size:clamp(.9rem,2vw,1.3rem);color:rgba(0,255,65,.7);letter-spacing:.2em;margin-bottom:2rem}
+.hero-desc{max-width:640px;font-size:clamp(.9rem,1.8vw,1.1rem);color:rgba(240,255,240,.7);line-height:1.8;margin:0 auto 2.5rem}
+.hero-stats{display:flex;gap:3rem;flex-wrap:wrap;justify-content:center;margin-bottom:2rem}
+.hstat .val{font-family:'Orbitron',monospace;font-size:2.2rem;font-weight:700;color:var(--green);display:block;text-shadow:0 0 20px rgba(0,255,65,.5)}
+.hstat .lbl{font-family:'Share Tech Mono',monospace;font-size:.7rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.hero-formula{font-family:'Share Tech Mono',monospace;font-size:clamp(.8rem,2vw,1.2rem);color:var(--green2);background:rgba(0,255,65,.06);border:1px solid var(--border);padding:.8rem 2rem;border-radius:var(--r);letter-spacing:.08em}
+.scroll-hint{margin-top:3rem;animation:bounce 2s infinite;font-family:'Share Tech Mono',monospace;font-size:.75rem;color:var(--muted)}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+
+/* ═══════════════════════════════════
+   SECCIONES
+═══════════════════════════════════ */
+.section{padding:4rem 2rem;max-width:1200px;margin:0 auto;position:relative;z-index:1}
+.sec-label{font-family:'Share Tech Mono',monospace;font-size:.7rem;color:var(--green3);letter-spacing:.2em;text-transform:uppercase;margin-bottom:.4rem}
+h2{font-family:'Orbitron',monospace;font-size:clamp(1.5rem,4vw,2.5rem);font-weight:700;color:var(--green);margin-bottom:.3rem;text-shadow:0 0 20px rgba(0,255,65,.3)}
+.sec-divider{height:2px;background:linear-gradient(90deg,var(--green),transparent);margin-bottom:2rem;border-radius:2px}
+
+/* ═══════════════════════════════════
+   CARDS
+═══════════════════════════════════ */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.2rem;margin:1.5rem 0}
+.card{background:var(--panel);border:1px solid var(--border);border-top:2px solid var(--green3);border-radius:var(--r);padding:1.4rem;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-4px);box-shadow:0 8px 30px rgba(0,255,65,.12)}
+.card-icon{font-size:1.8rem;margin-bottom:.6rem}
+.card h3{font-family:'Share Tech Mono',monospace;font-size:.9rem;color:var(--green);letter-spacing:.08em;margin-bottom:.6rem;text-transform:uppercase}
+.card p,.card li{font-size:.88rem;color:rgba(240,255,240,.75);line-height:1.7}
+.card ul{padding-left:1rem}
+
+/* ═══════════════════════════════════
+   GALERÍA
+═══════════════════════════════════ */
+.gallery-wrap{background:var(--panel2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:3rem 2rem;margin:0}
+.gallery-title{font-family:'Orbitron',monospace;font-size:clamp(1.3rem,3vw,2rem);color:var(--green);text-align:center;margin-bottom:.3rem}
+.gallery-sub{font-family:'Share Tech Mono',monospace;font-size:.75rem;color:var(--muted);text-align:center;letter-spacing:.1em;margin-bottom:2rem}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.2rem;max-width:1200px;margin:0 auto}
+.gal-card{background:rgba(0,0,0,.5);border:1px solid var(--border);border-top:2px solid var(--green3);border-radius:var(--r);overflow:hidden;transition:transform .25s,box-shadow .25s;cursor:pointer}
+.gal-card:hover{transform:translateY(-5px);box-shadow:0 12px 35px rgba(0,255,65,.2)}
+.gal-card img{width:100%;height:200px;object-fit:cover;display:block;filter:brightness(.9) contrast(1.05);transition:filter .3s}
+.gal-card:hover img{filter:brightness(1.05) contrast(1.1)}
+.gal-placeholder{width:100%;height:200px;background:linear-gradient(135deg,rgba(0,255,65,.05),rgba(0,255,65,.02));border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.5rem}
+.gal-placeholder span{font-family:'Share Tech Mono',monospace;font-size:.7rem;color:var(--muted);text-align:center;padding:0 1rem;letter-spacing:.05em}
+.gal-caption{padding:.8rem 1rem}
+.gal-caption h4{font-family:'Share Tech Mono',monospace;font-size:.75rem;color:var(--green);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.2rem}
+.gal-caption p{font-size:.78rem;color:var(--muted);line-height:1.5;font-style:italic}
+
+/* Lightbox */
+.lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:1000;align-items:center;justify-content:center;flex-direction:column}
+.lightbox.on{display:flex}
+.lightbox img{max-width:100vw;max-height:100vh;border-radius:var(--r);border:2px solid var(--green3);box-shadow:0 0 60px rgba(0,255,65,.3)}
+.lb-cap{font-family:'Share Tech Mono',monospace;color:var(--green);margin-top:1rem;font-size:.88rem;text-align:center;max-width:600px;letter-spacing:.04em}
+.lb-close{position:absolute;top:1.5rem;right:2rem;color:var(--green);font-size:2rem;cursor:pointer;background:none;border:none;line-height:1;transition:text-shadow .2s}
+.lb-close:hover{text-shadow:0 0 20px var(--green)}
+.lb-nav{display:flex;gap:2rem;margin-top:1rem}
+.lb-nav button{background:rgba(0,255,65,.1);border:1px solid var(--border);color:var(--green);padding:.45rem 1.4rem;border-radius:20px;cursor:pointer;font-family:'Share Tech Mono',monospace;font-size:.8rem;transition:.2s}
+.lb-nav button:hover{background:rgba(0,255,65,.2)}
+
+/* ═══════════════════════════════════
+   TIMELINE
+═══════════════════════════════════ */
+.timeline{max-width:700px;margin:1.5rem auto;position:relative;padding:1rem 0}
+.timeline::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--green),transparent);transform:translateX(-50%)}
+.tl-item{display:flex;gap:1rem;margin:1.5rem 0;position:relative;align-items:flex-start}
+.tl-item:nth-child(odd){flex-direction:row-reverse;text-align:right}
+.tl-dot{min-width:14px;height:14px;background:var(--green);border-radius:50%;border:2px solid var(--dark);position:absolute;left:50%;transform:translateX(-50%);top:6px;z-index:1;box-shadow:0 0 10px var(--green)}
+.tl-content{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:.8rem 1rem;flex:1;max-width:46%}
+.tl-year{font-family:'Orbitron',monospace;font-weight:700;color:var(--green);font-size:.9rem}
+.tl-content p{font-size:.83rem;color:rgba(240,255,240,.7);margin-top:.2rem;line-height:1.5}
+
+/* ═══════════════════════════════════
+   PLANOS Y ESQUEMAS SVG
+═══════════════════════════════════ */
+.plano-wrap{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:1.2rem;overflow-x:auto;margin:1.2rem 0}
+.plano-wrap svg{max-width:100%;height:auto;display:block;margin:0 auto}
+.plano-tabs{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center;margin-bottom:1rem}
+.ptab{background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:.72rem;letter-spacing:.07em;padding:.4rem .9rem;border-radius:20px;cursor:pointer;text-transform:uppercase;transition:.2s}
+.ptab:hover,.ptab.active{background:rgba(0,255,65,.12);color:var(--green);border-color:var(--green2)}
+
+/* ═══════════════════════════════════
+   SIMULADOR BOOLE
+═══════════════════════════════════ */
+.sim-wrap{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:1.5rem;margin:1.2rem 0}
+.sim-title{font-family:'Share Tech Mono',monospace;font-size:.85rem;color:var(--green);text-transform:uppercase;letter-spacing:.1em;margin-bottom:1rem}
+.gate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1.5rem}
+.gate-card{background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:var(--r);padding:1rem;text-align:center;cursor:pointer;transition:.2s}
+.gate-card:hover,.gate-card.selected{border-color:var(--green);background:rgba(0,255,65,.06);box-shadow:0 0 15px rgba(0,255,65,.15)}
+.gate-name{font-family:'Orbitron',monospace;font-size:1.1rem;color:var(--green);font-weight:700;margin-bottom:.3rem}
+.gate-sym{font-size:2rem;margin-bottom:.3rem}
+.gate-desc{font-size:.78rem;color:var(--muted)}
+
+.inputs-row{display:flex;gap:1.5rem;align-items:center;justify-content:center;flex-wrap:wrap;margin:1rem 0}
+.toggle-btn{width:60px;height:60px;border-radius:50%;border:3px solid var(--green3);background:rgba(0,255,65,.05);color:var(--green);font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:900;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center}
+.toggle-btn.on{background:var(--green);color:var(--dark);box-shadow:0 0 20px var(--green),0 0 40px rgba(0,255,65,.4)}
+.toggle-label{font-family:'Share Tech Mono',monospace;font-size:.8rem;color:var(--muted);text-align:center;margin-top:.3rem;letter-spacing:.1em}
+.op-arrow{font-family:'Orbitron',monospace;font-size:1.5rem;color:var(--green3)}
+.result-display{background:rgba(0,0,0,.6);border:2px solid var(--green3);border-radius:50%;width:80px;height:80px;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:2rem;font-weight:900;color:var(--green);margin:0 auto;transition:all .3s;box-shadow:0 0 15px rgba(0,255,65,.2)}
+.result-display.result-1{background:rgba(0,255,65,.2);border-color:var(--green);box-shadow:0 0 30px rgba(0,255,65,.5),0 0 60px rgba(0,255,65,.3)}
+.result-explain{font-family:'Share Tech Mono',monospace;font-size:.8rem;color:var(--muted);text-align:center;margin-top:.8rem;letter-spacing:.04em}
+
+/* Tabla de verdad */
+.truth-table{width:100%;border-collapse:collapse;font-family:'Share Tech Mono',monospace;font-size:.82rem;margin-top:1rem}
+.truth-table th{background:rgba(0,255,65,.1);color:var(--green);padding:.5rem;border:1px solid var(--border);text-align:center;font-size:.75rem;letter-spacing:.1em}
+.truth-table td{padding:.5rem;border:1px solid rgba(0,255,65,.1);text-align:center;color:rgba(240,255,240,.7);transition:background .2s}
+.truth-table tr.active-row td{background:rgba(0,255,65,.12);color:var(--green)}
+.truth-table .val-1{color:var(--green);font-weight:700}
+.truth-table .val-0{color:rgba(0,255,65,.35)}
+
+/* ═══════════════════════════════════
+   MATRIZ (LLUVIA BINARIA)
+═══════════════════════════════════ */
+.matrix-embed{background:#000;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;position:relative;margin:1.2rem 0}
+.matrix-embed iframe{width:100%;height:520px;border:none;display:block}
+.matrix-badge{position:absolute;top:.6rem;left:.6rem;background:rgba(0,20,0,.9);border:1px solid var(--border);border-radius:20px;padding:.3rem .8rem;font-family:'Share Tech Mono',monospace;font-size:.65rem;color:var(--green);letter-spacing:.1em;pointer-events:none}
+
+/* Tabla de leyes */
+.laws-table{width:100%;border-collapse:collapse;font-size:.85rem;margin:1rem 0}
+.laws-table th{background:rgba(0,255,65,.08);color:var(--green);font-family:'Share Tech Mono',monospace;font-size:.75rem;letter-spacing:.08em;padding:.6rem;border:1px solid var(--border);text-align:left}
+.laws-table td{padding:.55rem .7rem;border:1px solid rgba(0,255,65,.1);color:rgba(240,255,240,.75);font-family:'Share Tech Mono',monospace;font-size:.78rem}
+.laws-table tr:hover td{background:rgba(0,255,65,.04)}
+.laws-table .law-name{color:var(--green3);font-weight:600}
+.laws-table .formula{color:var(--green2);font-size:.82rem}
+
+/* ═══════════════════════════════════
+   HIGHLIGHT / QUOTE
+═══════════════════════════════════ */
+.hl{background:linear-gradient(135deg,rgba(0,255,65,.06),rgba(0,255,65,.02));border-left:3px solid var(--green);padding:1.2rem 1.5rem;margin:1.5rem 0;border-radius:0 var(--r) var(--r) 0}
+.hl b{color:var(--green2)}
+.quote{border-left:2px solid rgba(0,255,65,.3);padding:.8rem 1.2rem;margin:1.2rem 0;font-style:italic;color:rgba(240,255,240,.6);font-size:.9rem}
+.quote cite{display:block;font-style:normal;font-family:'Share Tech Mono',monospace;font-size:.7rem;color:var(--green3);margin-top:.3rem;letter-spacing:.08em}
+
+/* ═══════════════════════════════════
+   FOOTER
+═══════════════════════════════════ */
+footer{background:var(--panel2);border-top:1px solid var(--border);text-align:center;padding:2.5rem 1rem;font-family:'Share Tech Mono',monospace;color:var(--muted);font-size:.78rem;letter-spacing:.06em}
+footer .big{font-family:'Orbitron',monospace;font-size:1.4rem;color:var(--green);display:block;margin-bottom:.5rem}
+
+@media(max-width:700px){.section{padding:2.5rem 1rem}.tl-content{max-width:44%}.timeline::before{left:14px}.tl-item,.tl-item:nth-child(odd){flex-direction:row;text-align:left}.tl-dot{left:14px}.tl-content{max-width:82%}}
+</style>
+</head>
+<body>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox">
+  <button class="lb-close" onclick="lbClose()">×</button>
+  <img id="lb-img" src="" alt="" loading="lazy" decoding="async" />
+  <div class="lb-cap" id="lb-cap"></div>
+  <div class="lb-nav">
+    <button onclick="lbNav(-1)">← Anterior</button>
+    <button onclick="lbNav(1)">Siguiente →</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <a href="#inicio">⚡ Inicio</a>
+  <a href="#historia">📜 Historia</a>
+  <a href="#galeria">🖼️ Galería</a>
+  <a href="#planos">📐 Planos</a>
+  <a href="#simulador">🧮 Simulador</a>
+  <a href="#leyes">📋 Leyes</a>
+  <a href="#matriz">💻 Matriz</a>
+  <a href="#legado">🏛️ Legado</a>
+</nav>
+
+<!-- ══════════ HERO ══════════ -->
+<section class="hero" id="inicio">
+  <div class="hero-canvas"><canvas id="hero-c"></canvas></div>
+  <div class="hero-content">
+    <div class="hero-badge">1854 · George Boole · Álgebra Matemática</div>
+    <h1>ÁLGEBRA<br>BOOLEANA</h1>
+    <div class="hero-sub">GEORGE BOOLE · 1854</div>
+    <p class="hero-desc">En 1854, Boole publicó "An Investigation of the Laws of Thought", estableciendo un sistema lógico basado en AND, OR y NOT. Los valores de verdad se tratan como números (1/0). Hoy, cada vez que un ordenador procesa información está aplicando las reglas que Boole descubrió estudiando el pensamiento humano.</p>
+    <div class="hero-stats">
+      <div class="hstat"><span class="val">1854</span><span class="lbl">Publicación</span></div>
+      <div class="hstat"><span class="val">3</span><span class="lbl">Operadores base</span></div>
+      <div class="hstat"><span class="val">2</span><span class="lbl">Valores posibles</span></div>
+      <div class="hstat"><span class="val">∞</span><span class="lbl">Aplicaciones</span></div>
+    </div>
+    <div class="hero-formula">A·B = B·A &nbsp;|&nbsp; A+B = B+A &nbsp;|&nbsp; A·(B+C) = A·B + A·C</div>
+    <div class="scroll-hint" style="margin-top:2rem">▼ explorar</div>
+  </div>
+</section>
+
+<!-- ══════════ HISTORIA ══════════ -->
+<section class="section" id="historia">
+  <div class="sec-label">// 01 · contexto histórico</div>
+  <h2>Historia</h2>
+  <div class="sec-divider"></div>
+
+  <div class="card-grid" style="grid-template-columns:200px 1fr;align-items:start">
+    <div style="text-align:center">
+      <!-- ★ IMG 1: BOOLE_RETRATO — imagen incrustada base64 -->
+      <img id="img-retrato" src="img/extracted/algebra-booleana-1854-01.webp"
+           alt="George Boole"
+           onclick="lbOpen(0)"
+           style="width:100%;max-width:180px;border-radius:var(--r);border:2px solid var(--green3);cursor:pointer;filter:sepia(20%) contrast(1.1)" loading="lazy" decoding="async" />
+      <p style="font-family:'Share Tech Mono',monospace;font-size:.68rem;color:var(--muted);margin-top:.4rem;letter-spacing:.05em">George Boole<br>1815 – 1864</p>
+    </div>
+    <div>
+      <div class="hl">George Boole nació en Lincoln, Inglaterra. <b>Autodidacta</b>, dominó el latín, griego y matemáticas sin educación formal. A los 16 años ya daba clases. En <b>1849</b> fue nombrado primer profesor de matemáticas del Queen's College de Cork, Irlanda.</div>
+      <p style="color:rgba(240,255,240,.7);font-size:.9rem;margin-bottom:.8rem">Su obra más importante, <em>"An Investigation of the Laws of Thought"</em> (1854), combinó lógica y álgebra por primera vez. Boole demostró que el razonamiento lógico puede representarse matemáticamente con solo dos valores.</p>
+      <div class="quote">"La investigación del pensamiento humano reduce las operaciones de la mente a símbolos algebraicos, con leyes idénticas a las del álgebra ordinaria."<cite>— George Boole, 1854</cite></div>
+    </div>
+  </div>
+
+  <h3 style="font-family:'Share Tech Mono',monospace;color:var(--green);margin:2rem 0 .5rem;letter-spacing:.1em;font-size:.9rem;text-transform:uppercase">// Línea de tiempo</h3>
+  <div class="timeline">
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><div class="tl-year">1815</div><p>Nace George Boole en Lincoln, Inglaterra. Familia de clase trabajadora.</p></div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><div class="tl-year">1847</div><p>Publica "The Mathematical Analysis of Logic" — primer esbozo de su álgebra lógica.</p></div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><div class="tl-year">1849</div><p>Nombrado primer profesor de matemáticas del Queen's College, Cork, Irlanda.</p></div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><div class="tl-year">1854</div><p>Publica "An Investigation of the Laws of Thought" — obra cumbre que define el álgebra booleana.</p></div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><div class="tl-year">1864</div><p>Muere a los 49 años de neumonía. Su obra no fue ampliamente reconocida hasta décadas después.</p></div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><div class="tl-year">1937</div><p>Claude Shannon aplica el álgebra booleana a los circuitos eléctricos — nace la electrónica digital.</p></div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><div class="tl-year">1947+</div><p>El transistor y el álgebra booleana se fusionan para crear los primeros ordenadores modernos.</p></div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><div class="tl-year">Hoy</div><p>Cada chip del planeta usa operaciones booleanas. Billones de operaciones AND/OR/NOT por segundo.</p></div></div>
+  </div>
+</section>
+
+<!-- ══════════ GALERÍA ══════════ -->
+<section class="gallery-wrap" id="galeria">
+  <h2 class="gallery-title">🖼️ Galería Histórica y Técnica</h2>
+  <p class="gallery-sub">IMÁGENES INCRUSTADAS · CLICK PARA AMPLIAR · NAVEGA CON ← →</p>
+  <div class="gallery-grid">
+
+    <div class="gal-card" onclick="lbOpen(0)">
+      <img src="img/extracted/algebra-booleana-1854-01.webp" alt="George Boole" loading="lazy" decoding="async" />
+      <div class="gal-caption">
+        <h4>George Boole — Retrato</h4>
+        <p>Matemático y lógico inglés (1815–1864). Fundador del álgebra booleana, base de toda la computación digital.</p>
+      </div>
+    </div>
+
+    <div class="gal-card" onclick="lbOpen(1)">
+      <img src="img/extracted/algebra-booleana-1854-02.webp" alt="Reglas del Álgebra de Boole" loading="lazy" decoding="async" />
+      <div class="gal-caption">
+        <h4>Reglas del Álgebra de Boole</h4>
+        <p>Tabla de las 11 reglas fundamentales del álgebra booleana con sus representaciones en circuitos lógicos.</p>
+      </div>
+    </div>
+
+    <div class="gal-card" onclick="lbOpen(2)">
+      <img src="img/extracted/algebra-booleana-1854-03.webp" alt="Compuertas lógicas 3D" loading="lazy" decoding="async" />
+      <div class="gal-caption">
+        <h4>Compuertas Lógicas — AND, OR, XOR, NOT</h4>
+        <p>Visualización 3D de las compuertas lógicas AND, OR, NOT y XOR sobre circuito impreso. El hardware del álgebra booleana.</p>
+      </div>
+    </div>
+
+    <div class="gal-card" onclick="lbOpen(3)">
+      <img src="img/extracted/algebra-booleana-1854-04.webp" alt="Diagramas de Venn booleanos" loading="lazy" decoding="async" />
+      <div class="gal-caption">
+        <h4>Diagramas de Venn — Álgebra Booleana</h4>
+        <p>Representación visual de las 16 funciones booleanas de dos variables mediante diagramas de Venn con tres conjuntos.</p>
+      </div>
+    </div>
+
+    <div class="gal-card" onclick="lbOpen(4)">
+      <img src="img/extracted/algebra-booleana-1854-05.webp" alt="Leyes de circuitos lógicos" loading="lazy" decoding="async" />
+      <div class="gal-caption">
+        <h4>Leyes de Circuitos Lógicos</h4>
+        <p>Leyes AND/OR, Asociativa, Commutativa y Distributiva aplicadas a circuitos lógicos con compuertas reales.</p>
+      </div>
+    </div>
+
+    <!-- ★ ESPACIO IMG 6 — incrustar en base64: imagen de libro "Laws of Thought" de Boole (portada) -->
+    <div class="gal-card" onclick="lbOpen(5)">      
+     <div class="gal-placeholder">
+        <span style="font-size:2rem">📖</span>
+      <img id="img-laws-of-thought" src="img/extracted/algebra-booleana-1854-06.webp"  
+                 
+        <span loading="lazy" decoding="async"> <br> <br> </span>
+    </div>
+      <div class="gal-caption">
+        <h4>Laws of Thought — 1854</h4>
+        <p>Portada de la obra cumbre de Boole. Publicada por Macmillan, Cambridge. Disponible en dominio público.</p>
+      </div>
+    </div>
+
+    <!-- ★ ESPACIO IMG 7 — incrustar en base64: imagen de Claude Shannon -->
+    <div class="gal-card" onclick="lbOpen(6)">
+     <div class="gal-placeholder">
+        <span style="font-size:2rem">👨‍🔬</span>
+      <img id="img-shannon" src="img/extracted/algebra-booleana-1854-07.webp"
+        <!-- INSERTAR BASE64 AQUÍ: id="img-shannon"
+             Imagen sugerida: retrato de Claude Shannon (1916-2001) -- loading="lazy" decoding="async">
+       
+      </div>
+      <div class="gal-caption">
+        <h4>Claude Shannon — 1937</h4>
+        <p>Shannon aplicó el álgebra booleana a los circuitos eléctricos, creando las bases de la electrónica digital.</p>
+      </div>
+    </div>
+
+    <!-- ★ ESPACIO IMG 8 — incrustar en base64: imagen de transistores o chips modernos -->
+    <div class="gal-card" onclick="lbOpen(7)">
+      <div class="gal-placeholder">
+         <span style="font-size:2rem">🔬</span>
+      <img id="img-transistor" src= "img/extracted/algebra-booleana-1854-08.webp"  
+        <!-- INSERTAR BASE64 AQUÍ: id="img-transistor"
+             Imagen sugerida: transistor -- loading="lazy" decoding="async">
+        
+        <span> <br> <br> </span>
+      </div>
+      <div class="gal-caption">
+        <h4>Del Transistor al Chip Moderno</h4>
+        <p>Un chip moderno contiene hasta 100.000 millones de transistores, cada uno implementando operaciones booleanas.</p>
+      </div>
+    </div>
+
+    <!-- ★ ESPACIO IMG 9 — incrustar en base64: Mapa de Karnaugh -->
+    <div class="gal-card" onclick="lbOpen(8)">
+      <div class="gal-placeholder">
+         <span style="font-size:2rem">🗺️</span>
+      <img id="img-karnaugh" src="img/extracted/algebra-booleana-1854-09.webp" 
+        <!-- INSERTAR BASE64 AQUÍ: id="img-karnaugh"
+             Imagen sugerida: Mapa de Karnaugh (2, 3 o 4 variables) con agrupaciones -- loading="lazy" decoding="async">
+        <span> <br> <br> </span>
+      </div>
+      <div class="gal-caption">
+        <h4>Mapa de Karnaugh</h4>
+        <p>Herramienta visual para simplificar expresiones booleanas. Developed by Maurice Karnaugh (1953).</p>
+      </div>
+    </div>
+
+    <!-- ★ ESPACIO IMG 10 — incrustar en base64: Compuerta NAND universal -->
+    <div class="gal-card" onclick="lbOpen(9)">
+      <div class="gal-placeholder">
+         <span style="font-size:2rem">⚡</span>
+      <img id="img-nand" src= "img/extracted/algebra-booleana-1854-10.webp"
+        <!-- INSERTAR BASE64 AQUÍ: id="img-nand"
+             Imagen sugerida: diagrama de compuerta NAND como compuerta universal (construyendo AND, OR, NOT con NAND) -- loading="lazy" decoding="async">
+        <span> <br> <br> </span>
+      </div>
+      <div class="gal-caption">
+        <h4>NAND — Compuerta Universal</h4>
+        <p>Con solo compuertas NAND se puede construir cualquier circuito lógico. Concepto fundamental en diseño digital.</p>
+      </div>
+    </div>
+
+    <!-- ★ ESPACIO IMG 11 — incrustar en base64: George Boole Queen's College Cork -->
+    <div class="gal-card" onclick="lbOpen(10)">
+      <div class="gal-placeholder">
+         <span style="font-size:2rem">🏛️</span>
+      <img id="img-cork" src="img/extracted/algebra-booleana-1854-11.webp" 
+        <!-- INSERTAR BASE64 AQUÍ: id="img-cork"
+             Imagen sugerida: Queen's College Cork (hoy University College Cork) donde Boole enseñó -- loading="lazy" decoding="async">
+        <span> <br> <br>  </span>
+      </div>
+      <div class="gal-caption">
+        <h4>Queen's College Cork — 1849</h4>
+        <p>Hoy University College Cork. Aquí Boole fue primer Profesor de Matemáticas y escribió su obra maestra.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════ PLANOS Y ESQUEMAS ══════════ -->
+<section class="section" id="planos">
+  <div class="sec-label">// 03 · planos didácticos y esquemas</div>
+  <h2>Planos y Esquemas</h2>
+  <div class="sec-divider"></div>
+
+  <div class="plano-tabs">
+    <button class="ptab active" onclick="showPlano('compuertas',this)">Compuertas lógicas</button>
+    <button class="ptab" onclick="showPlano('tablas',this)">Tablas de verdad</button>
+    <button class="ptab" onclick="showPlano('venn',this)">Diagramas de Venn</button>
+    <button class="ptab" onclick="showPlano('circuito',this)">Circuito ejemplo</button>
+  </div>
+
+  <div class="plano-wrap" id="plano-display">
+    <!-- SVG de compuertas lógicas (por defecto) -->
+    <svg viewBox="0 0 860 420" xmlns="http://www.w3.org/2000/svg" id="svg-compuertas">
+      <rect width="860" height="420" fill="#000d00"/>
+      <rect x="0" y="0" width="860" height="28" fill="rgba(0,255,65,.06)"/>
+      <text x="430" y="18" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="11" fill="#00ff41" letter-spacing="2">COMPUERTAS LÓGICAS FUNDAMENTALES — SÍMBOLOS ANSI/IEEE</text>
+
+      <!-- AND -->
+      <g transform="translate(60,60)">
+        <text x="80" y="0" text-anchor="middle" font-family="'Orbitron',monospace" font-size="13" fill="#00ff41" font-weight="700">AND</text>
+        <line x1="0" y1="30" x2="30" y2="30" stroke="#00ff41" stroke-width="1.5"/>
+        <line x1="0" y1="60" x2="30" y2="60" stroke="#00ff41" stroke-width="1.5"/>
+        <rect x="30" y="20" width="40" height="50" rx="0" fill="rgba(0,255,65,.05)" stroke="#00ff41" stroke-width="1.5"/>
+        <path d="M70,20 Q100,20 100,45 Q100,70 70,70" fill="rgba(0,255,65,.05)" stroke="#00ff41" stroke-width="1.5"/>
+        <line x1="100" y1="45" x2="130" y2="45" stroke="#00ff41" stroke-width="1.5"/>
+        <text x="80" y="85" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="10" fill="rgba(0,255,65,.6)">A·B</text>
+        <text x="14" y="33" font-family="'Share Tech Mono',monospace" font-size="9" fill="rgba(0,255,65,.5)">A</text>
+        <text x="14" y="63" font-family="'Share Tech Mono',monospace" font-size="9" fill="rgba(0,255,65,.5)">B</text>
+        <text x="118" y="49" font-family="'Share Tech Mono',monospace" font-size="9" fill="rgba(0,255,65,.5)">S</text>
+        <text x="80" y="105" text-anchor="middle" font-family="monospace" font-size="9" fill="rgba(0,255,65,.4)">1 sólo si A=1 y B=1</text>
+      </g>
+
+      <!-- OR -->
+      <g transform="translate(230,60)">
+        <text x="80" y="0" text-anchor="middle" font-family="'Orbitron',monospace" font-size="13" fill="#00ff41" font-weight="700">OR</text>
+        <line x1="0" y1="30" x2="30" y2="30" stroke="#00ff41" stroke-width="1.5"/>
+        <line x1="0" y1="60" x2="30" y2="60" stroke="#00ff41" stroke-width="1.5"/>
+        <path d="M30,20 Q40,45 30,70 Q55,70 80,70 Q100,55 100,45 Q100,35 80,20 Q55,20 30,20Z" fill="rgba(0,255,65,.05)" stroke="#00ff41" stroke-width="1.5"/>
+        <path d="M30,20 Q42,45 30,70" fill="none" stroke="#00ff41" stroke-width="1.5"/>
+        <line x1="100" y1="45" x2="130" y2="45" stroke="#00ff41" stroke-width="1.5"/>
+        <text x="80" y="85" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="10" fill="rgba(0,255,65,.6)">A+B</text>
+        <text x="14" y="33" font-family="'Share Tech Mono',monospace" font-size="9" fill="rgba(0,255,65,.5)">A</text>
+        <text x="14" y="63" font-family="'Share Tech Mono',monospace" font-size="9" fill="rgba(0,255,65,.5)">B</text>
+        <text x="80" y="105" text-anchor="middle" font-family="monospace" font-size="9" fill="rgba(0,255,65,.4)">1 si A=1 o B=1</text>
+      </g>
+
+      <!-- NOT -->
+      <g transform="translate(410,60)">
+        <text x="65" y="0" text-anchor="middle" font-family="'Orbitron',monospace" font-size="13" fill="#00ff41" font-weight="700">NOT</text>
+        <line x1="0" y1="45" x2="30" y2="45" stroke="#00ff41" stroke-width="1.5"/>
+        <polygon points="30,20 90,45 30,70" fill="rgba(0,255,65,.05)" stroke="#00ff41" stroke-width="1.5"/>
+        <circle cx="95" cy="45" r="5" fill="rgba(0,255,65,.1)" stroke="#00ff41" stroke-width="1.5"/>
+        <line x1="100" y1="45" x2="130" y2="45" stroke="#00ff41" stroke-width="1.5"/>
+        <text x="65" y="85" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="10" fill="rgba(0,255,65,.6)">Ā</text>
+        <text x="14" y="49" font-family="'Share Tech Mono',monospace" font-size="9" fill="rgba(0,255,65,.5)">A</text>
+        <text x="65" y="105" text-anchor="middle" font-family="monospace" font-size="9" fill="rgba(0,255,65,.4)">Invierte el valor</text>
+      </g>
+
+      <!-- XOR -->
+      <g transform="translate(570,60)">
+        <text x="80" y="0" text-anchor="middle" font-family="'Orbitron',monospace" font-size="13" fill="#39ff14" font-weight="700">XOR</text>
+        <line x1="0" y1="30" x2="30" y2="30" stroke="#39ff14" stroke-width="1.5"/>
+        <line x1="0" y1="60" x2="30" y2="60" stroke="#39ff14" stroke-width="1.5"/>
+        <path d="M25,20 Q37,45 25,70" fill="none" stroke="#39ff14" stroke-width="1.5"/>
+        <path d="M30,20 Q40,45 30,70 Q55,70 80,70 Q100,55 100,45 Q100,35 80,20 Q55,20 30,20Z" fill="rgba(57,255,20,.05)" stroke="#39ff14" stroke-width="1.5"/>
+        <path d="M30,20 Q42,45 30,70" fill="none" stroke="#39ff14" stroke-width="1.5"/>
+        <line x1="100" y1="45" x2="130" y2="45" stroke="#39ff14" stroke-width="1.5"/>
+        <text x="80" y="85" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="10" fill="rgba(57,255,20,.7)">A⊕B</text>
+        <text x="14" y="33" font-family="'Share Tech Mono',monospace" font-size="9" fill="rgba(57,255,20,.5)">A</text>
+        <text x="14" y="63" font-family="'Share Tech Mono',monospace" font-size="9" fill="rgba(57,255,20,.5)">B</text>
+        <text x="80" y="105" text-anchor="middle" font-family="monospace" font-size="9" fill="rgba(57,255,20,.4)">1 si A≠B</text>
+      </g>
+
+      <!-- NAND -->
+      <g transform="translate(60,230)">
+        <text x="80" y="0" text-anchor="middle" font-family="'Orbitron',monospace" font-size="13" fill="#00ccff" font-weight="700">NAND</text>
+        <line x1="0" y1="30" x2="30" y2="30" stroke="#00ccff" stroke-width="1.5"/>
+        <line x1="0" y1="60" x2="30" y2="60" stroke="#00ccff" stroke-width="1.5"/>
+        <rect x="30" y="20" width="40" height="50" fill="rgba(0,204,255,.05)" stroke="#00ccff" stroke-width="1.5"/>
+        <path d="M70,20 Q100,20 100,45 Q100,70 70,70" fill="rgba(0,204,255,.05)" stroke="#00ccff" stroke-width="1.5"/>
+        <circle cx="107" cy="45" r="6" fill="rgba(0,204,255,.1)" stroke="#00ccff" stroke-width="1.5"/>
+        <line x1="113" y1="45" x2="130" y2="45" stroke="#00ccff" stroke-width="1.5"/>
+        <text x="80" y="85" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="10" fill="rgba(0,204,255,.6)">¬(A·B)</text>
+        <text x="80" y="102" text-anchor="middle" font-family="monospace" font-size="9" fill="rgba(0,204,255,.4)">AND + NOT (universal)</text>
+      </g>
+
+      <!-- NOR -->
+      <g transform="translate(250,230)">
+        <text x="80" y="0" text-anchor="middle" font-family="'Orbitron',monospace" font-size="13" fill="#ff00ff" font-weight="700">NOR</text>
+        <line x1="0" y1="30" x2="30" y2="30" stroke="#ff00ff" stroke-width="1.5"/>
+        <line x1="0" y1="60" x2="30" y2="60" stroke="#ff00ff" stroke-width="1.5"/>
+        <path d="M30,20 Q40,45 30,70 Q55,70 80,70 Q100,55 100,45 Q100,35 80,20 Q55,20 30,20Z" fill="rgba(255,0,255,.05)" stroke="#ff00ff" stroke-width="1.5"/>
+        <path d="M30,20 Q42,45 30,70" fill="none" stroke="#ff00ff" stroke-width="1.5"/>
+        <circle cx="107" cy="45" r="6" fill="rgba(255,0,255,.1)" stroke="#ff00ff" stroke-width="1.5"/>
+        <line x1="113" y1="45" x2="130" y2="45" stroke="#ff00ff" stroke-width="1.5"/>
+        <text x="80" y="85" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="10" fill="rgba(255,0,255,.6)">¬(A+B)</text>
+        <text x="80" y="102" text-anchor="middle" font-family="monospace" font-size="9" fill="rgba(255,0,255,.4)">OR + NOT (universal)</text>
+      </g>
+
+      <!-- XNOR -->
+      <g transform="translate(440,230)">
+        <text x="80" y="0" text-anchor="middle" font-family="'Orbitron',monospace" font-size="13" fill="#ffd700" font-weight="700">XNOR</text>
+        <line x1="0" y1="30" x2="30" y2="30" stroke="#ffd700" stroke-width="1.5"/>
+        <line x1="0" y1="60" x2="30" y2="60" stroke="#ffd700" stroke-width="1.5"/>
+        <path d="M25,20 Q37,45 25,70" fill="none" stroke="#ffd700" stroke-width="1.5"/>
+        <path d="M30,20 Q40,45 30,70 Q55,70 80,70 Q100,55 100,45 Q100,35 80,20 Q55,20 30,20Z" fill="rgba(255,215,0,.05)" stroke="#ffd700" stroke-width="1.5"/>
+        <path d="M30,20 Q42,45 30,70" fill="none" stroke="#ffd700" stroke-width="1.5"/>
+        <circle cx="107" cy="45" r="6" fill="rgba(255,215,0,.1)" stroke="#ffd700" stroke-width="1.5"/>
+        <line x1="113" y1="45" x2="130" y2="45" stroke="#ffd700" stroke-width="1.5"/>
+        <text x="80" y="85" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="10" fill="rgba(255,215,0,.6)">¬(A⊕B)</text>
+        <text x="80" y="102" text-anchor="middle" font-family="monospace" font-size="9" fill="rgba(255,215,0,.4)">1 si A=B</text>
+      </g>
+
+      <rect x="0.5" y="0.5" width="859" height="419" fill="none" stroke="rgba(0,255,65,.2)" stroke-width="1"/>
+      <text x="430" y="408" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="8" fill="rgba(0,255,65,.2)" letter-spacing="1">ÁLGEBRA BOOLEANA · COMPUERTAS LÓGICAS · ESQUEMA DIDÁCTICO · USO EDUCATIVO</text>
+    </svg>
+  </div>
+
+  <!-- Foto real de reglas -->
+  <div class="card-grid" style="margin-top:1.5rem">
+    <div class="card" style="cursor:pointer" onclick="lbOpen(1)">
+      <img src="img/extracted/algebra-booleana-1854-02.webp" alt="Reglas del Álgebra" style="width:100%;border-radius:var(--r);margin-bottom:.6rem" loading="lazy" decoding="async" />
+      <h3>Reglas del Álgebra de Boole</h3>
+      <p>Click para ampliar — Las 11 reglas fundamentales con sus representaciones en compuertas lógicas.</p>
+    </div>
+    <div class="card" style="cursor:pointer" onclick="lbOpen(4)">
+      <img src="img/extracted/algebra-booleana-1854-05.webp" alt="Leyes de circuitos" style="width:100%;border-radius:var(--r);margin-bottom:.6rem;max-height:180px;object-fit:cover" loading="lazy" decoding="async" />
+      <h3>Leyes en Circuitos Reales</h3>
+      <p>Leyes Asociativa, Commutativa y Distributiva implementadas con compuertas AND y OR físicas.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ SIMULADOR ══════════ -->
+<section class="section" id="simulador">
+  <div class="sec-label">// 04 · simulador interactivo</div>
+  <h2>Simulador Didáctico</h2>
+  <div class="sec-divider"></div>
+
+  <div class="sim-wrap">
+    <div class="sim-title">⚡ Selecciona una compuerta lógica</div>
+    <div class="gate-grid">
+      <div class="gate-card selected" id="gate-AND" onclick="selectGate('AND')">
+        <div class="gate-sym">∧</div>
+        <div class="gate-name">AND</div>
+        <div class="gate-desc">A · B</div>
+      </div>
+      <div class="gate-card" id="gate-OR" onclick="selectGate('OR')">
+        <div class="gate-sym">∨</div>
+        <div class="gate-name">OR</div>
+        <div class="gate-desc">A + B</div>
+      </div>
+      <div class="gate-card" id="gate-NOT" onclick="selectGate('NOT')">
+        <div class="gate-sym">¬</div>
+        <div class="gate-name">NOT</div>
+        <div class="gate-desc">Ā</div>
+      </div>
+      <div class="gate-card" id="gate-XOR" onclick="selectGate('XOR')">
+        <div class="gate-sym">⊕</div>
+        <div class="gate-name">XOR</div>
+        <div class="gate-desc">A ⊕ B</div>
+      </div>
+      <div class="gate-card" id="gate-NAND" onclick="selectGate('NAND')">
+        <div class="gate-sym">↑</div>
+        <div class="gate-name">NAND</div>
+        <div class="gate-desc">¬(A·B)</div>
+      </div>
+      <div class="gate-card" id="gate-NOR" onclick="selectGate('NOR')">
+        <div class="gate-sym">↓</div>
+        <div class="gate-name">NOR</div>
+        <div class="gate-desc">¬(A+B)</div>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin:1rem 0">
+      <div class="inputs-row">
+        <div>
+          <div class="toggle-btn" id="btnA" onclick="toggleInput('A')">0</div>
+          <div class="toggle-label">Entrada A</div>
+        </div>
+        <div class="op-arrow" id="op-display">AND</div>
+        <div id="inputB-wrap">
+          <div class="toggle-btn" id="btnB" onclick="toggleInput('B')">0</div>
+          <div class="toggle-label">Entrada B</div>
+        </div>
+        <div class="op-arrow">=</div>
+        <div>
+          <div class="result-display" id="result-display">0</div>
+          <div class="toggle-label">Salida</div>
+        </div>
+      </div>
+      <div class="result-explain" id="result-explain">AND: La salida es 1 solo cuando AMBAS entradas son 1</div>
+    </div>
+
+    <h3 style="font-family:'Share Tech Mono',monospace;font-size:.8rem;color:var(--green);text-transform:uppercase;letter-spacing:.1em;margin:1.2rem 0 .5rem">// Tabla de verdad completa</h3>
+    <div style="overflow-x:auto">
+      <table class="truth-table" id="truth-table"></table>
+    </div>
+  </div>
+
+  <!-- Foto de compuertas 3D -->
+  <div style="margin-top:1.5rem;cursor:pointer" onclick="lbOpen(2)">
+    <img src="img/extracted/algebra-booleana-1854-03.webp" alt="Compuertas 3D" style="width:100%;border-radius:var(--r);border:1px solid var(--border);max-height:280px;object-fit:cover" loading="lazy" decoding="async" />
+    <p style="font-family:'Share Tech Mono',monospace;font-size:.72rem;color:var(--muted);margin-top:.4rem;text-align:center;letter-spacing:.05em">▲ Click para ampliar — AND, OR, NOT, XOR en hardware real</p>
+  </div>
+</section>
+
+<!-- ══════════ LEYES ══════════ -->
+<section class="section" id="leyes">
+  <div class="sec-label">// 05 · leyes y teoremas</div>
+  <h2>Leyes del Álgebra Booleana</h2>
+  <div class="sec-divider"></div>
+
+  <div class="hl">El álgebra booleana tiene <b>12 leyes fundamentales</b> que permiten simplificar expresiones lógicas. Estas leyes son la base del diseño de circuitos digitales y de la optimización de código en compiladores.</div>
+
+  <table class="laws-table">
+    <thead><tr><th>Ley</th><th>Expresión AND (·)</th><th>Expresión OR (+)</th><th>Descripción</th></tr></thead>
+    <tbody>
+      <tr><td class="law-name">Identidad</td><td class="formula">A · 1 = A</td><td class="formula">A + 0 = A</td><td>Elemento neutro</td></tr>
+      <tr><td class="law-name">Nulidad</td><td class="formula">A · 0 = 0</td><td class="formula">A + 1 = 1</td><td>Elemento absorbente</td></tr>
+      <tr><td class="law-name">Idempotencia</td><td class="formula">A · A = A</td><td class="formula">A + A = A</td><td>Repetición sin efecto</td></tr>
+      <tr><td class="law-name">Complemento</td><td class="formula">A · Ā = 0</td><td class="formula">A + Ā = 1</td><td>Contradicción / Tautología</td></tr>
+      <tr><td class="law-name">Doble negación</td><td class="formula">——A = A</td><td class="formula">——A = A</td><td>Negar dos veces = original</td></tr>
+      <tr><td class="law-name">Conmutativa</td><td class="formula">A · B = B · A</td><td class="formula">A + B = B + A</td><td>El orden no importa</td></tr>
+      <tr><td class="law-name">Asociativa</td><td class="formula">(A·B)·C = A·(B·C)</td><td class="formula">(A+B)+C = A+(B+C)</td><td>Agrupación libre</td></tr>
+      <tr><td class="law-name">Distributiva</td><td class="formula">A·(B+C)=A·B+A·C</td><td class="formula">A+(B·C)=(A+B)·(A+C)</td><td>Distribución cruzada</td></tr>
+      <tr><td class="law-name">Absorción</td><td class="formula">A·(A+B) = A</td><td class="formula">A+(A·B) = A</td><td>El mayor absorbe al menor</td></tr>
+      <tr><td class="law-name">De Morgan</td><td class="formula">¬(A·B)=Ā+B̄</td><td class="formula">¬(A+B)=Ā·B̄</td><td>Dualidad AND/OR con NOT</td></tr>
+      <tr><td class="law-name">Consenso</td><td class="formula">A·B+Ā·C+B·C=A·B+Ā·C</td><td class="formula">—</td><td>Eliminación de términos redundantes</td></tr>
+      <tr><td class="law-name">Involución</td><td class="formula">¬(¬A) = A</td><td class="formula">¬(¬A) = A</td><td>La negación es su propia inversa</td></tr>
+    </tbody>
+  </table>
+
+  <!-- Diagramas de Venn -->
+  <div style="margin-top:1.5rem;cursor:pointer" onclick="lbOpen(3)">
+    <img src="img/extracted/algebra-booleana-1854-04.webp" alt="Diagramas de Venn" style="width:100%;border-radius:var(--r);border:1px solid var(--border);max-height:340px;object-fit:cover" loading="lazy" decoding="async" />
+    <p style="font-family:'Share Tech Mono',monospace;font-size:.72rem;color:var(--muted);margin-top:.4rem;text-align:center;letter-spacing:.05em">▲ Click para ampliar — Las 16 funciones booleanas de dos variables visualizadas con diagramas de Venn</p>
+  </div>
+</section>
+
+<!-- ══════════ MATRIZ ══════════ -->
+<section class="section" id="matriz">
+  <div class="sec-label">// 06 · simulación visual — lluvia binaria</div>
+  <h2>Matriz Booleana</h2>
+  <div class="sec-divider"></div>
+
+  <div class="hl">Visualización interactiva del <b>universo binario de Boole</b>. Cada gota de lluvia es un <b>0</b> o un <b>1</b> — las dos únicas respuestas posibles en la lógica booleana. Cada 10 segundos alterna entre lluvia de bits y lluvia de operadores lógicos.</div>
+
+  <div class="matrix-embed">
+    <div class="matrix-badge">⚡ LLUVIA BINARIA · ÁLGEBRA BOOLEANA 1854</div>
+    <!-- ══════════════════════════════════════════
+         CÓDIGO DE LLUVIA BINARIA INCRUSTADO
+         El código completo del simulador de lluvia
+         va embebido directamente en este iframe
+         ══════════════════════════════════════════ -->
+    <iframe id="matrix-frame" srcdoc="<!DOCTYPE html>
+<html lang=&quot;es&quot;>
+<head>
+<meta charset=&quot;UTF-8&quot;/>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Courier New',monospace}
+  .container{display:flex;width:100%;height:100%}
+  #canvas-container{flex:1;position:relative}
+  canvas{display:block;width:100%;height:100%}
+  #controls{width:200px;min-width:200px;background:rgba(0,20,0,0.95);border-left:2px solid #00ff41;padding:0.7rem;color:#00ff41;font-family:'Courier New',monospace;font-size:0.68rem;overflow-y:auto}
+  #controls h3{margin-bottom:0.7rem;text-align:center;text-transform:uppercase;letter-spacing:0.1em;border-bottom:1px solid #00ff4144;padding-bottom:0.3rem;font-size:0.7rem}
+  .cg{margin-bottom:0.6rem}
+  .cg label{display:block;margin-bottom:0.2rem;font-size:.62rem}
+  .cg input[type=&quot;range&quot;]{width:100%;cursor:pointer;height:4px}
+  .cg .v{text-align:right;font-size:.58rem;color:#00cc33;margin-top:.1rem}
+  .cbg{display:flex;align-items:center;gap:.3rem;margin-top:.5rem}
+  .cbg input{cursor:pointer;width:13px;height:13px}
+  .cbg label{margin:0;cursor:pointer;font-size:.62rem}
+  #mi{position:absolute;top:1rem;right:210px;z-index:5;color:#00ff41;font-size:.75rem;letter-spacing:.12em;text-align:right;font-weight:bold;text-shadow:0 0 10px #00ff41}
+  #mi.swap{color:#FFFACD;text-shadow:0 0 15px #FFFACD}
+  #st{position:absolute;top:2.5rem;right:210px;z-index:5;width:110px;height:3px;background:rgba(0,255,65,.2);border-radius:2px;overflow:hidden}
+  #sp{height:100%;background:#00ff41;width:0%;transition:width .1s linear}
+  #hud{position:absolute;bottom:1rem;right:210px;z-index:5;color:#00ff4166;font-size:.68rem;letter-spacing:.08em;text-align:right;pointer-events:none}
+  #btn-back{position:absolute;top:.8rem;left:.8rem;z-index:20;background:rgba(0,255,65,.08);border:1px solid #00ff4155;color:#00ff4199;font-family:'Courier New',monospace;font-size:.65rem;letter-spacing:.1em;padding:.3rem .7rem;cursor:pointer;text-transform:uppercase;border-radius:3px}
+  #intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.95);z-index:200;gap:1rem}
+  #intro h1{font-family:'Courier New',monospace;font-size:clamp(1rem,3vw,2rem);color:#00ff41;text-align:center;letter-spacing:.15em;text-shadow:0 0 18px #00ff41;line-height:1.3}
+  #intro p{color:#39ff14cc;font-size:clamp(.7rem,1.5vw,.95rem);text-align:center;max-width:400px;line-height:1.7}
+  #btn-start{margin-top:.4rem;padding:.6rem 2rem;background:transparent;border:2px solid #00ff41;color:#00ff41;font-family:'Courier New',monospace;font-size:.95rem;letter-spacing:.15em;cursor:pointer;text-transform:uppercase}
+  #btn-start:hover{background:rgba(0,255,65,.12)}
+  #bw{position:absolute;z-index:15;width:50px;pointer-events:none;display:none}
+  .ball{position:relative;margin:0 auto;width:38px;height:38px;background:radial-gradient(circle,#FFFACD 0%,#00ff41 30%,#003300 100%);border-radius:50%;box-shadow:0 0 15px #00ff41,0 0 35px #00ff41cc;animation:nb 1.8s infinite alternate ease-in-out}
+  @keyframes nb{0%{transform:translateY(0) scale(.95)}100%{transform:translateY(-14px) scale(1.05);box-shadow:0 0 25px #00ff41,0 0 55px #00ff41cc}}
+</style>
+</head>
+<body>
+<div class=&quot;container&quot;>
+  <div id=&quot;canvas-container&quot;>
+    <canvas id=&quot;c&quot;></canvas>
+    <div id=&quot;mi&quot;>MODO: BITS</div>
+    <div id=&quot;st&quot;><div id=&quot;sp&quot;></div></div>
+    <div id=&quot;hud&quot;>BITS: <span id=&quot;ops&quot;>0</span></div>
+    <div id=&quot;bw&quot;><div class=&quot;ball&quot;></div></div>
+  </div>
+  <div id=&quot;controls&quot;>
+    <h3>⚙ Config</h3>
+    <div class=&quot;cg&quot;><label>Tamaño Bits</label><input type=&quot;range&quot; id=&quot;fs&quot; min=&quot;12&quot; max=&quot;32&quot; value=&quot;20&quot;><div class=&quot;v&quot; id=&quot;fsv&quot;>20px</div></div>
+    <div class=&quot;cg&quot;><label>Velocidad</label><input type=&quot;range&quot; id=&quot;sp2&quot; min=&quot;5&quot; max=&quot;40&quot; value=&quot;20&quot;><div class=&quot;v&quot; id=&quot;spv&quot;>20</div></div>
+    <div class=&quot;cg&quot;><label>Espaciado</label><input type=&quot;range&quot; id=&quot;spc&quot; min=&quot;1&quot; max=&quot;3&quot; value=&quot;2&quot; step=&quot;0.5&quot;><div class=&quot;v&quot; id=&quot;spcv&quot;>2x</div></div>
+    <div class=&quot;cg&quot;><label>Tamaño Palabras</label><input type=&quot;range&quot; id=&quot;ws&quot; min=&quot;30&quot; max=&quot;120&quot; value=&quot;70&quot;><div class=&quot;v&quot; id=&quot;wsv&quot;>70px</div></div>
+    <div class=&quot;cbg&quot;><input type=&quot;checkbox&quot; id=&quot;sw&quot; checked><label for=&quot;sw&quot;>Intercambio 10s</label></div>
+    <div class=&quot;cbg&quot;><input type=&quot;checkbox&quot; id=&quot;pw&quot; checked><label for=&quot;pw&quot;>Modo Pulso</label></div>
+    <div class=&quot;cbg&quot;><input type=&quot;checkbox&quot; id=&quot;eb&quot; checked><label for=&quot;eb&quot;>Bola Rebotando</label></div>
+  </div>
+</div>
+<div id=&quot;intro&quot;>
+  <h1>ÁLGEBRA BOOLEANA<br><span style=&quot;font-size:.65em;opacity:.7&quot;>GEORGE BOOLE · 1854</span></h1>
+  <p>El universo digital existe porque Boole redujo el pensamiento lógico a dos valores: <strong style=&quot;color:#00ff41&quot;>1</strong> y <strong style=&quot;color:#00ff41&quot;>0</strong>. Cada gota es una decisión binaria.</p>
+  <button id=&quot;btn-start&quot;>[ INICIAR ]</button>
+</div>
+<script>
+'use strict';
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+let CFG={fontSize:20,speed:20,spacing:2,timerMs:80,wordMaxSize:70,enableSwap:true,enablePulse:true,enableBall:true};
+const CHARS='01',BWORDS=['AND','OR','NOT','XOR'];
+let cols=0,drops=[],fwords=[],running=false,opsCount=0;
+let cmode='BITS',lastSwap=0;
+const SWAPI=10000;
+let pulseActive=false,pulseR=0,pulseMaxR=0,pulseI=0,nextPulse=0;
+const PMIN=15000,PMAX=25000;
+let pparts=[];
+let ballX=0,ballDir=1,ballSpeed=2.5;
+const bw=document.getElementById('bw');
+let bparts=[],bcool=0;
+class BP{constructor(x,y,t){this.x=x;this.y=y;const cs=t==='binary'?['0','1']:['AND','NOT','XOR','OR'];this.text=cs[Math.floor(Math.random()*cs.length)];this.vx=(Math.random()-.5)*12;this.vy=-2-Math.random()*5;this.life=1;this.decay=.012+Math.random()*.015;this.sz=4+Math.random()*6;this.msz=22+Math.random()*18;this.gs=.8+Math.random()*1.2;this.color=t==='binary'?'#00ff41':'#FFFFFF';this.gv=.08}update(){this.x+=this.vx;this.y+=this.vy;this.vy+=this.gv;this.vx*=.98;this.life-=this.decay;if(this.sz<this.msz){this.sz+=this.gs;if(this.sz>this.msz)this.sz=this.msz}}draw(){ctx.save();ctx.globalAlpha=Math.max(0,this.life);ctx.fillStyle=this.color;ctx.font=`bold ${this.sz}px &quot;Courier New&quot;,monospace`;ctx.shadowColor=this.color;ctx.shadowBlur=20;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(this.text,this.x,this.y);ctx.restore()}isDead(){return this.life<=0}}
+function spawnBall(x,y,t){for(let i=0;i<40;i++)bparts.push(new BP(x,y,t))}
+function updateBall(){
+  if(!CFG.enableBall)return;
+  const uw=canvas.parentElement.clientWidth-220-40;
+  const by=canvas.height-55;
+  bw.style.top=by+'px';bw.style.left=ballX+'px';
+  if(bcool>0){bcool--;bw.style.opacity=bcool%2===0?'0.15':'1';return}else bw.style.opacity='1';
+  ballX+=ballSpeed*ballDir;
+  if(ballX>=uw){spawnBall(ballX+20,by+20,'binary');ballX=uw;ballDir=-1;bcool=16}
+  else if(ballX<=0){spawnBall(20,by+20,'words');ballX=0;ballDir=1;bcool=16}
+}
+class FW{constructor(){this.text=BWORDS[Math.floor(Math.random()*4)];this.x=Math.random()*(canvas.width-200)+100;this.y=Math.random()*(canvas.height-100)+50;this.size=16;this.maxSize=CFG.wordMaxSize;this.gs=2;this.vx=(Math.random()-.5)*4;this.vy=(Math.random()-.5)*4;this.alpha=1;this.color=`hsl(${90+Math.random()*30},100%,${40+Math.random()*20}%)`}update(){if(this.size<this.maxSize)this.size+=this.gs;this.x+=this.vx;this.y+=this.vy;if(this.x<50||this.x>canvas.width-50)this.vx*=-1;if(this.y<50||this.y>canvas.height-50)this.vy*=-1;if(this.size>=this.maxSize)this.alpha-=.02}draw(){ctx.save();ctx.globalAlpha=Math.max(0,this.alpha);ctx.fillStyle=this.color;ctx.font=`bold ${this.size}px &quot;Courier New&quot;,monospace`;ctx.shadowColor=this.color;ctx.shadowBlur=this.size/3;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(this.text,this.x,this.y);ctx.restore()}isDead(){return this.alpha<=0}}
+class Drop{constructor(ci){this.ci=ci;this.isW=false;this.reset(true)}reset(ini){const cw=CFG.fontSize*CFG.spacing;this.x=this.ci*cw+CFG.fontSize/2;this.y=ini?Math.random()*-canvas.height:-CFG.fontSize*(Math.random()*10+5);this.speed=CFG.speed*(.4+Math.random()*.8);this.len=6+Math.floor(Math.random()*15);this.items=[];this.isW=(cmode==='WORDS');for(let i=0;i<this.len;i++)this.items.push(this.isW?{text:BWORDS[Math.floor(Math.random()*4)],isW:true}:{text:CHARS[Math.floor(Math.random()*2)],isW:false})}update(){this.y+=this.speed*(pulseActive?.3:1);const ih=this.isW?CFG.fontSize*2.5:CFG.fontSize*1.5;if(this.y-this.len*ih>canvas.height)this.reset(false)}draw(){const ih=this.isW?CFG.fontSize*2.5:CFG.fontSize*1.5;for(let i=0;i<this.items.length;i++){const it=this.items[i];const y=this.y-i*ih;if(y<-ih*2||y>canvas.height+ih*2)continue;ctx.save();ctx.translate(this.x,y);ctx.fillStyle=i===0?'#ffffff':(this.isW?'#ff00ff':'#00ff41');ctx.shadowColor=i===0?'#ffffff':(this.isW?'#ff00ff':'#00ff41');const fs=it.isW?CFG.fontSize*.8:CFG.fontSize;ctx.font=i===0?`bold ${fs}px &quot;Courier New&quot;,monospace`:`${fs}px &quot;Courier New&quot;,monospace`;ctx.shadowBlur=this.isW?15:0;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(it.text,0,0);ctx.restore();if(Math.random()<.03)it.text=this.isW?BWORDS[Math.floor(Math.random()*4)]:CHARS[Math.floor(Math.random()*2)]}}}
+class PP{constructor(){const a=Math.random()*Math.PI*2;const s=2+Math.random()*8;this.x=canvas.width/2;this.y=canvas.height/2;this.vx=Math.cos(a)*s;this.vy=Math.sin(a)*s;this.life=1;this.decay=.01+Math.random()*.02;this.sz=2+Math.random()*4;this.text=CHARS[Math.floor(Math.random()*2)]}update(){this.x+=this.vx;this.y+=this.vy;this.vx*=.98;this.vy*=.98;this.life-=this.decay}draw(){ctx.save();ctx.globalAlpha=this.life;ctx.fillStyle='#00ff41';ctx.font=`bold ${this.sz*3}px &quot;Courier New&quot;,monospace`;ctx.shadowColor='#00ff41';ctx.shadowBlur=10;ctx.fillText(this.text,this.x,this.y);ctx.restore()}isDead(){return this.life<=0}}
+function init(){canvas.width=canvas.parentElement.clientWidth;canvas.height=canvas.parentElement.clientHeight;pulseMaxR=Math.sqrt(canvas.width**2+canvas.height**2);const cw=CFG.fontSize*CFG.spacing;cols=Math.floor(canvas.width/cw);const old=drops;drops=[];for(let i=0;i<cols;i++){if(old[i]){drops.push(old[i]);drops[i].ci=i}else drops.push(new Drop(i))}}
+function updateSwap(){if(!CFG.enableSwap)return;const now=Date.now(),el=now-lastSwap;const pb=document.getElementById('sp'),ind=document.getElementById('mi');if(pb)pb.style.width=((el/SWAPI)*100)+'%';if(el>=SWAPI){lastSwap=now;cmode=cmode==='BITS'?'WORDS':'BITS';if(ind){ind.textContent='MODO: '+(cmode==='BITS'?'BITS':'PALABRAS');cmode==='WORDS'?ind.classList.add('swap'):ind.classList.remove('swap')}}}
+function updatePulse(){if(!CFG.enablePulse)return;const now=Date.now();if(!pulseActive&amp;&amp;now>=nextPulse){pulseActive=true;pulseR=0;pulseI=1;nextPulse=now+PMIN+Math.random()*(PMAX-PMIN);for(let i=0;i<40;i++)pparts.push(new PP())}if(pulseActive){pulseR+=15;pulseI*=.95;pparts=pparts.filter(p=>!p.isDead());pparts.forEach(p=>p.update());if(pulseR>pulseMaxR&amp;&amp;pparts.length===0)pulseActive=false}}
+function draw(){if(pulseActive){const b=20+pulseI*30;ctx.fillStyle=`rgb(${b*.2},${b},${b*.2})`}else ctx.fillStyle='#000000';ctx.fillRect(0,0,canvas.width,canvas.height);if(pulseActive){ctx.save();ctx.strokeStyle=`rgba(0,255,65,${pulseI*.5})`;ctx.lineWidth=3;ctx.shadowColor='#00ff41';ctx.shadowBlur=20;ctx.beginPath();ctx.arc(canvas.width/2,canvas.height/2,pulseR,0,Math.PI*2);ctx.stroke();ctx.restore()}pparts.forEach(p=>p.draw());drops.forEach(d=>{d.update();d.draw()});bparts=bparts.filter(p=>!p.isDead());bparts.forEach(p=>{p.update();p.draw()});if(cmode==='BITS'){if(Math.random()<.008&amp;&amp;fwords.length<5)fwords.push(new FW());fwords=fwords.filter(w=>!w.isDead());fwords.forEach(w=>{w.update();w.draw()})}opsCount+=cols;const op=document.getElementById('ops');if(op)op.textContent=opsCount.toLocaleString();updateSwap();updatePulse();if(CFG.enableBall)updateBall()}
+function loop(){if(!running)return;draw();setTimeout(loop,CFG.timerMs)}
+function start(){document.getElementById('intro').style.display='none';running=true;lastSwap=Date.now();nextPulse=Date.now()+5000;ballX=0;bw.style.display='block';init();loop()}
+document.getElementById('fs').addEventListener('input',e=>{CFG.fontSize=parseInt(e.target.value);document.getElementById('fsv').textContent=CFG.fontSize+'px';init()});
+document.getElementById('sp2').addEventListener('input',e=>{CFG.speed=parseInt(e.target.value);document.getElementById('spv').textContent=CFG.speed;drops.forEach(d=>d.speed=CFG.speed*(.4+Math.random()*.8))});
+document.getElementById('spc').addEventListener('input',e=>{CFG.spacing=parseFloat(e.target.value);document.getElementById('spcv').textContent=CFG.spacing+'x';init()});
+document.getElementById('ws').addEventListener('input',e=>{CFG.wordMaxSize=parseInt(e.target.value);document.getElementById('wsv').textContent=CFG.wordMaxSize+'px'});
+document.getElementById('sw').addEventListener('change',e=>{CFG.enableSwap=e.target.checked;if(!CFG.enableSwap){cmode='BITS';document.getElementById('mi').textContent='MODO: BITS';document.getElementById('mi').classList.remove('swap')}});
+document.getElementById('pw').addEventListener('change',e=>{CFG.enablePulse=e.target.checked;if(!CFG.enablePulse)pulseActive=false});
+document.getElementById('eb').addEventListener('change',e=>{CFG.enableBall=e.target.checked;bw.style.display=(CFG.enableBall&amp;&amp;running)?'block':'none'});
+window.addEventListener('resize',init);
+document.getElementById('btn-start').onclick=start;
+(function prev(){if(running)return;if(canvas.width===0){canvas.width=canvas.parentElement.clientWidth;canvas.height=canvas.parentElement.clientHeight}draw();setTimeout(prev,CFG.timerMs*2)})();
+</script>
+</body>
+</html>" title="Lluvia Binaria Booleana" allowfullscreen></iframe>
+  </div>
+</section>
+
+<!-- ══════════ LEGADO ══════════ -->
+<section class="section" id="legado">
+  <div class="sec-label">// 07 · impacto y legado</div>
+  <h2>Legado de Boole</h2>
+  <div class="sec-divider"></div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">💡</div>
+      <h3>Shannon — 1937</h3>
+      <p>Claude Shannon demostró en su tesis que el álgebra booleana podía usarse para diseñar circuitos eléctricos. Transformó la obra de Boole en la base de la electrónica digital moderna.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔬</div>
+      <h3>El Transistor — 1947</h3>
+      <p>Bell Labs inventó el transistor, que implementa físicamente las operaciones booleanas: encendido = 1, apagado = 0. Cada transistor es una compuerta booleana en miniatura.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">💻</div>
+      <h3>Computadoras — 1950+</h3>
+      <p>ENIAC, UNIVAC y todos los ordenadores posteriores están construidos sobre operaciones booleanas. La CPU de tu teléfono ejecuta billones de operaciones AND/OR/NOT por segundo.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔐</div>
+      <h3>Criptografía — XOR</h3>
+      <p>La operación XOR es fundamental en criptografía. AES, el estándar mundial de cifrado, usa XOR extensivamente. Boole inventó XOR 100 años antes de que se usara en cifrado.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔍</div>
+      <h3>Motores de búsqueda</h3>
+      <p>Google y todos los buscadores usan "búsqueda booleana": AND (ambos términos), OR (cualquiera), NOT (excluir). Cuando buscas "gato AND perro NOT pez", usas álgebra booleana directamente.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🤖</div>
+      <h3>Inteligencia Artificial</h3>
+      <p>Las redes neuronales son funciones compuestas de operaciones matemáticas que a nivel hardware se implementan con billones de compuertas booleanas operando en paralelo.</p>
+    </div>
+  </div>
+
+  <div class="quote" style="margin-top:2rem">"Boole no inventó el ordenador, pero inventó el idioma en el que piensan todos los ordenadores."<cite>— Vint Cerf, cofundador de internet</cite></div>
+</section>
+
+<footer>
+  <span class="big">ÁLGEBRA BOOLEANA</span>
+  <p>George Boole · 1854 · "An Investigation of the Laws of Thought"</p>
+  <p style="margin-top:.4rem;opacity:.5">Sitio educativo de libre uso · Imágenes históricas incrustadas · Funciona sin internet</p>
+</footer>
+
+<!-- ══════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════ -->
+<script>
+/* ── HERO CANVAS — lluvia de bits ── */
+(function(){
+  const c=document.getElementById('hero-c');
+  const ctx=c.getContext('2d');
+  let drops=[];
+  function resize(){c.width=c.parentElement.clientWidth;c.height=c.parentElement.clientHeight;const cw=16;const n=Math.floor(c.width/cw);drops=Array.from({length:n},(_,i)=>({x:i*cw+8,y:Math.random()*-c.height,speed:0.5+Math.random()*1.2}));}
+  function frame(){
+    ctx.fillStyle='rgba(0,13,0,0.15)';ctx.fillRect(0,0,c.width,c.height);
+    ctx.font='14px "Share Tech Mono",monospace';ctx.textAlign='center';
+    drops.forEach(d=>{
+      ctx.fillStyle=`rgba(0,255,65,${0.15+Math.random()*0.2})`;
+      ctx.fillText(Math.random()<0.5?'0':'1',d.x,d.y);
+      d.y+=d.speed;if(d.y>c.height)d.y=-20;
+    });
+    requestAnimationFrame(frame);
+  }
+  resize();window.addEventListener('resize',resize);frame();
+})();
+
+/* ── LIGHTBOX ── */
+const LB = [
+  {src:'img/extracted/algebra-booleana-1854-01.webp',cap:'George Boole (1815–1864) — Matemático y lógico inglés. Fundador del álgebra booleana en 1854.'},
+  {src:'img/extracted/algebra-booleana-1854-02.webp',cap:'Reglas del Álgebra de Boole — Las 11 leyes fundamentales con sus representaciones en circuitos lógicos y tablas de verdad.'},
+  {src:'img/extracted/algebra-booleana-1854-03.webp',cap:'Compuertas Lógicas AND, OR, XOR, NOT — Visualización 3D sobre circuito impreso. El hardware que implementa el álgebra booleana.'},
+  {src:'img/extracted/algebra-booleana-1854-04.webp',cap:'Diagramas de Venn — Las 16 funciones booleanas de dos variables. Visualización matemática de todas las posibles operaciones binarias.'},
+  {src:'img/extracted/algebra-booleana-1854-05.webp',cap:'Leyes de Circuitos Lógicos — AND/OR, Asociativa, Commutativa y Distributiva implementadas con compuertas físicas reales.'},
+  {src:'img/extracted/algebra-booleana-1854-06.webp',cap:'Portada de "An Investigation of the Laws of Thought" (1854) — La obra que fundó el álgebra booleana. Disponible en dominio público.'},
+  {src:'img/extracted/algebra-booleana-1854-07.webp',cap:'Claude Shannon (1916–2001) — En 1937 aplicó el álgebra booleana a los circuitos eléctricos, creando las bases de la electrónica digital.'},
+  {src:'img/extracted/algebra-booleana-1854-08.webp',cap:'Del transistor al chip moderno — Un chip M2 de Apple contiene 20.000 millones de transistores, cada uno implementando operaciones booleanas.'},
+  {src:'img/extracted/algebra-booleana-1854-09.webp',cap:'Mapa de Karnaugh — Herramienta para simplificar expresiones booleanas visualmente, agrupando unos adyacentes.'},
+  {src:'img/extracted/algebra-booleana-1854-10.webp',cap:'Compuerta NAND Universal — Con solo compuertas NAND se puede construir AND, OR, NOT y cualquier otro circuito lógico.'},
+  {src:'img/extracted/algebra-booleana-1854-11.webp',cap:'Queen\'s College Cork (hoy University College Cork) — Aquí Boole fue primer Profesor de Matemáticas y escribió su obra maestra entre 1849 y 1864.'},
+];
+let lbIdx=0;
+function lbOpen(i){
+  lbIdx=i;
+  const lb=LB[i];
+  const el=document.getElementById('lb-img');
+  const cap=document.getElementById('lb-cap');
+  if(lb.src&&lb.src!==''){el.src=lb.src;el.style.display='block';}
+  else{el.style.display='none';}
+  cap.textContent=lb.cap;
+  document.getElementById('lightbox').classList.add('on');
+}
+function lbClose(){document.getElementById('lightbox').classList.remove('on');}
+function lbNav(d){lbIdx=(lbIdx+d+LB.length)%LB.length;lbOpen(lbIdx);}
+document.getElementById('lightbox').addEventListener('click',function(e){if(e.target===this)lbClose();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')lbClose();if(e.key==='ArrowRight')lbNav(1);if(e.key==='ArrowLeft')lbNav(-1);});
+
+/* ── PLANOS TABS ── */
+function showPlano(type,btn){
+  document.querySelectorAll('.ptab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const d=document.getElementById('plano-display');
+  const svgs={
+    compuertas:document.getElementById('svg-compuertas'),
+    tablas:null,venn:null,circuito:null
+  };
+  // Para otros tipos generar SVG dinámicamente
+  if(type==='tablas'){
+    d.innerHTML=`<svg viewBox="0 0 860 340" xmlns="http://www.w3.org/2000/svg">
+      <rect width="860" height="340" fill="#000d00"/>
+      <rect x="0" y="0" width="860" height="28" fill="rgba(0,255,65,.06)"/>
+      <text x="430" y="18" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="11" fill="#00ff41" letter-spacing="2">TABLAS DE VERDAD — AND · OR · NOT · XOR</text>
+      ${['AND','OR','NOT','XOR'].map((g,gi)=>{
+        const x=50+gi*200;
+        const rows=g==='NOT'?[{a:0,b:null,r:1},{a:1,b:null,r:0}]:[{a:0,b:0,r:g==='AND'?0:g==='OR'?0:0},{a:0,b:1,r:g==='AND'?0:g==='OR'?1:1},{a:1,b:0,r:g==='AND'?0:g==='OR'?1:1},{a:1,b:1,r:g==='AND'?1:g==='OR'?1:0}];
+        const cols=g==='NOT'?['A','Ā']:['A','B',g];
+        let svg=`<text x="${x+65}" y="50" text-anchor="middle" font-family="'Orbitron',monospace" font-size="13" fill="#00ff41" font-weight="700">${g}</text>`;
+        svg+=`<rect x="${x}" y="58" width="130" height="22" fill="rgba(0,255,65,.08)"/>`;
+        cols.forEach((c,ci)=>{svg+=`<text x="${x+20+ci*45}" y="73" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="11" fill="#00ff41">${c}</text>`;});
+        rows.forEach((r,ri)=>{
+          svg+=`<rect x="${x}" y="${80+ri*22}" width="130" height="22" fill="${r.r===1?'rgba(0,255,65,.08)':'rgba(0,0,0,.3)'}"/>`;
+          const vals=g==='NOT'?[r.a,r.r]:[r.a,r.b,r.r];
+          vals.forEach((v,vi)=>{svg+=`<text x="${x+20+vi*45}" y="${94+ri*22}" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="12" fill="${v===1?'#00ff41':'rgba(0,255,65,.3)'}" font-weight="${v===1?'700':'400'}">${v}</text>`;});
+        });
+        return svg;
+      }).join('')}
+      <rect x="0.5" y="0.5" width="859" height="339" fill="none" stroke="rgba(0,255,65,.2)" stroke-width="1"/>
+    </svg>`;
+  } else if(type==='venn'){
+    d.innerHTML=`<svg viewBox="0 0 860 340" xmlns="http://www.w3.org/2000/svg">
+      <rect width="860" height="340" fill="#000d00"/>
+      <text x="430" y="20" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="11" fill="#00ff41" letter-spacing="2">DIAGRAMAS DE VENN — OPERACIONES BOOLEANAS</text>
+      ${[{n:'A',cx:110,a:'rgba(0,255,65,.3)'},{n:'B',cx:150,a:'rgba(0,255,65,.3)'}].length>0?'':''}
+      ${[['AND',200,120,'A∩B'],['OR',420,120,'A∪B'],['NOT A',640,120,'Ā'],['XOR',200,250,'A△B'],['NAND',420,250,'¬(A∩B)'],['NOR',640,250,'¬(A∪B)']].map(([n,cx,cy,f])=>`
+        <circle cx="${cx-25}" cy="${cy}" r="38" fill="rgba(0,255,65,.15)" stroke="rgba(0,255,65,.5)" stroke-width="1.5"/>
+        <circle cx="${cx+25}" cy="${cy}" r="38" fill="${n==='AND'||n==='XOR'?'rgba(0,255,65,.04)':'rgba(0,255,65,.15)'}" stroke="rgba(0,255,65,.5)" stroke-width="1.5"/>
+        ${n==='AND'?`<path d="M${cx} ${cy-30} A38 38 0 0 1 ${cx} ${cy+30} A38 38 0 0 1 ${cx} ${cy-30}" fill="rgba(0,255,65,.4)"/>`:''}
+        ${n==='OR'?`<circle cx="${cx-25}" cy="${cy}" r="38" fill="rgba(0,255,65,.35)" stroke="none"/><circle cx="${cx+25}" cy="${cy}" r="38" fill="rgba(0,255,65,.35)" stroke="none"/>`:''}
+        ${n==='NOT A'?`<circle cx="${cx-25}" cy="${cy}" r="38" fill="rgba(0,0,0,.5)" stroke="rgba(0,255,65,.5)" stroke-width="1.5"/><circle cx="${cx+25}" cy="${cy}" r="38" fill="rgba(0,255,65,.35)" stroke="rgba(0,255,65,.5)" stroke-width="1.5"/>`:''}
+        <text x="${cx}" y="${cy+60}" text-anchor="middle" font-family="'Orbitron',monospace" font-size="11" fill="#00ff41" font-weight="700">${n}</text>
+        <text x="${cx}" y="${cy+73}" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="9" fill="rgba(0,255,65,.5)">${f}</text>
+      `).join('')}
+      <rect x="0.5" y="0.5" width="859" height="339" fill="none" stroke="rgba(0,255,65,.2)" stroke-width="1"/>
+    </svg>`;
+  } else if(type==='circuito'){
+    d.innerHTML=`<svg viewBox="0 0 860 300" xmlns="http://www.w3.org/2000/svg">
+      <rect width="860" height="300" fill="#000d00"/>
+      <text x="430" y="20" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="11" fill="#00ff41" letter-spacing="2">CIRCUITO EJEMPLO: f = A·B + ¬A·C (Multiplexor 2:1)</text>
+      <text x="40" y="90" font-family="'Share Tech Mono',monospace" font-size="12" fill="rgba(0,255,65,.7)">A</text>
+      <text x="40" y="150" font-family="'Share Tech Mono',monospace" font-size="12" fill="rgba(0,255,65,.7)">B</text>
+      <text x="40" y="210" font-family="'Share Tech Mono',monospace" font-size="12" fill="rgba(0,255,65,.7)">C</text>
+      <line x1="55" y1="88" x2="140" y2="88" stroke="#00ff41" stroke-width="1.5"/>
+      <line x1="55" y1="88" x2="55" y2="180" stroke="#00ff41" stroke-width="1.5"/>
+      <line x1="55" y1="148" x2="140" y2="148" stroke="#00ff41" stroke-width="1.5"/>
+      <line x1="55" y1="180" x2="140" y2="180" stroke="#00ff41" stroke-width="1.5"/>
+      <line x1="55" y1="208" x2="140" y2="208" stroke="#00ff41" stroke-width="1.5"/>
+      <polygon points="140,70 200,88 140,106" fill="rgba(0,255,65,.05)" stroke="#ff00ff" stroke-width="1.5"/>
+      <circle cx="207" cy="88" r="6" fill="rgba(255,0,255,.1)" stroke="#ff00ff" stroke-width="1.5"/>
+      <text x="155" y="124" font-family="'Share Tech Mono',monospace" font-size="9" fill="#ff00ff">NOT A</text>
+      <line x1="213" y1="88" x2="280" y2="88" stroke="#ff00ff" stroke-width="1.5"/>
+      <line x1="55" y1="148" x2="280" y2="148" stroke="#00ff41" stroke-width="1.5"/>
+      <rect x="280" y="70" width="40" height="50" fill="rgba(0,255,65,.05)" stroke="#00ff41" stroke-width="1.5"/>
+      <path d="M320,70 Q350,70 350,95 Q350,120 320,120" fill="rgba(0,255,65,.05)" stroke="#00ff41" stroke-width="1.5"/>
+      <text x="315" y="136" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="9" fill="rgba(0,255,65,.5)">AND1</text>
+      <line x1="350" y1="95" x2="420" y2="95" stroke="#00ff41" stroke-width="1.5"/>
+      <line x1="280" y1="190" x2="280" y2="208" stroke="#00ff41" stroke-width="1.5"/>
+      <line x1="55" y1="88" x2="280" y2="190" stroke="#00ff41" stroke-width="1.5" stroke-dasharray="4 2"/>
+      <line x1="55" y1="208" x2="280" y2="208" stroke="#00ff41" stroke-width="1.5"/>
+      <rect x="280" y="180" width="40" height="50" fill="rgba(0,255,65,.05)" stroke="#39ff14" stroke-width="1.5"/>
+      <path d="M320,180 Q350,180 350,205 Q350,230 320,230" fill="rgba(0,255,65,.05)" stroke="#39ff14" stroke-width="1.5"/>
+      <text x="315" y="246" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="9" fill="rgba(57,255,20,.5)">AND2</text>
+      <line x1="350" y1="205" x2="420" y2="205" stroke="#39ff14" stroke-width="1.5"/>
+      <line x1="420" y1="95" x2="420" y2="140" stroke="#00ff41" stroke-width="1.5"/>
+      <line x1="420" y1="205" x2="420" y2="160" stroke="#39ff14" stroke-width="1.5"/>
+      <path d="M420,140 Q432,150 420,160 Q445,160 465,160 Q480,153 480,150 Q480,147 465,140 Q445,140 420,140Z" fill="rgba(0,255,65,.05)" stroke="#ffd700" stroke-width="1.5"/>
+      <path d="M420,140 Q432,150 420,160" fill="none" stroke="#ffd700" stroke-width="1.5"/>
+      <text x="455" y="167" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="9" fill="rgba(255,215,0,.5)">OR</text>
+      <line x1="480" y1="150" x2="560" y2="150" stroke="#ffd700" stroke-width="2"/>
+      <text x="580" y="154" font-family="'Orbitron',monospace" font-size="14" fill="#ffd700" font-weight="700">f</text>
+      <text x="620" y="154" font-family="'Share Tech Mono',monospace" font-size="11" fill="rgba(255,215,0,.6)">= A·B + Ā·C</text>
+      <rect x="0.5" y="0.5" width="859" height="299" fill="none" stroke="rgba(0,255,65,.2)" stroke-width="1"/>
+    </svg>`;
+  } else {
+    // Mostrar SVG de compuertas original
+    d.innerHTML='';
+    d.appendChild(document.getElementById('svg-compuertas'));
+  }
+}
+
+/* ── SIMULADOR BOOLEANO ── */
+let gateState={gate:'AND',A:0,B:0};
+const GATES={
+  AND:{fn:(a,b)=>a&b,tt:[[0,0,0],[0,1,0],[1,0,0],[1,1,1]],desc:'La salida es 1 solo cuando AMBAS entradas son 1',hasB:true},
+  OR: {fn:(a,b)=>a|b,tt:[[0,0,0],[0,1,1],[1,0,1],[1,1,1]],desc:'La salida es 1 cuando AL MENOS UNA entrada es 1',hasB:true},
+  NOT:{fn:(a)=>a^1,tt:[[0,1],[1,0]],desc:'Invierte la entrada: 0→1 y 1→0',hasB:false},
+  XOR:{fn:(a,b)=>a^b,tt:[[0,0,0],[0,1,1],[1,0,1],[1,1,0]],desc:'La salida es 1 cuando las entradas son DIFERENTES',hasB:true},
+  NAND:{fn:(a,b)=>1-(a&b),tt:[[0,0,1],[0,1,1],[1,0,1],[1,1,0]],desc:'NOT(AND): La salida es 0 solo cuando AMBAS son 1',hasB:true},
+  NOR:{fn:(a,b)=>1-(a|b),tt:[[0,0,1],[0,1,0],[1,0,0],[1,1,0]],desc:'NOT(OR): La salida es 1 solo cuando AMBAS son 0',hasB:true},
+};
+function selectGate(g){
+  document.querySelectorAll('.gate-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('gate-'+g).classList.add('selected');
+  gateState.gate=g;
+  const info=GATES[g];
+  document.getElementById('inputB-wrap').style.display=info.hasB?'block':'none';
+  document.getElementById('op-display').textContent=g;
+  document.getElementById('result-explain').textContent=g+': '+info.desc;
+  updateResult();renderTruthTable();
+}
+function toggleInput(inp){
+  gateState[inp]=gateState[inp]^1;
+  const btn=document.getElementById('btn'+inp);
+  btn.textContent=gateState[inp];
+  btn.classList.toggle('on',gateState[inp]===1);
+  updateResult();
+}
+function updateResult(){
+  const g=GATES[gateState.gate];
+  const res=g.hasB?g.fn(gateState.A,gateState.B):g.fn(gateState.A);
+  const el=document.getElementById('result-display');
+  el.textContent=res;
+  el.classList.toggle('result-1',res===1);
+  // Highlight fila activa
+  const rows=document.querySelectorAll('.truth-table tbody tr');
+  rows.forEach(r=>{
+    const cells=[...r.querySelectorAll('td')];
+    const rowA=parseInt(cells[0].textContent);
+    const rowB=g.hasB?parseInt(cells[1].textContent):null;
+    const match=rowA===gateState.A&&(rowB===null||rowB===gateState.B);
+    r.classList.toggle('active-row',match);
+  });
+}
+function renderTruthTable(){
+  const g=GATES[gateState.gate];
+  let h='<thead><tr>';
+  if(g.hasB){h+=`<th>A</th><th>B</th><th>${gateState.gate}(A,B)</th>`;}
+  else{h+=`<th>A</th><th>¬A</th>`;}
+  h+='</tr></thead><tbody>';
+  g.tt.forEach(row=>{
+    h+='<tr>'+row.map(v=>`<td class="val-${v}">${v}</td>`).join('')+'</tr>';
+  });
+  h+='</tbody>';
+  document.getElementById('truth-table').innerHTML=h;
+  updateResult();
+}
+selectGate('AND');
+renderTruthTable();
+
+/* ── INIT ── */
+window.showPlano=showPlano;
+window.selectGate=selectGate;
+window.toggleInput=toggleInput;
+window.lbOpen=lbOpen;
+window.lbClose=lbClose;
+window.lbNav=lbNav;
+</script>
+</body>
+</html>

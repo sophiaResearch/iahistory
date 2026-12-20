@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perceptrón Mark I — Frank Rosenblatt (1958)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Share+Tech+Mono&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap');
+
+        :root {
+            --vintage-blue: #1e3a5f;
+            --retro-orange: #d4a574;
+            --copper: #b87333;
+            --copper-light: #d4945a;
+            --metal: #8b9dc3;
+            --led-red: #cc2222;
+            --led-green: #22aa44;
+            --paper: #f2ede0;
+            --paper2: #e8e0cc;
+            --dark: #1a1410;
+            --ink: #2a1f0e;
+            --sepia: #6b4c28;
+            --rust: #8b3a1a;
+            --brass: #c8a428;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Libre Baskerville', Georgia, serif;
+            background: var(--paper);
+            color: var(--ink);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* GRAIN TEXTURE OVERLAY */
+        body::after {
+            content: '';
+            position: fixed; inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none; z-index: 9999; opacity: 0.4;
+        }
+
+        /* HEADER */
+        header {
+            background: linear-gradient(160deg, #0d1e35 0%, #1e3a5f 45%, #0f2040 100%);
+            color: white;
+            padding: 4rem 2rem 3rem;
+            text-align: center;
+            border-bottom: 8px solid var(--copper);
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute; inset: 0;
+            background:
+                repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(255,255,255,0.02) 40px, rgba(255,255,255,0.02) 41px),
+                repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(255,255,255,0.02) 40px, rgba(255,255,255,0.02) 41px);
+        }
+
+        .header-badge {
+            display: inline-block;
+            background: none;
+            border: 2px solid var(--copper);
+            color: var(--retro-orange);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.2em;
+            padding: 5px 20px;
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            font-family: 'Special Elite', cursive;
+            font-size: clamp(2.5rem, 6vw, 5rem);
+            letter-spacing: 6px;
+            text-shadow: 0 0 40px rgba(184,115,51,0.4), 3px 3px 0 rgba(0,0,0,0.4);
+            margin-bottom: 0.3rem;
+            position: relative;
+        }
+
+        .subtitle-header {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.1rem;
+            color: var(--retro-orange);
+            letter-spacing: 3px;
+            margin-bottom: 1rem;
+        }
+
+        .tagline {
+            font-style: italic;
+            color: var(--metal);
+            font-size: 1rem;
+            max-width: 700px;
+            margin: 0 auto;
+            opacity: 0.85;
+        }
+
+        /* COMMENT RIBBON */
+        .comment-ribbon {
+            background: var(--brass);
+            color: #1a0e00;
+            text-align: center;
+            padding: 0.7rem 2rem;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 13px;
+            letter-spacing: 0.05em;
+            border-bottom: 3px solid #8b7010;
+            position: relative;
+        }
+
+        .comment-ribbon::before { content: '// '; opacity: 0.6; }
+        .comment-ribbon::after { content: ' //'; opacity: 0.6; }
+
+        /* NAVIGATION TABS */
+        .nav-tabs {
+            background: var(--vintage-blue);
+            display: flex; flex-wrap: wrap;
+            border-bottom: 4px solid var(--copper);
+            position: sticky; top: 0; z-index: 100;
+        }
+
+        .nav-tab {
+            padding: 0.9rem 1.4rem;
+            color: var(--metal);
+            cursor: pointer;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            border: none; background: none;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .nav-tab:hover { color: var(--retro-orange); }
+        .nav-tab.active { color: var(--retro-orange); border-bottom-color: var(--copper); }
+
+        /* CONTAINER */
+        .container { max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+        /* SECTIONS */
+        .section {
+            background: white;
+            border: 2px solid #c8b8a0;
+            border-radius: 4px;
+            padding: 2.5rem;
+            margin-bottom: 3rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 4px 4px 0 rgba(100,80,50,0.15), 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .section::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 5px;
+            background: repeating-linear-gradient(90deg, var(--copper) 0, var(--copper) 8px, var(--brass) 8px, var(--brass) 16px);
+        }
+
+        .section-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.15em;
+            color: var(--copper);
+            text-transform: uppercase;
+            margin-bottom: 0.4rem;
+        }
+
+        h2 {
+            font-family: 'Special Elite', cursive;
+            color: var(--vintage-blue);
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--retro-orange);
+            padding-bottom: 0.7rem;
+            letter-spacing: 2px;
+        }
+
+        h3 {
+            font-family: 'Libre Baskerville', serif;
+            color: var(--sepia);
+            font-size: 1.2rem;
+            margin-bottom: 0.8rem;
+            font-weight: 700;
+        }
+
+        /* HIGHLIGHT BOX */
+        .highlight-box {
+            background: linear-gradient(135deg, #faf5e8 0%, #f0e8d0 100%);
+            border-left: 5px solid var(--copper);
+            padding: 1.5rem 2rem;
+            margin: 1.5rem 0;
+            font-size: 1.05rem;
+        }
+
+        /* GRID */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin: 2rem 0; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; margin: 2rem 0; }
+        @media(max-width:900px){ .grid-2,.grid-3{ grid-template-columns:1fr; } }
+
+        /* PHOTO WRAP - Nuevo estilo para controles */
+        .photo-wrap { margin: 0.5rem 0; }
+        
+        /* IMAGE FRAMES — vintage photo style */
+        .photo-frame {
+            background: white;
+            border: 3px solid #ccc;
+            padding: 8px 8px 40px;
+            box-shadow: 3px 3px 12px rgba(0,0,0,0.25), inset 0 0 8px rgba(0,0,0,0.05);
+            transform: rotate(-1.5deg);
+            transition: transform 0.3s;
+            margin: 0.5rem auto;
+            max-width: 420px;
+            position: relative;
+        }
+
+        .photo-frame.right, .photo-frame.r { transform: rotate(1.8deg); }
+        .photo-frame:hover { transform: rotate(0deg) scale(1.02); z-index: 10; }
+
+        .photo-frame img {
+            width: 100%; height: 260px;
+            object-fit: cover;
+            display: block;
+            filter: sepia(20%) contrast(1.05);
+        }
+
+        .photo-caption, .pcap {
+            position: absolute; bottom: 8px; left: 0; right: 0;
+            text-align: center;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            color: #666;
+            letter-spacing: 0.05em;
+        }
+
+        /* IMAGE CONTROLS - Estilo actualizado */
+        .img-ctrl, .img-upload-wrap {
+            margin-top: 0.5rem;
+            display: flex; align-items: center; gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .img-btn, .img-upload-btn {
+            background: var(--paper2);
+            border: 1px dashed var(--copper);
+            color: var(--sepia);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            padding: 5px 14px;
+            cursor: pointer;
+            border-radius: 2px;
+            transition: all 0.2s;
+            display: inline-block;
+        }
+
+        .img-btn:hover, .img-upload-btn:hover { background: #f0e0c0; }
+        
+        .img-url, .img-upload-input {
+            width: 200px;
+            padding: 3px 6px;
+            border: 1px solid #ccc;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+        }
+
+        /* ELECTRICAL DIAGRAM */
+        .diagram-panel {
+            background: #f8f4eb;
+            border: 2px solid var(--ink);
+            border-radius: 4px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+        }
+
+        .diagram-panel canvas { width: 100%; height: auto; display: block; background: white; }
+
+        /* SPECS TABLE */
+        .specs-table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.93rem; }
+        .specs-table th, .specs-table td { padding: 0.75rem 1rem; border: 1px solid #c0a888; text-align: left; }
+        .specs-table th { background: var(--vintage-blue); color: white; font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+        .specs-table tr:nth-child(even) { background: #faf5e8; }
+        .specs-table td:first-child { font-family: 'Share Tech Mono', monospace; color: var(--copper); font-size: 0.88rem; }
+
+        /* BUTTONS */
+        .btn {
+            background: linear-gradient(135deg, var(--copper) 0%, #8b5a2b 100%);
+            color: white;
+            border: none; padding: 0.65rem 1.6rem;
+            border-radius: 2px;
+            cursor: pointer;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            transition: all 0.25s;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+        }
+
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(184,115,51,0.4); }
+        .btn.secondary { background: linear-gradient(135deg, var(--vintage-blue), #0f2040); }
+        .btn.success { background: linear-gradient(135deg, #2a7a44, #1a5a34); box-shadow: 0 0 12px rgba(51,200,100,0.3); }
+
+        .controls { display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: center; margin-top: 1.2rem; }
+
+        /* 3D VIEWER */
+        .viewer-3d {
+            background: radial-gradient(ellipse at 40% 35%, #1a2a3e 0%, #0a0f18 100%);
+            border: 3px solid var(--copper);
+            border-radius: 6px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            text-align: center;
+            box-shadow: inset 0 0 60px rgba(0,0,0,0.5), 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        .viewer-3d canvas { max-width: 100%; height: auto; border-radius: 4px; }
+
+        /* SIMULATOR */
+        .simulator-panel {
+            background: linear-gradient(160deg, #1e1e1e, #111);
+            border: 3px solid var(--copper);
+            border-radius: 6px;
+            padding: 2rem;
+            margin: 1.5rem 0;
+            color: white;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+
+        .sim-title {
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--retro-orange);
+            font-size: 14px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid #333;
+            padding-bottom: 0.8rem;
+        }
+
+        .input-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 0.75rem; margin: 1rem 0; }
+
+        .input-cell {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 4px;
+            padding: 0.8rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 13px;
+        }
+
+        .input-cell:hover { background: #333; border-color: var(--copper); }
+
+        .input-cell.active {
+            background: #0a3020;
+            border-color: var(--led-green);
+            color: #44ee88;
+            box-shadow: 0 0 12px rgba(34,170,68,0.5);
+        }
+
+        .output-display {
+            background: #080808;
+            border: 2px solid #333;
+            border-radius: 4px;
+            padding: 1.2rem;
+            margin-top: 1rem;
+            text-align: center;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.3rem;
+            min-height: 70px;
+            display: flex; align-items: center; justify-content: center;
+            letter-spacing: 0.1em;
+        }
+
+        .output-display.on { background: #0a2015; color: #44ee88; box-shadow: 0 0 24px rgba(34,200,80,0.5); border-color: var(--led-green); }
+        .output-display.off { background: #200a0a; color: #ee4444; box-shadow: 0 0 24px rgba(200,40,40,0.4); border-color: var(--led-red); }
+
+        .weight-row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; font-family: 'Share Tech Mono', monospace; font-size: 12px; color: #aaa; }
+        .weight-row input[type=range] { flex: 1; }
+
+        .training-log {
+            margin-top: 1.5rem;
+            background: #060606;
+            border: 1px solid #282828;
+            border-radius: 4px;
+            padding: 1rem;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            max-height: 180px;
+            overflow-y: auto;
+            line-height: 1.8;
+        }
+
+        .training-log .log-ok { color: #44cc66; }
+        .training-log .log-err { color: #ee6644; }
+        .training-log .log-info { color: var(--retro-orange); }
+
+        /* COMPONENT CARDS */
+        .comp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 1rem; margin: 1.5rem 0; }
+
+        .comp-card {
+            background: linear-gradient(135deg, #faf5e8, #ede5d0);
+            border: 1px solid var(--copper);
+            border-top: 4px solid var(--copper);
+            border-radius: 4px;
+            padding: 1.25rem;
+            text-align: center;
+            transition: all 0.25s;
+            cursor: default;
+        }
+
+        .comp-card:hover { transform: translateY(-5px); box-shadow: 0 10px 28px rgba(184,115,51,0.25); }
+        .comp-card .comp-icon { font-size: 2.5rem; margin-bottom: 0.6rem; }
+        .comp-card .comp-name { font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--vintage-blue); font-weight: bold; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 0.4rem; }
+        .comp-card p { font-size: 0.85rem; color: var(--sepia); line-height: 1.5; }
+
+        /* TIMELINE */
+        .timeline { padding: 1rem 0; }
+        .tl-item {
+            padding: 1.1rem 1.5rem 1.1rem 2.5rem;
+            margin: 1rem 0;
+            background: linear-gradient(90deg, #faf5e8, #fff);
+            border-left: 4px solid var(--copper);
+            position: relative;
+            transition: all 0.25s;
+        }
+
+        .tl-item::before {
+            content: '';
+            position: absolute;
+            left: -10px; top: 50%;
+            transform: translateY(-50%);
+            width: 16px; height: 16px;
+            border-radius: 50%;
+            background: var(--copper);
+            border: 2px solid white;
+            box-shadow: 0 0 8px rgba(184,115,51,0.5);
+        }
+
+        .tl-item:hover { transform: translateX(6px); }
+        .tl-year { font-family: 'Share Tech Mono', monospace; color: var(--copper); font-size: 13px; font-weight: bold; }
+
+        /* SCHEMATIC SVG drawings */
+        .schematic-wrap {
+            background: #fdfaf3;
+            border: 1.5px solid #b8a880;
+            border-radius: 4px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            overflow-x: auto;
+        }
+
+        /* ERA TOOLS */
+        .era-tool {
+            background: linear-gradient(135deg, #2a1a0e, #1a0e06);
+            border: 1px solid var(--copper);
+            border-radius: 6px;
+            padding: 1.25rem;
+            color: #ddd;
+        }
+
+        .era-tool h4 { font-family: 'Share Tech Mono', monospace; color: var(--retro-orange); font-size: 12px; letter-spacing: 0.08em; margin-bottom: 0.5rem; text-transform: uppercase; }
+        .era-tool p { font-size: 12px; color: #aaa; line-height: 1.6; }
+        .era-tool .spec { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--copper); margin-top: 4px; }
+
+        /* QUOTE */
+        .quote-block {
+            border-left: 4px solid var(--copper);
+            padding: 1.2rem 1.8rem;
+            margin: 1.5rem 0;
+            background: #faf5e8;
+            font-style: italic;
+            font-size: 1.05rem;
+            color: var(--sepia);
+        }
+
+        .quote-block cite { display: block; font-style: normal; font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--copper); margin-top: 0.5rem; }
+
+        /* CANVAS LABELS */
+        .canvas-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            color: var(--sepia);
+            text-align: center;
+            margin-top: 0.5rem;
+            letter-spacing: 0.06em;
+        }
+
+        /* DIDACTIC BOXES */
+        .didactic-box {
+            background: linear-gradient(135deg, #e8f0f8, #d8e8f4);
+            border: 1px solid #8aaccc;
+            border-left: 5px solid var(--vintage-blue);
+            padding: 1.25rem 1.5rem;
+            margin: 1.2rem 0;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .didactic-box h4 { color: var(--vintage-blue); font-size: 1rem; margin-bottom: 0.5rem; }
+        .didactic-box p, .didactic-box li { font-size: 0.92rem; color: #2a3a50; }
+
+        footer {
+            background: linear-gradient(160deg, #0d1e35, #1e3a5f);
+            color: white;
+            text-align: center;
+            padding: 3rem 2rem;
+            border-top: 6px solid var(--copper);
+        }
+
+        footer p { opacity: 0.85; margin-bottom: 0.3rem; }
+
+        /* WEIGHT SLIDERS */
+        input[type=range] {
+            -webkit-appearance: none;
+            height: 6px; border-radius: 3px;
+            background: #333; outline: none;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px; height: 18px;
+            border-radius: 50%;
+            background: var(--copper);
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(184,115,51,0.7);
+        }
+
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+        .blink { animation: blink 1.2s infinite; }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @keyframes fadeIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        .section { animation: fadeIn 0.5s ease both; }
+        /* ── LIGHTBOX ── */
+#lightbox {
+  display:none; position:fixed; inset:0; z-index:9999;
+  background:rgba(0,0,0,0.88); backdrop-filter:blur(8px);
+  align-items:center; justify-content:center; cursor:zoom-out;
+}
+#lightbox.open { display:flex; animation:fadeIn .2s; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+#lightbox img {
+  width:100vw;
+  height:100vh;
+  object-fit:contain;
+  border-radius:0;
+  box-shadow:none;
+  transform:scale(0.95);
+  animation:zoomIn .25s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes zoomIn { to{transform:scale(1)} }
+#lb-close {
+  position:fixed; top:20px; right:26px;
+  color:white; font-size:2rem; cursor:pointer;
+  background:rgba(255,255,255,.15); border:none;
+  width:46px; height:46px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+}
+#lb-close:hover { background:rgba(255,255,255,.25); }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-badge">Cornell Aeronautical Laboratory · Buffalo, New York · 1957–1960</div>
+    <h1>PERCEPTRÓN MARK I</h1>
+    <div class="subtitle-header">Frank Rosenblatt · 1957–1958</div>
+    <p class="tagline">
+        "No era sólo código — era músculo y cables."<br>
+        La primera máquina física capaz de aprender por sí misma.
+    </p>
+</header>
+
+<div class="comment-ribbon">
+    Sitio educativo de acceso libre · Uso didáctico autorizado · Basado en documentos históricos del Cornell Aeronautical Lab y la U.S. Office of Naval Research (ONR) · Fuentes: Rosenblatt 1958, 1962 · Historia de la IA
+</div>
+
+<nav class="nav-tabs">
+    <button class="nav-tab active" onclick="showSection('intro')">01 · Historia</button>
+    <button class="nav-tab" onclick="showSection('entorno')">02 · Entorno</button>
+    <button class="nav-tab" onclick="showSection('planos')">03 · Planos</button>
+    <button class="nav-tab" onclick="showSection('3d')">04 · Vista 3D</button>
+    <button class="nav-tab" onclick="showSection('hardware')">05 · Hardware</button>
+    <button class="nav-tab" onclick="showSection('sim')">06 · Simulador</button>
+    <button class="nav-tab" onclick="showSection('didactica')">07 · Didáctica</button>
+    <button class="nav-tab" onclick="showSection('legado')">08 · Legado</button>
+</nav>
+
+<div class="container">
+
+<!-- ═══════════ 01 HISTORIA ═══════════ -->
+<div class="section" id="sec-intro">
+    <div class="section-label">// 01 · contexto histórico</div>
+    <h2>Introducción Histórica</h2>
+
+    <div class="highlight-box">
+        <p style="font-size:1.1rem;line-height:1.9">
+            El <strong>Perceptrón Mark I</strong> no fue un programa de computadora — fue una
+            <strong>máquina física</strong> construida con potenciómetros motorizados, fotocélulas y cables de cobre.
+            Diseñada por <em>Frank Rosenblatt</em> en el <strong>Laboratorio Aeronáutico de Cornell</strong>
+            (Buffalo, Nueva York), fue el primer dispositivo capaz de <em>aprender</em> a reconocer patrones
+            visuales ajustando automáticamente sus "pesos sinápticos" mediante servomecanismos mecánicos.
+        </p>
+    </div>
+
+    <div class="grid-2">
+        <div>
+            <h3>Cronología del proyecto</h3>
+            <div class="timeline">
+                <div class="tl-item">
+                    <div class="tl-year">1943</div>
+                    <p>McCulloch & Pitts publican el modelo matemático de la neurona artificial — fundamento teórico.</p>
+                </div>
+                <div class="tl-item">
+                    <div class="tl-year">1957</div>
+                    <p>Frank Rosenblatt presenta el concepto del Perceptrón en el Cornell Aeronautical Laboratory.</p>
+                </div>
+                <div class="tl-item">
+                    <div class="tl-year">1958</div>
+                    <p>Construcción del hardware Mark I. La ONR (U.S. Navy) financia el proyecto con $600,000 USD.</p>
+                </div>
+                <div class="tl-item">
+                    <div class="tl-year">1960</div>
+                    <p>Rosenblatt demuestra el Perceptrón ante la prensa. El New York Times lo llama "el embrión del cerebro electrónico".</p>
+                </div>
+                <div class="tl-item">
+                    <div class="tl-year">1962</div>
+                    <p>Publica <em>Principles of Neurodynamics</em> — la formalización matemática completa.</p>
+                </div>
+                <div class="tl-item">
+                    <div class="tl-year">1969</div>
+                    <p>Minsky & Papert publican <em>Perceptrons</em>, señalando sus límites. Primer "invierno de la IA".</p>
+                </div>
+            </div>
+        </div>
+        <div>
+            <!-- IMAGEN 1: Perceptrón Mark I -->
+            <div class="photo-wrap">
+                <div class="photo-frame" id="frame-rosenblatt">
+                    <img id="img-rosenblatt"
+                        src="img/extracted/perceptron-01.webp" class="img-full" alt="..."
+                            onclick="openLB(this.src)"
+                            style="width:95%; cursor:zoom-in;"
+                        alt="Perceptrón Mark I — Cornell 1958"
+                        onerror="this.src='data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'260\' style=\'background:%23c8b898\' loading="lazy" decoding="async"><text y=\'50%\' x=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-family=\'monospace\' font-size=\'14\' fill=\'%23666\'>Perceptrón Mark I (1958)</text></svg>'">
+                    <div class="pcap">Perceptrón Mark I · Cornell Aeronautical Laboratory · 1958</div>
+                </div>
+                
+            </div>
+
+            <div class="quote-block" style="margin-top:1.5rem">
+                "El Perceptrón será el primer artefacto no biológico que pueda aprender y mejorar por sí mismo como un organismo vivo."
+                <cite>— Frank Rosenblatt, 1958</cite>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════ 02 ENTORNO ═══════════ -->
+<div class="section" id="sec-entorno" style="display:none">
+    <div class="section-label">// 02 · entorno histórico y laboratorio</div>
+    <h2>El Entorno Donde Nació</h2>
+    <p style="font-size:1.05rem;color:var(--sepia);margin-bottom:1.5rem">
+        El Cornell Aeronautical Laboratory (CAL) en Buffalo, Nueva York, en 1958: una mezcla de osciloscopios, paneles de control analógico, sistemas de cableado masivo y el olor a aceite de los servomotores.
+    </p>
+
+    <!-- Lab illustration SVG -->
+    <div class="schematic-wrap">
+        <svg width="100%" viewBox="0 0 860 440" xmlns="http://www.w3.org/2000/svg">
+            <!-- Room walls -->
+            <rect x="20" y="20" width="820" height="400" fill="#f5f0e0" stroke="#8b7340" stroke-width="2"/>
+            <!-- Floor -->
+            <rect x="20" y="360" width="820" height="60" fill="#c8b888"/>
+            <!-- Floor planks -->
+            <line x1="20" y1="375" x2="840" y2="375" stroke="#b0a070" stroke-width="0.5"/>
+            <line x1="20" y1="390" x2="840" y2="390" stroke="#b0a070" stroke-width="0.5"/>
+            <line x1="20" y1="405" x2="840" y2="405" stroke="#b0a070" stroke-width="0.5"/>
+
+            <!-- MAIN PERCEPTRON PANEL (left) -->
+            <rect x="40" y="60" width="220" height="290" rx="4" fill="#3a3020" stroke="#b87333" stroke-width="2"/>
+            <!-- Panel face -->
+            <rect x="48" y="68" width="204" height="274" rx="2" fill="#2a2010" stroke="#8b7333" stroke-width="1"/>
+            <!-- Row of potentiometers -->
+            <g>
+                <text x="150" y="90" text-anchor="middle" font-family="monospace" font-size="9" fill="#c8a028">POTENCIÓMETROS × 512</text>
+                <!-- Draw 8x8 grid of pots -->
+                <g>
+                    <script>/* inline SVG won't run — using static elements below */</script>
+                    <!-- Row 1 -->
+                    <circle cx="70" cy="108" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="87" cy="108" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="104" cy="108" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="121" cy="108" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="138" cy="108" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="155" cy="108" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="172" cy="108" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="189" cy="108" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="206" cy="108" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="223" cy="108" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <!-- Row 2 -->
+                    <circle cx="70" cy="125" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="87" cy="125" r="7" fill="#666" stroke="#999" stroke-width="1"/>
+                    <circle cx="104" cy="125" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="121" cy="125" r="7" fill="#666" stroke="#999" stroke-width="1"/>
+                    <circle cx="138" cy="125" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="155" cy="125" r="7" fill="#666" stroke="#999" stroke-width="1"/>
+                    <circle cx="172" cy="125" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="189" cy="125" r="7" fill="#666" stroke="#999" stroke-width="1"/>
+                    <circle cx="206" cy="125" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="223" cy="125" r="7" fill="#666" stroke="#999" stroke-width="1"/>
+                    <!-- Rows 3-6 abbreviated -->
+                    <circle cx="70" cy="142" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="87" cy="142" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="104" cy="142" r="7" fill="#666" stroke="#999" stroke-width="1"/>
+                    <circle cx="121" cy="142" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="138" cy="142" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="155" cy="142" r="7" fill="#666" stroke="#999" stroke-width="1"/>
+                    <circle cx="172" cy="142" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="189" cy="142" r="7" fill="#666" stroke="#999" stroke-width="1"/>
+                    <circle cx="206" cy="142" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="223" cy="142" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="70" cy="159" r="7" fill="#666" stroke="#999" stroke-width="1"/>
+                    <circle cx="87" cy="159" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="104" cy="159" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="121" cy="159" r="7" fill="#666" stroke="#999" stroke-width="1"/>
+                    <circle cx="138" cy="159" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="155" cy="159" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="172" cy="159" r="7" fill="#666" stroke="#999" stroke-width="1"/>
+                    <circle cx="189" cy="159" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="206" cy="159" r="7" fill="#555" stroke="#888" stroke-width="1"/>
+                    <circle cx="223" cy="159" r="7" fill="#666" stroke="#999" stroke-width="1"/>
+                </g>
+                <!-- Motor indicator lights -->
+                <circle cx="80" cy="200" r="5" fill="#ff3333" opacity="0.8"/>
+                <circle cx="96" cy="200" r="5" fill="#33ff33" opacity="0.8"/>
+                <circle cx="112" cy="200" r="5" fill="#ff3333" opacity="0.8"/>
+                <circle cx="128" cy="200" r="5" fill="#33ff33" opacity="0.8"/>
+                <circle cx="144" cy="200" r="5" fill="#ffcc00" opacity="0.8"/>
+                <circle cx="160" cy="200" r="5" fill="#33ff33" opacity="0.8"/>
+                <circle cx="176" cy="200" r="5" fill="#ff3333" opacity="0.8"/>
+                <circle cx="192" cy="200" r="5" fill="#33ff33" opacity="0.8"/>
+                <text x="150" y="218" text-anchor="middle" font-family="monospace" font-size="8" fill="#888">INDICADORES DE MOTOR</text>
+            </g>
+            <!-- Retina section -->
+            <rect x="56" y="228" width="80" height="80" fill="#1a1a1a" stroke="#555" stroke-width="1"/>
+            <!-- 5x5 grid of photocells -->
+            <g fill="none" stroke="#444" stroke-width="0.5">
+                <line x1="72" y1="228" x2="72" y2="308"/>
+                <line x1="88" y1="228" x2="88" y2="308"/>
+                <line x1="104" y1="228" x2="104" y2="308"/>
+                <line x1="120" y1="228" x2="120" y2="308"/>
+                <line x1="56" y1="244" x2="136" y2="244"/>
+                <line x1="56" y1="260" x2="136" y2="260"/>
+                <line x1="56" y1="276" x2="136" y2="276"/>
+                <line x1="56" y1="292" x2="136" y2="292"/>
+            </g>
+            <circle cx="64" cy="236" r="4" fill="#ffcc00" opacity="0.7"/>
+            <circle cx="96" cy="252" r="4" fill="#ffcc00" opacity="0.7"/>
+            <circle cx="112" cy="268" r="4" fill="#ffcc00" opacity="0.7"/>
+            <circle cx="128" cy="284" r="4" fill="#ffcc00" opacity="0.7"/>
+            <text x="96" y="320" text-anchor="middle" font-family="monospace" font-size="8" fill="#888">RETINA 20×20</text>
+            <!-- Output lamp -->
+            <circle cx="180" cy="268" r="18" fill="#2a1a00" stroke="#b87333" stroke-width="2"/>
+            <circle cx="180" cy="268" r="12" fill="#cc8800" opacity="0.5"/>
+            <text x="180" y="272" text-anchor="middle" font-family="monospace" font-size="8" fill="#ffaa00">OUT</text>
+            <text x="150" y="298" text-anchor="middle" font-family="monospace" font-size="8" fill="#888">SALIDA</text>
+            <!-- Panel label -->
+            <text x="150" y="340" text-anchor="middle" font-family="monospace" font-size="10" fill="#c8a028">PERCEPTRÓN MARK I</text>
+            <text x="150" y="352" text-anchor="middle" font-family="monospace" font-size="8" fill="#888">CORNELL AERO. LAB. 1958</text>
+
+            <!-- OSCILLOSCOPE (center) -->
+            <rect x="290" y="80" width="160" height="140" rx="8" fill="#3a3020" stroke="#b87333" stroke-width="1.5"/>
+            <rect x="305" y="92" width="110" height="90" rx="4" fill="#0a0a18" stroke="#444" stroke-width="1"/>
+            <!-- Scope trace -->
+            <polyline points="310,137 325,120 340,155 355,118 370,148 385,125 400,140" fill="none" stroke="#33ff88" stroke-width="1.5"/>
+            <circle cx="320" cy="178" r="8" fill="#555" stroke="#888" stroke-width="1"/>
+            <circle cx="340" cy="178" r="8" fill="#555" stroke="#888" stroke-width="1"/>
+            <circle cx="360" cy="178" r="8" fill="#555" stroke="#888" stroke-width="1"/>
+            <circle cx="380" cy="178" r="8" fill="#555" stroke="#888" stroke-width="1"/>
+            <circle cx="400" cy="178" r="8" fill="#555" stroke="#888" stroke-width="1"/>
+            <text x="370" y="210" text-anchor="middle" font-family="monospace" font-size="9" fill="#c8a028">OSCILOSCOPIO</text>
+            <text x="370" y="222" text-anchor="middle" font-family="monospace" font-size="8" fill="#888">Tektronix 545A (1958)</text>
+
+            <!-- IBM 704 representation (right) -->
+            <rect x="490" y="60" width="200" height="300" rx="4" fill="#3a3a3a" stroke="#888" stroke-width="1.5"/>
+            <rect x="500" y="72" width="180" height="140" rx="2" fill="#2a2a2a" stroke="#555" stroke-width="1"/>
+            <!-- Magnetic core memory pattern -->
+            <g fill="none" stroke="#4a4a6a" stroke-width="0.8">
+                <line x1="510" y1="82" x2="510" y2="202"/>
+                <line x1="525" y1="82" x2="525" y2="202"/>
+                <line x1="540" y1="82" x2="540" y2="202"/>
+                <line x1="555" y1="82" x2="555" y2="202"/>
+                <line x1="570" y1="82" x2="570" y2="202"/>
+                <line x1="585" y1="82" x2="585" y2="202"/>
+                <line x1="600" y1="82" x2="600" y2="202"/>
+                <line x1="615" y1="82" x2="615" y2="202"/>
+                <line x1="630" y1="82" x2="630" y2="202"/>
+                <line x1="645" y1="82" x2="645" y2="202"/>
+                <line x1="660" y1="82" x2="660" y2="202"/>
+                <line x1="675" y1="82" x2="675" y2="202"/>
+                <line x1="500" y1="92" x2="680" y2="92"/>
+                <line x1="500" y1="107" x2="680" y2="107"/>
+                <line x1="500" y1="122" x2="680" y2="122"/>
+                <line x1="500" y1="137" x2="680" y2="137"/>
+                <line x1="500" y1="152" x2="680" y2="152"/>
+                <line x1="500" y1="167" x2="680" y2="167"/>
+                <line x1="500" y1="182" x2="680" y2="182"/>
+                <line x1="500" y1="197" x2="680" y2="197"/>
+            </g>
+            <!-- Intersections (core memory dots) -->
+            <circle cx="510" cy="92" r="3" fill="#8888cc"/>
+            <circle cx="525" cy="107" r="3" fill="#8888cc"/>
+            <circle cx="540" cy="92" r="3" fill="#cc8888"/>
+            <circle cx="555" cy="122" r="3" fill="#8888cc"/>
+            <circle cx="570" cy="107" r="3" fill="#cc8888"/>
+            <circle cx="585" cy="137" r="3" fill="#8888cc"/>
+            <circle cx="600" cy="92" r="3" fill="#cc8888"/>
+            <circle cx="615" cy="152" r="3" fill="#8888cc"/>
+            <circle cx="630" cy="107" r="3" fill="#cc8888"/>
+            <circle cx="645" cy="122" r="3" fill="#8888cc"/>
+            <!-- Front panel indicators -->
+            <rect x="505" y="218" width="170" height="50" fill="#1a1a1a" stroke="#333" stroke-width="0.5"/>
+            <circle cx="520" cy="243" r="6" fill="#ff3333" opacity="0.9"/>
+            <circle cx="540" cy="243" r="6" fill="#33ff33" opacity="0.9"/>
+            <circle cx="560" cy="243" r="6" fill="#ff3333" opacity="0.9"/>
+            <circle cx="580" cy="243" r="6" fill="#33ff33" opacity="0.9"/>
+            <circle cx="600" cy="243" r="6" fill="#ffcc00" opacity="0.9"/>
+            <circle cx="620" cy="243" r="6" fill="#33ff33" opacity="0.9"/>
+            <rect x="640" cy="232" width="28" height="22" fill="#1a1a2a" stroke="#444" stroke-width="0.5"/>
+            <text x="590" y="285" text-anchor="middle" font-family="monospace" font-size="9" fill="#aaa">IBM 704 — VERIFICACIÓN</text>
+            <text x="590" y="298" text-anchor="middle" font-family="monospace" font-size="8" fill="#666">Memoria de núcleos magnéticos</text>
+            <!-- IBM label -->
+            <text x="590" y="345" text-anchor="middle" font-family="monospace" font-size="11" fill="#c8c8c8" font-weight="bold">IBM 704</text>
+            <text x="590" y="358" text-anchor="middle" font-family="monospace" font-size="8" fill="#888">36-bit · 32K words · 1954</text>
+
+            <!-- Connecting cables (wiring between panels) -->
+            <path d="M260 280 Q 280 280 290 230" fill="none" stroke="#8b6030" stroke-width="2.5" stroke-dasharray="none"/>
+            <path d="M260 300 Q 275 300 280 270" fill="none" stroke="#6b4020" stroke-width="1.5"/>
+            <path d="M450 200 Q 468 200 490 190" fill="none" stroke="#8b6030" stroke-width="2.5"/>
+            <path d="M450 230 Q 464 230 490 220" fill="none" stroke="#6b4020" stroke-width="1.5"/>
+
+            <!-- Desk with researcher -->
+            <rect x="300" y="280" width="140" height="70" rx="3" fill="#c8a060" stroke="#8b6020" stroke-width="1"/>
+            <!-- Papers on desk -->
+            <rect x="310" y="286" width="60" height="46" fill="#f8f4e0" stroke="#ccc" stroke-width="0.5" transform="rotate(-3,340,310)"/>
+            <rect x="330" y="290" width="55" height="42" fill="#f8f4e0" stroke="#ccc" stroke-width="0.5" transform="rotate(2,358,312)"/>
+            <rect x="380" y="288" width="45" height="35" fill="#e8e4d8" stroke="#ccc" stroke-width="0.5"/>
+            <!-- Slide rule -->
+            <rect x="315" y="315" width="90" height="8" fill="#d4c090" stroke="#8b7040" stroke-width="0.5"/>
+            <!-- Pencils -->
+            <line x1="395" y1="294" x2="425" y2="294" stroke="#c8a030" stroke-width="2"/>
+            <line x1="395" y1="300" x2="420" y2="300" stroke="#888" stroke-width="1.5"/>
+
+            <!-- Wall chalk board -->
+            <rect x="700" y="40" width="130" height="100" fill="#2a3a2a" stroke="#555" stroke-width="2"/>
+            <text x="765" y="70" text-anchor="middle" font-family="serif" font-size="11" fill="#ddddcc">Σ(wᵢ·xᵢ) > θ</text>
+            <text x="765" y="90" text-anchor="middle" font-family="serif" font-size="9" fill="#bbbbaa">wᵢ ← wᵢ + η·δ·xᵢ</text>
+            <line x1="715" y1="100" x2="820" y2="100" stroke="#aaa" stroke-width="0.5"/>
+            <text x="765" y="115" text-anchor="middle" font-family="serif" font-size="9" fill="#aaa9bb">Rosenblatt 1958</text>
+            <text x="765" y="155" text-anchor="middle" font-family="monospace" font-size="8" fill="#888">PIZARRÓN LABORATORIO</text>
+
+            <!-- Labels -->
+            <text x="150" y="420" text-anchor="middle" font-family="monospace" font-size="8" fill="#665522">PANEL PERCEPTRÓN</text>
+            <text x="370" y="420" text-anchor="middle" font-family="monospace" font-size="8" fill="#665522">INSTRUMENTACIÓN</text>
+            <text x="590" y="420" text-anchor="middle" font-family="monospace" font-size="8" fill="#665522">COMPUTADORA VERIFICACIÓN</text>
+            <text x="765" y="420" text-anchor="middle" font-family="monospace" font-size="8" fill="#665522">PIZARRÓN · MATEMÁTICAS</text>
+        </svg>
+        <p class="canvas-label">Reconstrucción didáctica del laboratorio CAL — Cornell, Buffalo NY · 1958 · Escala aproximada</p>
+    </div>
+
+    <div class="grid-3">
+        <div>
+            <!-- IMAGEN 2: Panel del laboratorio CAL -->
+            <div class="photo-wrap">
+                <div class="photo-frame" id="frame-lab">
+                    <img id="img-lab"
+                        src="img/extracted/perceptron-02.webp"class="img-full" alt="..."
+                            onclick="openLB(this.src)"
+                            style="cursor:zoom-in;"
+                        alt="Cornell Aeronautical Lab"
+                        onerror="this.src='data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'260\' style=\'background:%23b8a888\' loading="lazy" decoding="async"><text y=\'50%\' x=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-family=\'monospace\' font-size=\'12\' fill=\'%23555\'>Panel del laboratorio CAL</text></svg>'">
+                    <div class="pcap">Panel de control · Cornell Aeronautical Lab · c. 1958</div>
+                </div>
+                
+            </div>
+        </div>
+        <div>
+            <!-- IMAGEN 3: Cornell University -->
+            <div class="photo-wrap">
+                <div class="photo-frame right" id="frame-cornell">
+                    <img id="img-cornell"
+                        src="img/extracted/perceptron-03.webp"class="img-full" alt="..."
+                          onclick="openLB(this.src)"
+                          style="cursor:zoom-in;"
+                        alt="Cornell University 1958"
+                        onerror="this.src='data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'260\' style=\'background:%23b0a080\' loading="lazy" decoding="async"><text y=\'50%\' x=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-family=\'monospace\' font-size=\'12\' fill=\'%23555\'>Cornell University · 1950s</text></svg>'">
+                    <div class="pcap">Cornell University · Ithaca, NY · década de 1950</div>
+                </div>
+                
+            </div>
+        </div>
+        <div>
+            <!-- IMAGEN 4: Frank Rosenblatt -->
+            <div class="photo-wrap">
+                <div class="photo-frame" id="frame-rosenblatt2">
+                    <img id="img-rosenblatt2"
+                        src="img/extracted/perceptron-04.webp"class="img-full" alt="..."
+                            onclick="openLB(this.src)"
+                            style="cursor:zoom-in;"
+                        alt="Frank Rosenblatt"
+                        onerror="this.src='data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'260\' style=\'background:%23b8a890\' loading="lazy" decoding="async"><text y=\'50%\' x=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-family=\'monospace\' font-size=\'12\' fill=\'%23555\'>Frank Rosenblatt</text></svg>'">
+                    <div class="pcap">Frank Rosenblatt (1928–1971) · Psicólogo / Ingeniero</div>
+                </div>
+                
+                
+            </div>
+        </div>
+    </div>
+
+    <!-- Era tools -->
+    <h3 style="margin-top:2rem">Herramientas y equipos de la época (1958)</h3>
+    <div class="comp-grid">
+        <div class="era-tool">
+            <h4>Osciloscopio Tektronix 545A</h4>
+            <p>Visualización de señales eléctricas analógicas. Esencial para monitorear las señales de los potenciómetros y la curva de aprendizaje.</p>
+            <div class="spec">Banda: 30 MHz · CRT 5" · ~$1,200 USD (1958)</div>
+        </div>
+        <div class="era-tool">
+            <h4>Multímetro Weston Model 772</h4>
+            <p>Medición de resistencia de potenciómetros y voltajes del circuito. Instrumento analógico de aguja de alta precisión.</p>
+            <div class="spec">Resistencia: 1Ω–10MΩ · Precisión: ±2%</div>
+        </div>
+        <div class="era-tool">
+            <h4>Regla de cálculo Pickett N4-ES</h4>
+            <p>Cálculo manual de Σ(wᵢ·xᵢ) durante el diseño. Los ingenieros la usaban para verificar los valores de pesos antes de cada prueba.</p>
+            <div class="spec">Aluminio · 10" · Escala log/trig</div>
+        </div>
+        <div class="era-tool">
+            <h4>Soldador Weller WH40</h4>
+            <p>Conexión de cables a terminales de potenciómetros. Cada uno de los 512 pesos requería mínimo 3 conexiones soldadas manualmente.</p>
+            <div class="spec">40W · Punta cónica · 315°C</div>
+        </div>
+        <div class="era-tool">
+            <h4>IBM 704 (verificación)</h4>
+            <p>Computadora de válvulas usada para verificar matemáticamente los resultados del Perceptrón analógico y registrar los datos de entrenamiento.</p>
+            <div class="spec">36-bit · 32K palabras · ~$2M USD/año renta</div>
+        </div>
+        <div class="era-tool">
+            <h4>Pantógrafo de trazado</h4>
+            <p>Creación de los patrones visuales de entrenamiento (letras, formas) sobre papel translúcido que se proyectaba sobre la retina fotoeléctrica.</p>
+            <div class="spec">Aluminio · Escala 1:1 a 4:1</div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════ 03 PLANOS ═══════════ -->
+<div class="section" id="sec-planos" style="display:none">
+    <div class="section-label">// 03 · planos eléctricos y esquemas técnicos</div>
+    <h2>Planos Eléctricos y Esquemas</h2>
+
+    <div class="highlight-box">
+        El Perceptrón era un sistema <strong>electromecánico analógico</strong>. Sus "pesos" eran potenciómetros
+        motorizados. El "aprendizaje" era físico: motores eléctricos girando ejes de resistencias variables.
+    </div>
+
+    <div class="diagram-panel">
+        <canvas id="electricalDiagram" width="1000" height="580"></canvas>
+        <div class="controls">
+            <button class="btn" onclick="toggleDiagram('basic')">Esquema básico</button>
+            <button class="btn secondary" onclick="toggleDiagram('detailed')">Detallado</button>
+            <button class="btn secondary" onclick="toggleDiagram('weights')">Mapa de pesos</button>
+            <button class="btn secondary" onclick="toggleDiagram('flow')">Flujo de señal</button>
+        </div>
+        <p class="canvas-label" id="diag-label">Esquema básico del Perceptrón Mark I · Cornell Aeronautical Laboratory 1958</p>
+    </div>
+
+    <div class="grid-2">
+        <div>
+            <h3>Componentes principales</h3>
+            <table class="specs-table">
+                <thead><tr><th>Componente</th><th>Función</th><th>Cant.</th></tr></thead>
+                <tbody>
+                    <tr><td>Fotocélulas CdS</td><td>Retina / entrada visual (20×20)</td><td>400</td></tr>
+                    <tr><td>Potenciómetros</td><td>Pesos sinápticos ajustables</td><td>512</td></tr>
+                    <tr><td>Motores paso a paso</td><td>Ajuste automático de pesos</td><td>512</td></tr>
+                    <tr><td>Amplificador OP</td><td>Suma ponderada Σ(wᵢ·xᵢ)</td><td>1</td></tr>
+                    <tr><td>Comparador de umbral</td><td>Función de activación escalón</td><td>1</td></tr>
+                    <tr><td>Relés de retroalimentación</td><td>Control del circuito de error</td><td>8</td></tr>
+                    <tr><td>Transformadores de isolación</td><td>Protección inter-etapa</td><td>16</td></tr>
+                    <tr><td>Condensadores de filtro</td><td>Eliminar ruido mecánico</td><td>~200</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div>
+            <!-- Schematic cross-section SVG -->
+            <div class="schematic-wrap">
+                <svg width="100%" viewBox="0 0 380 340" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <marker id="arrowB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                            <path d="M0 0 L10 5 L0 10 z" fill="#b87333"/>
+                        </marker>
+                    </defs>
+                    <rect x="0" y="0" width="380" height="340" fill="#fdfaf3"/>
+                    <!-- Title block -->
+                    <rect x="0" y="0" width="380" height="30" fill="#1e3a5f"/>
+                    <text x="190" y="20" text-anchor="middle" font-family="monospace" font-size="11" fill="white">CORTE TRANSVERSAL · PANEL SINÁPTICO</text>
+
+                    <!-- Photocell array -->
+                    <rect x="20" y="50" width="60" height="260" fill="#e8e0f0" stroke="#8888cc" stroke-width="1.5"/>
+                    <text x="50" y="44" text-anchor="middle" font-family="monospace" font-size="9" fill="#444">RETINA</text>
+                    <!-- Cells grid -->
+                    <g fill="#9999dd" stroke="#6666aa" stroke-width="0.5">
+                        <rect x="26" y="56" width="12" height="12"/>
+                        <rect x="40" y="56" width="12" height="12"/>
+                        <rect x="54" y="56" width="12" height="12"/>
+                        <rect x="26" y="72" width="12" height="12"/>
+                        <rect x="40" y="72" width="12" height="12"/>
+                        <rect x="54" y="72" width="12" height="12"/>
+                        <rect x="26" y="88" width="12" height="12"/>
+                        <rect x="40" y="88" width="12" height="12"/>
+                        <rect x="54" y="88" width="12" height="12"/>
+                    </g>
+                    <text x="50" y="120" text-anchor="middle" font-family="monospace" font-size="7" fill="#666">... 20×20</text>
+
+                    <!-- Wires to pots -->
+                    <line x1="80" y1="62" x2="130" y2="62" stroke="#b87333" stroke-width="1" marker-end="url(#arrowB)"/>
+                    <line x1="80" y1="78" x2="130" y2="90" stroke="#b87333" stroke-width="1" marker-end="url(#arrowB)"/>
+                    <line x1="80" y1="94" x2="130" y2="118" stroke="#b87333" stroke-width="1" marker-end="url(#arrowB)"/>
+                    <text x="105" y="58" font-family="monospace" font-size="8" fill="#888">xᵢ</text>
+
+                    <!-- Potentiometers bank -->
+                    <rect x="130" y="50" width="100" height="260" fill="#f0e8d0" stroke="#b87333" stroke-width="1.5"/>
+                    <text x="180" y="44" text-anchor="middle" font-family="monospace" font-size="9" fill="#444">PESOS wᵢ</text>
+                    <!-- Individual pots -->
+                    <g>
+                        <rect x="138" y="56" width="34" height="18" rx="3" fill="#8b7355" stroke="#654" stroke-width="0.5"/>
+                        <circle cx="155" cy="65" r="6" fill="#c0c0c0"/>
+                        <line x1="155" y1="65" x2="162" y2="62" stroke="#333" stroke-width="1"/>
+                        <rect x="138" y="80" width="34" height="18" rx="3" fill="#8b7355" stroke="#654" stroke-width="0.5"/>
+                        <circle cx="155" cy="89" r="6" fill="#c0c0c0"/>
+                        <line x1="155" y1="89" x2="158" y2="83" stroke="#333" stroke-width="1"/>
+                        <rect x="138" y="104" width="34" height="18" rx="3" fill="#8b7355" stroke="#654" stroke-width="0.5"/>
+                        <circle cx="155" cy="113" r="6" fill="#c0c0c0"/>
+                        <line x1="155" y1="113" x2="150" y2="108" stroke="#333" stroke-width="1"/>
+                        <!-- Motors next to pots -->
+                        <rect x="178" y="57" width="28" height="16" rx="2" fill="#444"/>
+                        <rect x="178" y="81" width="28" height="16" rx="2" fill="#444"/>
+                        <rect x="178" y="105" width="28" height="16" rx="2" fill="#444"/>
+                        <text x="192" y="68" text-anchor="middle" font-family="monospace" font-size="7" fill="#aaa">MTR</text>
+                        <text x="192" y="92" text-anchor="middle" font-family="monospace" font-size="7" fill="#aaa">MTR</text>
+                        <text x="192" y="116" text-anchor="middle" font-family="monospace" font-size="7" fill="#aaa">MTR</text>
+                    </g>
+                    <text x="180" y="155" text-anchor="middle" font-family="monospace" font-size="8" fill="#888">... 512 etapas</text>
+
+                    <!-- Wire from pots to summer -->
+                    <line x1="230" y1="65" x2="268" y2="160" stroke="#b87333" stroke-width="1" marker-end="url(#arrowB)"/>
+                    <line x1="230" y1="89" x2="268" y2="165" stroke="#b87333" stroke-width="1" marker-end="url(#arrowB)"/>
+                    <line x1="230" y1="113" x2="268" y2="170" stroke="#b87333" stroke-width="1" marker-end="url(#arrowB)"/>
+
+                    <!-- Summing amplifier -->
+                    <circle cx="290" cy="170" r="30" fill="#50c878" stroke="#228844" stroke-width="2"/>
+                    <text x="290" y="174" text-anchor="middle" font-family="serif" font-size="20" fill="white">Σ</text>
+                    <text x="290" y="215" text-anchor="middle" font-family="monospace" font-size="9" fill="#444">SUMADOR</text>
+
+                    <!-- To threshold -->
+                    <line x1="320" y1="170" x2="348" y2="170" stroke="#b87333" stroke-width="2" marker-end="url(#arrowB)"/>
+                    <text x="334" y="162" text-anchor="middle" font-family="monospace" font-size="8" fill="#888">Σ(wᵢxᵢ)</text>
+
+                    <!-- Threshold comparator -->
+                    <polygon points="350,148 380,170 350,192" fill="#ff6b35" stroke="#cc4422" stroke-width="1.5"/>
+                    <text x="365" y="173" text-anchor="middle" font-family="monospace" font-size="8" fill="white">θ</text>
+                    <text x="365" y="208" text-anchor="middle" font-family="monospace" font-size="9" fill="#444">UMBRAL</text>
+
+                    <!-- Error feedback path -->
+                    <path d="M380 170 Q 380 270 280 270 Q 155 270 155 135" fill="none" stroke="#e04040" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arrowB)"/>
+                    <text x="270" y="288" text-anchor="middle" font-family="monospace" font-size="9" fill="#e04040">RETROALIMENTACIÓN (ERROR)</text>
+                    <text x="130" y="155" text-anchor="end" font-family="monospace" font-size="8" fill="#e04040">Δwᵢ</text>
+
+                    <!-- Output -->
+                    <text x="390" y="165" font-family="monospace" font-size="9" fill="#444">→ Y</text>
+
+                    <!-- Border -->
+                    <rect x="0.5" y="0.5" width="379" height="339" fill="none" stroke="#b87333" stroke-width="1"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════ 04 VISTA 3D ═══════════ -->
+<div class="section" id="sec-3d" style="display:none">
+    <div class="section-label">// 04 · visualización 3D del hardware</div>
+    <h2>Visualización 3D del Hardware</h2>
+
+    <div class="viewer-3d">
+        <canvas id="perceptron3D" width="860" height="560"></canvas>
+        <div class="controls">
+            <button class="btn" onclick="rotate3D('x+')">↻ Rotar X</button>
+            <button class="btn" onclick="rotate3D('y+')">↻ Rotar Y</button>
+            <button class="btn" onclick="rotate3D('y-')">↺ Rotar Y</button>
+            <button class="btn secondary" onclick="showConnections3D()">Ver conexiones</button>
+            <button class="btn secondary" onclick="animateLearning3D()">Animar aprendizaje</button>
+            <button class="btn secondary" onclick="resetView3D()">⟲ Reset</button>
+        </div>
+    </div>
+
+    <div class="comp-grid">
+        <div class="comp-card">
+            <div class="comp-icon">👁️</div>
+            <div class="comp-name">Retina Fotoeléctrica</div>
+            <p>Matriz 20×20 de fotocélulas de sulfuro de cadmio (CdS). Detectaban patrones de luz proyectados con una linterna.</p>
+        </div>
+        <div class="comp-card">
+            <div class="comp-icon">⚙️</div>
+            <div class="comp-name">512 Potenciómetros</div>
+            <p>Resistencias variables de precisión de carbón comprimido. Resistencia ajustable de 0 a 10kΩ según posición del eje.</p>
+        </div>
+        <div class="comp-card">
+            <div class="comp-icon">🔧</div>
+            <div class="comp-name">Motores de ajuste</div>
+            <p>Pequeños servomotores de CC de 24V que giraban los ejes de los potenciómetros según la señal de error.</p>
+        </div>
+        <div class="comp-card">
+            <div class="comp-icon">📡</div>
+            <div class="comp-name">Amplificador sumador</div>
+            <p>Amplificador operacional de tubos de vacío que calculaba la suma ponderada de todas las entradas.</p>
+        </div>
+        <div class="comp-card">
+            <div class="comp-icon">💡</div>
+            <div class="comp-name">Unidad de salida</div>
+            <p>Comparador de umbral que activaba una lámpara de neón indicando "clase A" o "clase B" al entrenar con letras.</p>
+        </div>
+        <div class="comp-card">
+            <div class="comp-icon">🔌</div>
+            <div class="comp-name">Panel de cableado</div>
+            <p>~15,000 metros de cable de cobre de 22 AWG conectando las 400 fotocélulas a los 512 potenciómetros.</p>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════ 05 HARDWARE ═══════════ -->
+<div class="section" id="sec-hardware" style="display:none">
+    <div class="section-label">// 05 · hardware físico detallado</div>
+    <h2>Hardware Físico Detallado</h2>
+
+    <div class="grid-2">
+        <div>
+            <h3>Sistema de potenciómetros motorizados</h3>
+            <p style="margin-bottom:1rem">El corazón del Perceptrón eran <strong>512 potenciómetros</strong>
+            conectados a pequeños motores eléctricos. Cada potenciómetro representaba un peso sináptico
+            variable entre −1 y +1 (resistencia 0–10kΩ).</p>
+
+            <!-- IMAGEN 5: Panel de potenciómetros -->
+            <div class="photo-wrap">
+                <div class="photo-frame" id="frame-panel">
+                    <img id="img-panel"
+                        src="img/extracted/perceptron-05.webp"class="img-full" alt="..."
+                          onclick="openLB(this.src)"
+                          style="cursor:zoom-in;"
+                        alt="Panel de potenciómetros"
+                        onerror="this.src='data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'260\' style=\'background:%23888\' loading="lazy" decoding="async"><text y=\'50%\' x=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-family=\'monospace\' font-size=\'12\' fill=\'%23fff\'>Panel de Potenciómetros</text></svg>'">
+                    <div class="pcap">Panel de pesos sinápticos (512 potenciómetros)</div>
+                </div>
+                
+            </div>
+        </div>
+        <div>
+            <h3>Mecanismo de ajuste automático</h3>
+            <p style="margin-bottom:1rem">Cuando el Perceptrón cometía un error, un circuito de retroalimentación
+            activaba los motores para girar los potenciómetros en la dirección correcta. Esto era el
+            <strong>aprendizaje físico</strong>.</p>
+            <canvas id="motorMechanism" width="400" height="280" style="width:100%;height:auto;background:#111;border-radius:6px;display:block"></canvas>
+            <p class="canvas-label">Animación: mecanismo potenciómetro + motor · ajuste de peso</p>
+        </div>
+    </div>
+
+    <h3 style="margin-top:2rem">Especificaciones técnicas completas</h3>
+    <table class="specs-table">
+        <thead><tr><th>Característica</th><th>Perceptrón Mark I (1958)</th><th>Equivalente moderno</th></tr></thead>
+        <tbody>
+            <tr><td>Dimensiones</td><td>~3m × 2m × 1.5m (panel + cableado)</td><td>GPU chip: 5cm²</td></tr>
+            <tr><td>Peso</td><td>~500 kg</td><td>~50 gramos</td></tr>
+            <tr><td>Consumo eléctrico</td><td>~5 kW (motores + electrónica)</td><td>~0.001 W (inferencia)</td></tr>
+            <tr><td>Velocidad clasificación</td><td>~100 patrones/segundo</td><td>~10⁹ por segundo</td></tr>
+            <tr><td>Entradas</td><td>400 fotocélulas (20×20 px)</td><td>Millones de píxeles</td></tr>
+            <tr><td>Pesos ajustables</td><td>512 potenciómetros mecánicos</td><td>Billones (GPT-4: ~1.8T)</td></tr>
+            <tr><td>Precisión de peso</td><td>±5% (ruido mecánico)</td><td>32-bit float (7 dígitos)</td></tr>
+            <tr><td>Costo original</td><td>~$600,000 USD (ONR, 1957)</td><td>~$0.001 USD (nube)</td></tr>
+            <tr><td>Tecnología</td><td>Electromecánica + tubos de vacío</td><td>CMOS 3nm</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- ═══════════ 06 SIMULADOR ═══════════ -->
+<div class="section" id="sec-sim" style="display:none">
+    <div class="section-label">// 06 · simulador interactivo</div>
+    <h2>Simulador del Perceptrón</h2>
+    <p style="margin-bottom:1.5rem">Experimenta cómo aprendía el Perceptrón ajustando sus pesos físicos. Activa las entradas, ajusta los pesos manualmente o deja que el algoritmo lo haga automáticamente.</p>
+
+    <div class="simulator-panel">
+        <div class="sim-title">◉ Panel de Control — Perceptrón Mark I · Cornell Aeronautical Lab</div>
+
+        <div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:1rem;align-items:center">
+            <!-- INPUTS -->
+            <div>
+                <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#888;margin-bottom:.6rem;text-transform:uppercase;letter-spacing:.08em">Entradas (fotocélulas)</div>
+                <div class="input-grid" id="inputGrid"></div>
+            </div>
+
+            <div style="font-size:1.8rem;color:var(--copper);opacity:.6">→</div>
+
+            <!-- WEIGHTS -->
+            <div>
+                <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#888;margin-bottom:.6rem;text-transform:uppercase;letter-spacing:.08em">Pesos sinápticos (potenciómetros)</div>
+                <div id="weightsSliders"></div>
+                <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#888;margin-top:.5rem">
+                    Suma: <span id="sumValue" style="color:var(--retro-orange)">0.00</span> | Umbral θ: <span id="thresholdDisplay" style="color:#66aaff">0.00</span>
+                </div>
+            </div>
+
+            <div style="font-size:1.8rem;color:var(--copper);opacity:.6">→</div>
+
+            <!-- OUTPUT -->
+            <div>
+                <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#888;margin-bottom:.6rem;text-transform:uppercase;letter-spacing:.08em">Salida (lámpara)</div>
+                <div class="output-display" id="outputDisplay">ESPERANDO...</div>
+                <div style="margin-top:.75rem;font-family:'Share Tech Mono',monospace;font-size:11px;color:#888">
+                    Época: <span id="epochCount" style="color:var(--retro-orange)">0</span> |
+                    Errores: <span id="errorCount" style="color:#ee6644">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls" style="margin-top:1.5rem;justify-content:flex-start">
+            <button class="btn" onclick="trainStep()">⚡ Entrenar paso</button>
+            <button class="btn secondary" onclick="autoTrain()">▶▶ Auto-entrenamiento</button>
+            <button class="btn secondary" onclick="stopTrain()">■ Detener</button>
+            <button class="btn secondary" onclick="resetPerceptron()">⟲ Resetear todo</button>
+        </div>
+
+        <div class="training-log" id="trainingLog">
+            <div class="log-info">// Perceptrón Mark I · Cornell Aeronautical Laboratory 1958</div>
+            <div class="log-info">// Simulación del algoritmo de aprendizaje original de Rosenblatt</div>
+        </div>
+    </div>
+
+    <div class="highlight-box">
+        <h4 style="color:var(--vintage-blue);margin-bottom:.8rem">Regla de aprendizaje de Rosenblatt (1958)</h4>
+        <div style="font-family:'Share Tech Mono',monospace;background:white;padding:1rem;border-radius:4px;font-size:0.9rem;line-height:2">
+            Si Y ≠ Y_deseado:<br>
+            &nbsp;&nbsp;wᵢ = wᵢ + η × (Y_deseado − Y) × xᵢ<br>
+            <span style="color:#888;font-size:0.8rem">donde: η = tasa de aprendizaje (0.1) · xᵢ = entrada i · Y = salida actual</span>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════ 07 DIDÁCTICA ═══════════ -->
+<div class="section" id="sec-didactica" style="display:none">
+    <div class="section-label">// 07 · guía didáctica para docentes</div>
+    <h2>Aplicaciones Didácticas</h2>
+
+    <div class="didactic-box">
+        <h4>Para docentes: cómo usar este material</h4>
+        <p>Este sitio está diseñado para enseñar los fundamentos de las redes neuronales a través del caso histórico del Perceptrón Mark I. Cada sección puede usarse de forma independiente en una clase de 50 minutos.</p>
+    </div>
+
+    <div class="grid-2">
+        <div>
+            <h3>Conceptos que enseña este material</h3>
+            <ul style="margin-left:1.5rem;line-height:2.2;font-size:0.95rem">
+                <li>Arquitectura de la neurona artificial de McCulloch-Pitts</li>
+                <li>Función de activación escalón (step function)</li>
+                <li>Pesos sinápticos y sesgo (bias)</li>
+                <li>Aprendizaje supervisado y regla delta</li>
+                <li>Convergencia garantizada para datos linealmente separables</li>
+                <li>Limitación del XOR — semilla del "invierno de la IA"</li>
+                <li>Diferencia entre hardware analógico y digital</li>
+            </ul>
+
+            <h3 style="margin-top:1.5rem">Actividades propuestas</h3>
+            <ol style="margin-left:1.5rem;line-height:2.2;font-size:0.95rem">
+                <li>Usar el simulador para entrenar AND, OR y observar la convergencia</li>
+                <li>Intentar XOR — ¿por qué no converge? Debate en clase</li>
+                <li>Construir un perceptrón físico con potenciómetros reales (taller)</li>
+                <li>Comparar hardware analógico 1958 vs GPU 2024</li>
+                <li>Investigar la controversia Minsky–Rosenblatt (1969)</li>
+                <li>Programar el perceptrón en Python (≤15 líneas de código)</li>
+            </ol>
+        </div>
+        <div>
+            <h3>Niveles educativos recomendados</h3>
+            <div style="margin-bottom:1rem">
+                <div style="background:#e8f0f8;border:1px solid #8aaccc;padding:.8rem 1rem;border-radius:4px;margin-bottom:.5rem">
+                    <strong style="color:var(--vintage-blue)">Bachillerato / Preparatoria</strong><br>
+                    <span style="font-size:0.88rem">Secciones 1, 2, 4. Introducción conceptual sin matemáticas profundas.</span>
+                </div>
+                <div style="background:#e8f0f8;border:1px solid #8aaccc;padding:.8rem 1rem;border-radius:4px;margin-bottom:.5rem">
+                    <strong style="color:var(--vintage-blue)">Universidad — primeros años</strong><br>
+                    <span style="font-size:0.88rem">Todas las secciones. Énfasis en secciones 3, 5, 6 (matemática y simulador).</span>
+                </div>
+                <div style="background:#e8f0f8;border:1px solid #8aaccc;padding:.8rem 1rem;border-radius:4px">
+                    <strong style="color:var(--vintage-blue)">Posgrado / Investigación</strong><br>
+                    <span style="font-size:0.88rem">Material de contexto histórico. Comparar con redes modernas y backpropagation.</span>
+                </div>
+            </div>
+
+            <!-- Interactive truth table -->
+            <h3 style="margin-top:1rem">Tabla de verdad interactiva</h3>
+            <div style="background:#111;border:1px solid #333;border-radius:4px;padding:1rem;font-family:'Share Tech Mono',monospace;font-size:12px;color:#ddd">
+                <div style="color:var(--retro-orange);margin-bottom:.5rem">// Selecciona una función lógica:</div>
+                <div style="display:flex;gap:.5rem;margin-bottom:.8rem;flex-wrap:wrap">
+                    <button class="btn" style="font-size:11px;padding:.4rem .8rem" onclick="showTruth('AND')">AND</button>
+                    <button class="btn" style="font-size:11px;padding:.4rem .8rem" onclick="showTruth('OR')">OR</button>
+                    <button class="btn" style="font-size:11px;padding:.4rem .8rem" onclick="showTruth('NAND')">NAND</button>
+                    <button class="btn secondary" style="font-size:11px;padding:.4rem .8rem" onclick="showTruth('XOR')">XOR ⚠</button>
+                </div>
+                <table id="truthTable" style="width:100%;border-collapse:collapse">
+                    <tr><th style="border:1px solid #333;padding:.3rem .6rem">X1</th><th style="border:1px solid #333;padding:.3rem .6rem">X2</th><th style="border:1px solid #333;padding:.3rem .6rem">Y</th><th style="border:1px solid #333;padding:.3rem .6rem">Estado</th></tr>
+                    <tr><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">0</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">0</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">0</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center;color:#44cc66">✓ Aprendible</td></tr>
+                    <tr><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">0</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">1</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">0</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center;color:#44cc66">✓</td></tr>
+                    <tr><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">1</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">0</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">0</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center;color:#44cc66">✓</td></tr>
+                    <tr><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">1</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">1</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">1</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center;color:#44cc66">✓</td></tr>
+                </table>
+                <div id="truth-note" style="margin-top:.5rem;font-size:11px;color:#44cc66">Función AND — linealmente separable — ✓ el Perceptrón puede aprenderla</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="didactic-box" style="margin-top:1.5rem">
+        <h4>El problema del XOR — Por qué importa</h4>
+        <p>En 1969, Minsky y Papert demostraron matemáticamente que un perceptrón de una sola capa <em>no puede</em> aprender XOR porque no es linealmente separable. Esto detuvo la investigación en redes neuronales por casi 15 años (primer "invierno de la IA"). La solución llegó en 1986 con el algoritmo de retropropagación (backpropagation) y múltiples capas.</p>
+    </div>
+</div>
+
+<!-- ═══════════ 08 LEGADO ═══════════ -->
+<div class="section" id="sec-legado" style="display:none">
+    <div class="section-label">// 08 · legado e impacto histórico</div>
+    <h2>Legado e Impacto</h2>
+
+    <div class="grid-2" style="margin-bottom:0">
+        <div>
+            <div class="highlight-box">
+                El Perceptrón estableció los principios fundamentales del aprendizaje automático que hoy alimentan GPT-4, AlphaFold, vehículos autónomos y miles de aplicaciones.
+            </div>
+            <div class="comp-grid" style="margin-top:1rem">
+                <div class="comp-card">
+                    <div class="comp-icon">🧠</div>
+                    <div class="comp-name">Redes neuronales</div>
+                    <p>Toda red moderna desciende directamente del concepto del Perceptrón de Rosenblatt (1958).</p>
+                </div>
+                <div class="comp-card">
+                    <div class="comp-icon">📈</div>
+                    <div class="comp-name">Backpropagation</div>
+                    <p>Rumelhart et al. (1986) generalizaron la regla de aprendizaje de Rosenblatt a redes multicapa.</p>
+                </div>
+                <div class="comp-card">
+                    <div class="comp-icon">🤖</div>
+                    <div class="comp-name">Deep Learning</div>
+                    <p>LeCun, Hinton, Bengio (Premio Turing 2018) construyeron sobre los cimientos del Perceptrón.</p>
+                </div>
+                <div class="comp-card">
+                    <div class="comp-icon">🚗</div>
+                    <div class="comp-name">IA Moderna</div>
+                    <p>ChatGPT, AlphaGo, visión por computador — todos heredan la arquitectura neuronal de 1958.</p>
+                </div>
+            </div>
+        </div>
+        <div>
+            <h3>Cronología del impacto</h3>
+            <div class="timeline">
+                <div class="tl-item"><div class="tl-year">1958</div><p>Perceptrón Mark I — Primera máquina que aprende</p></div>
+                <div class="tl-item"><div class="tl-year">1962</div><p>Rosenblatt publica <em>Principles of Neurodynamics</em> — formalización matemática</p></div>
+                <div class="tl-item"><div class="tl-year">1969</div><p>Minsky & Papert demuestran los límites — primer invierno de la IA</p></div>
+                <div class="tl-item"><div class="tl-year">1986</div><p>Rumelhart et al. — Backpropagation resucita las redes neuronales</p></div>
+                <div class="tl-item"><div class="tl-year">1989</div><p>LeCun aplica la idea al reconocimiento de dígitos postales (proto-LeNet)</p></div>
+                <div class="tl-item"><div class="tl-year">2012</div><p>AlexNet (deep learning) revoluciona la visión por computadora</p></div>
+                <div class="tl-item"><div class="tl-year">2017</div><p>Transformers (Attention is All You Need) — base de GPT y BERT</p></div>
+                <div class="tl-item"><div class="tl-year">2022+</div><p>ChatGPT, GPT-4, Gemini — el sueño de Rosenblatt hecho realidad</p></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div><!-- /container -->
+
+<footer>
+    <p style="font-family:'Special Elite',cursive;font-size:1.3rem;letter-spacing:2px">Perceptrón Mark I · Frank Rosenblatt · 1958</p>
+    <p>Cornell Aeronautical Laboratory · Buffalo, New York · Financiado por la U.S. Office of Naval Research</p>
+    <p style="margin-top:1rem;font-size:0.85rem;font-style:italic;opacity:0.7">
+        "No me preocupan las máquinas que pueden pensar.<br>Me preocupan las que no pueden."
+    </p>
+    <p style="margin-top:1.5rem;font-family:'Share Tech Mono',monospace;font-size:10px;opacity:0.5;letter-spacing:0.08em">
+        SITIO EDUCATIVO DE LIBRE USO · IMÁGENES: WIKIMEDIA COMMONS + LOCALES · SIMULADOR ORIGINAL
+    </p>
+</footer>
+
+<script>
+// ═════════════════════════════════════════════════════════════════════════════
+// FUNCIONES DE IMAGEN ACTUALIZADAS - Usa estas funciones para cargar imágenes
+// ═════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Carga una imagen desde archivo local del PC
+ * Uso: onchange="loadImg(event,'id-de-la-imagen')"
+ */
+function loadImg(event, imgId) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => { 
+        document.getElementById(imgId).src = e.target.result; 
+    };
+    reader.readAsDataURL(file);
+}
+
+/**
+ * Carga una imagen desde URL ingresada en input
+ * Uso: onblur="setUrl(this,'id-de-la-imagen')"
+ */
+function setUrl(input, imgId) {
+    const url = input.value.trim();
+    if (url) document.getElementById(imgId).src = url;
+}
+
+// Funciones antiguas mantenidas por compatibilidad
+function loadLocalImage(event, imgId) {
+    loadImg(event, imgId);
+}
+
+function setImageURL(imgId, inputId) {
+    const input = document.getElementById(inputId);
+    if (input) setUrl(input, imgId);
+}
+
+// ── NAVIGATION ───────────────────────────────────────────────────────────────
+function showSection(id) {
+    document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+    const sec = document.getElementById('sec-' + id);
+    if (sec) { sec.style.display = 'block'; }
+    event.currentTarget.classList.add('active');
+    window.scrollTo({ top: document.querySelector('.nav-tabs').offsetTop - 10, behavior: 'smooth' });
+
+    // lazy init canvases
+    if (id === 'planos') { setTimeout(() => drawElectricalDiagram('basic'), 50); }
+    if (id === '3d') { setTimeout(draw3DView, 50); }
+    if (id === 'hardware') { setTimeout(drawMotorMechanism, 50); }
+}
+
+// ── ELECTRICAL DIAGRAM ───────────────────────────────────────────────────────
+let currentDiag = 'basic';
+
+function toggleDiagram(mode) {
+    currentDiag = mode;
+    drawElectricalDiagram(mode);
+    const labels = {
+        basic: 'Esquema básico del Perceptrón Mark I · Cornell Aeronautical Laboratory 1958',
+        detailed: 'Diagrama detallado — potenciómetros motorizados y circuito de retroalimentación',
+        weights: 'Distribución de pesos sinápticos — visualización de la matriz de 512 pesos',
+        flow: 'Flujo de señal completo — de la retina fotoeléctrica a la salida binaria'
+    };
+    document.getElementById('diag-label').textContent = labels[mode] || '';
+}
+
+function drawElectricalDiagram(mode) {
+    const canvas = document.getElementById('electricalDiagram');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 1000, 580);
+    ctx.fillStyle = '#fdfaf3';
+    ctx.fillRect(0, 0, 1000, 580);
+
+    // Title block (engineering drawing style)
+    ctx.fillStyle = '#1e3a5f';
+    ctx.fillRect(0, 0, 1000, 36);
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 14px "Share Tech Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('PERCEPTRÓN MARK I — CORNELL AERONAUTICAL LABORATORY — 1958', 500, 22);
+
+    // Title block border
+    ctx.strokeStyle = '#b87333';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(3, 3, 994, 574);
+
+    // Border inner
+    ctx.strokeStyle = '#8b7340';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(12, 40, 976, 530);
+
+    if (mode === 'basic') drawBasicDiag(ctx);
+    else if (mode === 'detailed') drawDetailedDiag(ctx);
+    else if (mode === 'weights') drawWeightsDiag(ctx);
+    else if (mode === 'flow') drawFlowDiag(ctx);
+
+    // Title stamp bottom right
+    ctx.fillStyle = '#1e3a5f';
+    ctx.font = '9px "Share Tech Mono", monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('DWG. CAL-1958-P01 · REV.A · ESCALA: N/A · UNIDADES: SI', 988, 570);
+}
+
+function drawBasicDiag(ctx) {
+    const arrow = (x1,y1,x2,y2,col='#b87333') => {
+        ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+        const a = Math.atan2(y2-y1, x2-x1);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - 10*Math.cos(a-0.4), y2 - 10*Math.sin(a-0.4));
+        ctx.lineTo(x2 - 10*Math.cos(a+0.4), y2 - 10*Math.sin(a+0.4));
+        ctx.closePath(); ctx.fill();
+    };
+
+    const box = (x,y,w,h,fill,stroke,label,sub='') => {
+        ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(x,y,w,h,6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#111'; ctx.font = 'bold 14px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillText(label, x+w/2, y+h/2+(sub?-6:4));
+        if (sub) { ctx.font = '10px "Share Tech Mono", monospace'; ctx.fillStyle = '#555'; ctx.fillText(sub, x+w/2, y+h/2+12); }
+    };
+
+    const nodes = [
+        { label:'X₁', x:80, y:120, fill:'#ddeeff', stroke:'#4477cc' },
+        { label:'X₂', x:80, y:210, fill:'#ddeeff', stroke:'#4477cc' },
+        { label:'X₃', x:80, y:300, fill:'#ddeeff', stroke:'#4477cc' },
+        { label:'X₄', x:80, y:390, fill:'#ddeeff', stroke:'#4477cc' },
+    ];
+
+    nodes.forEach(n => {
+        ctx.fillStyle = n.fill; ctx.strokeStyle = n.stroke; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(n.x, n.y, 28, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#111'; ctx.font = 'bold 16px serif'; ctx.textAlign = 'center';
+        ctx.fillText(n.label, n.x, n.y+6);
+    });
+
+    // Retina label
+    ctx.fillStyle = '#4477cc'; ctx.font = '11px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+    ctx.fillText('RETINA', 80, 450); ctx.fillText('(20×20)', 80, 464);
+
+    // Potentiometers (weights)
+    const potY = [120, 210, 300, 390];
+    const wLabels = ['w₁', 'w₂', 'w₃', 'w₄'];
+    potY.forEach((y, i) => {
+        arrow(108, y, 295, y);
+        // Pot symbol
+        ctx.strokeStyle = '#8b6a30'; ctx.lineWidth = 2;
+        ctx.strokeRect(220, y-15, 50, 30);
+        // Wiper line
+        ctx.beginPath(); ctx.moveTo(225, y+15); ctx.lineTo(267, y-5); ctx.stroke();
+        ctx.fillStyle = '#6b4a10'; ctx.font = '12px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillText(wLabels[i], 245, y-22);
+        ctx.fillText('POT', 245, y+46);
+    });
+
+    // Summing amplifier circle
+    ctx.fillStyle = '#c8f0d0'; ctx.strokeStyle = '#228844'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(400, 255, 55, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#114422'; ctx.font = 'bold 28px serif'; ctx.textAlign = 'center';
+    ctx.fillText('Σ', 400, 265);
+    ctx.fillStyle = '#228844'; ctx.font = '10px "Share Tech Mono", monospace';
+    ctx.fillText('SUMADOR', 400, 320);
+    ctx.fillText('Σ(wᵢxᵢ)', 400, 334);
+
+    // Lines from pots to summer
+    potY.forEach(y => arrow(295, y, 346, 255));
+
+    // Arrow summer → threshold
+    arrow(455, 255, 555, 255);
+    ctx.fillStyle = '#666'; ctx.font = '11px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+    ctx.fillText('neta', 505, 245);
+
+    // Threshold comparator (triangle)
+    ctx.fillStyle = '#ffe0c0'; ctx.strokeStyle = '#cc5500'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(555,210); ctx.lineTo(640,255); ctx.lineTo(555,300); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7a2a00'; ctx.font = 'bold 18px serif'; ctx.textAlign = 'center';
+    ctx.fillText('θ', 590, 260);
+    ctx.fillStyle = '#cc5500'; ctx.font = '10px "Share Tech Mono", monospace';
+    ctx.fillText('UMBRAL', 595, 312); ctx.fillText('(threshold)', 595, 325);
+
+    // Output
+    arrow(640, 255, 730, 255);
+    ctx.fillStyle = '#c8c0f0'; ctx.strokeStyle = '#446688'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(770, 255, 35, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1a1a44'; ctx.font = 'bold 18px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+    ctx.fillText('Y', 770, 261);
+    ctx.fillStyle = '#446688'; ctx.font = '10px "Share Tech Mono", monospace';
+    ctx.fillText('SALIDA', 770, 300); ctx.fillText('(0 ó 1)', 770, 313);
+
+    // Error feedback
+    ctx.strokeStyle = '#cc2222'; ctx.lineWidth = 2; ctx.setLineDash([6,4]);
+    ctx.beginPath();
+    ctx.moveTo(770, 290); ctx.lineTo(770, 470); ctx.lineTo(400, 470); ctx.lineTo(400, 460);
+    ctx.lineTo(245, 460); ctx.lineTo(245, 390+15); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#cc2222'; ctx.beginPath();
+    ctx.moveTo(245, 405); ctx.lineTo(239, 418); ctx.lineTo(251, 418); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#cc2222'; ctx.font = 'bold 11px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+    ctx.fillText('RETROALIMENTACIÓN DE ERROR', 530, 490);
+    ctx.fillStyle = '#cc2222'; ctx.font = '10px "Share Tech Mono", monospace';
+    ctx.fillText('Δwᵢ = η × (Y_deseado − Y) × xᵢ', 530, 508);
+
+    // Legend
+    ctx.strokeStyle = '#b87333'; ctx.lineWidth = 1; ctx.strokeRect(820, 60, 155, 160);
+    ctx.fillStyle = '#1e3a5f'; ctx.font = 'bold 11px "Share Tech Mono", monospace'; ctx.textAlign = 'left';
+    ctx.fillText('LEYENDA:', 830, 78);
+    const legendItems = [
+        ['#ddeeff','#4477cc','Entrada Xᵢ'],
+        ['#c8f0d0','#228844','Sumador Σ'],
+        ['#ffe0c0','#cc5500','Umbral θ'],
+        ['#c8c0f0','#446688','Salida Y'],
+    ];
+    legendItems.forEach(([f,s,t], i) => {
+        ctx.fillStyle = f; ctx.strokeStyle = s; ctx.lineWidth = 1;
+        ctx.fillRect(830, 90+i*30, 20, 16); ctx.strokeRect(830, 90+i*30, 20, 16);
+        ctx.fillStyle = '#333'; ctx.font = '11px "Share Tech Mono", monospace';
+        ctx.fillText(t, 858, 103+i*30);
+    });
+}
+
+function drawDetailedDiag(ctx) {
+    ctx.fillStyle = '#1e3a5f'; ctx.font = 'bold 15px "Share Tech Mono", monospace'; ctx.textAlign = 'left';
+    ctx.fillText('Sistema de Potenciómetros Motorizados — Detalle constructivo', 30, 68);
+
+    // Draw 4 rows of detailed pot + motor assemblies
+    for (let i = 0; i < 6; i++) {
+        const y = 90 + i * 75;
+        // Input
+        ctx.fillStyle = '#ddeeff'; ctx.strokeStyle = '#4477cc'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(60, y+25, 20, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#111'; ctx.font = '12px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillText(`X${i+1}`, 60, y+30);
+
+        // Wire to pot
+        ctx.strokeStyle = '#b87333'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(80, y+25); ctx.lineTo(150, y+25); ctx.stroke();
+
+        // Potentiometer body
+        ctx.fillStyle = '#7a5a30'; ctx.strokeStyle = '#4a3020'; ctx.lineWidth = 2;
+        ctx.fillRect(150, y+8, 70, 34);
+
+        // Pot dial
+        ctx.fillStyle = '#c0b088'; ctx.strokeStyle = '#888'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(185, y+25, 12, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        const a = (i * 0.7 - 1); // angle variation
+        ctx.strokeStyle = '#333'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(185, y+25);
+        ctx.lineTo(185+10*Math.cos(a), y+25+10*Math.sin(a)); ctx.stroke();
+
+        // Coupling
+        ctx.fillStyle = '#888'; ctx.fillRect(220, y+20, 15, 10);
+
+        // Motor
+        ctx.fillStyle = '#3a3a3a'; ctx.strokeStyle = '#666'; ctx.lineWidth = 1.5;
+        ctx.fillRect(235, y+10, 55, 30); ctx.strokeRect(235, y+10, 55, 30);
+        ctx.fillStyle = '#aaa'; ctx.font = '9px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillText('MOTOR', 262, y+28);
+
+        // Output wire
+        ctx.strokeStyle = '#2288cc'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(290, y+25); ctx.lineTo(350, y+25); ctx.stroke();
+
+        // Error feedback wire
+        ctx.strokeStyle = '#cc2222'; ctx.lineWidth = 1; ctx.setLineDash([4,3]);
+        ctx.beginPath(); ctx.moveTo(235, y+40); ctx.lineTo(180, y+52); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#aa1111'; ctx.font = '8px "Share Tech Mono", monospace'; ctx.textAlign = 'left';
+        ctx.fillText(`error → Δw${i+1}`, 155, y+64);
+
+        // Labels
+        ctx.fillStyle = '#666'; ctx.font = '9px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillText(`POT-${i+1}`, 185, y+52);
+        ctx.fillText(`MOT-${i+1}`, 262, y+50);
+    }
+
+    // Summer on right
+    ctx.fillStyle = '#c8f0d0'; ctx.strokeStyle = '#228844'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(700, 300, 60, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#114422'; ctx.font = 'bold 32px serif'; ctx.textAlign = 'center';
+    ctx.fillText('Σ', 700, 310);
+    // Wires to summer
+    for (let i = 0; i < 6; i++) {
+        ctx.strokeStyle = '#2288cc'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(350, 115+i*75); ctx.lineTo(640, 300); ctx.stroke();
+    }
+    ctx.fillStyle = '#228844'; ctx.font = '11px "Share Tech Mono", monospace';
+    ctx.fillText('Σ(wᵢxᵢ)', 700, 370);
+
+    ctx.fillStyle = '#1e3a5f'; ctx.font = '10px "Share Tech Mono", monospace'; ctx.textAlign = 'left';
+    ctx.fillText('NOTA: 512 etapas reales — se muestran 6 representativas', 30, 545);
+    ctx.fillText('Cada potenciómetro: 0–10kΩ, precisión ±5%, acoplado mecánicamente al motor', 30, 560);
+}
+
+function drawWeightsDiag(ctx) {
+    ctx.fillStyle = '#1e3a5f'; ctx.font = 'bold 14px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+    ctx.fillText('Distribución de Pesos Sinápticos — Simulación de estado aprendido', 500, 68);
+
+    const rows = 13, cols = 20;
+    const cellW = 42, cellH = 36;
+    const startX = 30, startY = 85;
+
+    for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            const v = Math.sin(r*0.7 + c*0.5 + r*c*0.1) * Math.cos(c*0.3 - r*0.2);
+            const intensity = Math.min(255, Math.floor(Math.abs(v)*255));
+            ctx.fillStyle = v > 0 ? `rgb(0,${intensity},80)` : `rgb(${intensity},0,20)`;
+            ctx.fillRect(startX + c*cellW, startY + r*cellH, cellW-1, cellH-1);
+            if (cellW > 30) {
+                ctx.fillStyle = 'rgba(255,255,255,0.7)';
+                ctx.font = '9px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+                ctx.fillText(v.toFixed(1), startX + c*cellW + cellW/2, startY + r*cellH + cellH/2 + 3);
+            }
+        }
+    }
+    // Axes labels
+    ctx.fillStyle = '#1e3a5f'; ctx.font = '11px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+    ctx.fillText('Índice de conexión (1–20)', 500, startY + rows*cellH + 20);
+    ctx.save(); ctx.translate(18, startY + rows*cellH/2);
+    ctx.rotate(-Math.PI/2); ctx.fillText('Neurona (1–13)', 0, 0); ctx.restore();
+
+    // Legend bar
+    for (let i = 0; i < 200; i++) {
+        const t = i/200;
+        ctx.fillStyle = t > 0.5 ? `rgb(0,${Math.floor((t-0.5)*510)},80)` : `rgb(${Math.floor((0.5-t)*510)},0,20)`;
+        ctx.fillRect(820 + i, 480, 1, 30);
+    }
+    ctx.strokeStyle = '#555'; ctx.lineWidth = 1; ctx.strokeRect(820, 480, 200, 30);
+    ctx.fillStyle = '#333'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('−1.0', 820, 525); ctx.fillText('0', 920, 525); ctx.fillText('+1.0', 1020, 525);
+    ctx.fillText('VALOR DEL PESO', 920, 540);
+}
+
+function drawFlowDiag(ctx) {
+    ctx.fillStyle = '#1e3a5f'; ctx.font = 'bold 13px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+    ctx.fillText('Flujo de señal completo — Perceptrón Mark I · Rosenblatt 1958', 500, 65);
+
+    const stages = [
+        { x:80, y:260, w:110, h:55, fill:'#d8e8f8', stroke:'#4477cc', label:'RETINA', sub:'400 fotocélulas' },
+        { x:230, y:245, w:120, h:80, fill:'#f0e8d0', stroke:'#b87333', label:'PESOS', sub:'512 POT.' },
+        { x:400, y:255, w:110, h:60, fill:'#c8f0d0', stroke:'#228844', label:'SUMADOR', sub:'Σ(wᵢ·xᵢ)' },
+        { x:560, y:255, w:110, h:60, fill:'#ffe0c0', stroke:'#cc5500', label:'UMBRAL', sub:'f(neta)' },
+        { x:720, y:255, w:110, h:60, fill:'#e0d0f0', stroke:'#446688', label:'SALIDA', sub:'Y ∈ {0,1}' },
+    ];
+
+    stages.forEach(s => {
+        ctx.fillStyle = s.fill; ctx.strokeStyle = s.stroke; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#111'; ctx.font = 'bold 13px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillText(s.label, s.x+s.w/2, s.y+s.h/2+(s.sub?-5:4));
+        if (s.sub) { ctx.font = '10px "Share Tech Mono", monospace'; ctx.fillStyle = '#555'; ctx.fillText(s.sub, s.x+s.w/2, s.y+s.h/2+12); }
+    });
+
+    // Connecting arrows
+    const arrowBetween = (s1, s2, label='') => {
+        const x1 = s1.x+s1.w, y1 = s1.y+s1.h/2, x2 = s2.x, y2 = s2.y+s2.h/2;
+        ctx.strokeStyle = '#b87333'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+        ctx.fillStyle = '#b87333';
+        ctx.beginPath(); ctx.moveTo(x2,y2); ctx.lineTo(x2-9,y2-5); ctx.lineTo(x2-9,y2+5); ctx.closePath(); ctx.fill();
+        if (label) {
+            ctx.fillStyle = '#666'; ctx.font = '10px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+            ctx.fillText(label, (x1+x2)/2, y1-8);
+        }
+    };
+
+    arrowBetween(stages[0], stages[1], 'xᵢ ∈{0,1}');
+    arrowBetween(stages[1], stages[2], 'wᵢ·xᵢ');
+    arrowBetween(stages[2], stages[3], 'neta');
+    arrowBetween(stages[3], stages[4], 'f(·)');
+
+    // Error back-path
+    ctx.strokeStyle = '#cc2222'; ctx.lineWidth = 2; ctx.setLineDash([7,4]);
+    ctx.beginPath();
+    ctx.moveTo(830, 285); ctx.lineTo(830, 440); ctx.lineTo(290, 440); ctx.lineTo(290, 325); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#cc2222';
+    ctx.beginPath(); ctx.moveTo(290,325); ctx.lineTo(284,338); ctx.lineTo(296,338); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#cc2222'; ctx.font = 'bold 11px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+    ctx.fillText('APRENDIZAJE: Δwᵢ = η(Y* − Y)xᵢ', 560, 460);
+    ctx.fillStyle = '#cc2222'; ctx.font = '10px "Share Tech Mono", monospace';
+    ctx.fillText('Motor gira potenciómetro', 560, 478);
+
+    // Time annotations
+    ctx.fillStyle = '#888'; ctx.font = '9px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+    ctx.fillText('~1ms', 135, 295); ctx.fillText('~5ms', 285, 290); ctx.fillText('~1ms', 455, 290);
+    ctx.fillText('~1ms', 615, 290);
+
+    // Phase labels
+    const phases = [
+        {x:135, label:'PERCEPCIÓN'},
+        {x:290, label:'PONDERACIÓN'},
+        {x:455, label:'AGREGACIÓN'},
+        {x:615, label:'DECISIÓN'},
+        {x:775, label:'RESPUESTA'},
+    ];
+    phases.forEach(p => {
+        ctx.fillStyle = '#1e3a5f'; ctx.font = '9px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillText(p.label, p.x, 510);
+    });
+}
+
+// ── 3D VIEW ──────────────────────────────────────────────────────────────────
+let rotX = 0.3, rotY = 0.5, showConn = false, learningAnim = 0;
+
+function rotate3D(dir) {
+    if (dir==='x+') rotX += 0.25;
+    if (dir==='y+') rotY += 0.25;
+    if (dir==='y-') rotY -= 0.25;
+    draw3DView();
+}
+
+function showConnections3D() { showConn = !showConn; draw3DView(); }
+
+function animateLearning3D() {
+    learningAnim = 0;
+    const interval = setInterval(() => {
+        learningAnim += 3;
+        draw3DView();
+        if (learningAnim > 100) clearInterval(interval);
+    }, 80);
+}
+
+function resetView3D() { rotX = 0.3; rotY = 0.5; showConn = false; learningAnim = 0; draw3DView(); }
+
+function project3D(x, y, z) {
+    const cos_x = Math.cos(rotX), sin_x = Math.sin(rotX);
+    const cos_y = Math.cos(rotY), sin_y = Math.sin(rotY);
+    const y2 = y*cos_x - z*sin_x, z2 = y*sin_x + z*cos_x;
+    const x2 = x*cos_y + z2*sin_y, z3 = -x*sin_y + z2*cos_y;
+    const scale = 600 / (600 + z3);
+    return { px: 430 + x2*scale, py: 280 + y2*scale, z: z3, scale };
+}
+
+function draw3DView() {
+    const canvas = document.getElementById('perceptron3D');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,860,560);
+
+    const grad = ctx.createRadialGradient(430,280,0,430,280,500);
+    grad.addColorStop(0,'#1a2a3e'); grad.addColorStop(1,'#080c14');
+    ctx.fillStyle = grad; ctx.fillRect(0,0,860,560);
+
+    // Grid floor
+    ctx.strokeStyle = 'rgba(100,150,100,0.12)'; ctx.lineWidth = 0.5;
+    for (let i = -5; i <= 5; i++) {
+        const p1 = project3D(i*60,-180,-300), p2 = project3D(i*60,-180,300);
+        const p3 = project3D(-300,-180,i*60), p4 = project3D(300,-180,i*60);
+        ctx.beginPath(); ctx.moveTo(p1.px,p1.py); ctx.lineTo(p2.px,p2.py); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(p3.px,p3.py); ctx.lineTo(p4.px,p4.py); ctx.stroke();
+    }
+
+    // PANEL 1: Retina
+    const drawPanel = (x,y,z,w,h,d,color,label) => {
+        const corners = [
+            project3D(x,y,z), project3D(x+w,y,z),
+            project3D(x+w,y+h,z), project3D(x,y+h,z)
+        ];
+        ctx.fillStyle = color; ctx.globalAlpha = 0.85;
+        ctx.beginPath(); corners.forEach((c,i)=>i?ctx.lineTo(c.px,c.py):ctx.moveTo(c.px,c.py));
+        ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); corners.forEach((c,i)=>i?ctx.lineTo(c.px,c.py):ctx.moveTo(c.px,c.py));
+        ctx.closePath(); ctx.stroke();
+        const ctr = project3D(x+w/2, y+h/2, z);
+        ctx.fillStyle = 'white'; ctx.font = `bold ${Math.floor(14*ctr.scale)}px "Share Tech Mono", monospace`;
+        ctx.textAlign = 'center'; ctx.fillText(label, ctr.px, ctr.py+5);
+    };
+
+    // Panels (back to front order)
+    drawPanel(-260,-120,-60, 140,240,20, 'rgba(40,80,160,0.7)', 'RETINA\n20×20');
+    drawPanel(-80,-120,-30, 180,240,30, 'rgba(140,100,40,0.75)', 'PESOS\n512 POT.');
+    drawPanel(140,-120,0, 100,80,20, 'rgba(50,140,80,0.75)', 'SUMADOR');
+    drawPanel(140,-40,0, 100,80,20, 'rgba(200,100,40,0.75)', 'UMBRAL');
+    drawPanel(140,40,0, 100,80,20, 'rgba(80,80,180,0.75)', 'SALIDA');
+
+    // Connections
+    if (showConn) {
+        ctx.strokeStyle = 'rgba(184,115,51,0.25)'; ctx.lineWidth = 0.8;
+        for (let i = 0; i < 12; i++) {
+            const y1 = -80 + i*18;
+            const p1 = project3D(-120, y1, -60);
+            const p2 = project3D(-80, y1+5, -30);
+            const p3 = project3D(140, 10, 0);
+            ctx.beginPath(); ctx.moveTo(p1.px,p1.py); ctx.lineTo(p2.px,p2.py); ctx.lineTo(p3.px,p3.py); ctx.stroke();
+        }
+    }
+
+    // Learning animation dots
+    if (learningAnim > 0) {
+        for (let i = 0; i < Math.min(learningAnim, 40); i++) {
+            const t = (i/40 + Date.now()/3000) % 1;
+            const x = -80 + t*220, y = -60 + i*3;
+            const p = project3D(x, y, 0);
+            ctx.beginPath(); ctx.arc(p.px, p.py, 4*p.scale, 0, Math.PI*2);
+            ctx.fillStyle = `rgba(255,${100+i*4},50,${0.8-t*0.5})`; ctx.fill();
+        }
+    }
+
+    // Label
+    ctx.fillStyle = 'rgba(212,165,116,0.8)';
+    ctx.font = 'bold 15px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+    ctx.fillText('ARQUITECTURA 3D — PERCEPTRÓN MARK I', 430, 40);
+    ctx.font = '11px "Share Tech Mono", monospace'; ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fillText('Rotar con los botones · Los colores codifican las etapas funcionales', 430, 540);
+}
+
+// ── MOTOR MECHANISM ─────────────────────────────────────────────────────────
+let motorAngle = 0;
+
+function drawMotorMechanism() {
+    const canvas = document.getElementById('motorMechanism');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,400,280);
+    ctx.fillStyle = '#111'; ctx.fillRect(0,0,400,280);
+
+    motorAngle += 0.04;
+
+    // Potentiometer body
+    ctx.fillStyle = '#7a5a30'; ctx.strokeStyle = '#4a3020'; ctx.lineWidth = 2;
+    ctx.fillRect(60, 100, 90, 60);
+
+    // Resistance track arc
+    ctx.strokeStyle = '#c0a060'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(105, 130, 35, 0.3, Math.PI*2-0.3); ctx.stroke();
+
+    // Wiper (rotates)
+    ctx.strokeStyle = '#ff9922'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(105,130);
+    ctx.lineTo(105+32*Math.cos(motorAngle), 130+32*Math.sin(motorAngle)); ctx.stroke();
+    ctx.fillStyle = '#ffaa44'; ctx.beginPath(); ctx.arc(105,130,8,0,Math.PI*2); ctx.fill();
+
+    // Motor
+    ctx.fillStyle = '#3a3a3a'; ctx.strokeStyle = '#666'; ctx.lineWidth = 2;
+    ctx.fillRect(205, 108, 80, 44); ctx.strokeRect(205, 108, 80, 44);
+    ctx.fillStyle = '#aaa'; ctx.font = 'bold 10px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+    ctx.fillText('MOTOR DC', 245, 128); ctx.fillText('24V', 245, 142);
+
+    // Shaft
+    ctx.strokeStyle = '#888'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(150,130); ctx.lineTo(205,130); ctx.stroke();
+
+    // Gear on shaft
+    const gr = 15;
+    ctx.strokeStyle = '#888'; ctx.lineWidth = 2;
+    for (let i = 0; i < 12; i++) {
+        const a = (i/12)*Math.PI*2 + motorAngle;
+        const x1 = 177+gr*Math.cos(a), y1 = 130+gr*Math.sin(a);
+        const x2 = 177+(gr+6)*Math.cos(a), y2 = 130+(gr+6)*Math.sin(a);
+        ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    }
+    ctx.fillStyle = '#4a4a4a'; ctx.beginPath(); ctx.arc(177,130,gr,0,Math.PI*2); ctx.fill();
+
+    // Error signal wire
+    ctx.strokeStyle = '#ee3333'; ctx.lineWidth = 2; ctx.setLineDash([5,3]);
+    ctx.beginPath(); ctx.moveTo(285, 130); ctx.lineTo(340, 130); ctx.lineTo(340, 40); ctx.lineTo(245, 40); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ee3333'; ctx.beginPath(); ctx.arc(245,40,5,0,Math.PI*2); ctx.fill();
+
+    // Labels
+    ctx.fillStyle = '#d4a574'; ctx.font = '11px "Share Tech Mono", monospace'; ctx.textAlign = 'center';
+    ctx.fillText('POTENCIÓMETRO', 105, 188); ctx.fillText('(peso wᵢ)', 105, 202);
+    ctx.fillText('MOTOR', 245, 188); ctx.fillText('(ajuste)', 245, 202);
+    ctx.fillStyle = '#ee3333'; ctx.font = '10px "Share Tech Mono", monospace';
+    ctx.fillText('← señal de error', 295, 35);
+    ctx.fillStyle = '#aaa'; ctx.font = '9px "Share Tech Mono", monospace'; ctx.textAlign = 'left';
+    ctx.fillText(`ángulo: ${(motorAngle%(Math.PI*2)).toFixed(2)} rad`, 12, 250);
+    ctx.fillText(`peso: ${(Math.cos(motorAngle)*0.5+0.5).toFixed(3)}`, 12, 263);
+
+    requestAnimationFrame(drawMotorMechanism);
+}
+
+// ── PERCEPTRON SIMULATOR ─────────────────────────────────────────────────────
+let weights = [0.3, -0.2, 0.5, -0.4];
+let threshold = 0.1;
+let learningRate = 0.1;
+let epochs = 0, errorCount = 0;
+let autoRunning = false, autoInterval = null;
+
+const trainingData = [
+    { inputs:[1,1,0,0], target:1, label:'patrón A' },
+    { inputs:[0,0,1,1], target:0, label:'patrón B' },
+    { inputs:[1,0,1,0], target:1, label:'patrón C' },
+    { inputs:[0,1,0,1], target:0, label:'patrón D' },
+];
+
+let trainIdx = 0;
+
+function initSimulator() {
+    const grid = document.getElementById('inputGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    const names = ['X₁','X₂','X₃','X₄'];
+    for (let i = 0; i < 4; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'input-cell';
+        cell.id = 'cell-' + i;
+        cell.textContent = names[i] + ': 0';
+        cell.onclick = () => toggleCell(i);
+        grid.appendChild(cell);
+    }
+
+    const sw = document.getElementById('weightsSliders');
+    if (!sw) return;
+    sw.innerHTML = '';
+    for (let i = 0; i < 4; i++) {
+        const row = document.createElement('div');
+        row.className = 'weight-row';
+        row.innerHTML = `<span style="min-width:28px">w${i+1}:</span>
+            <input type="range" min="-100" max="100" value="${Math.round(weights[i]*100)}"
+                style="flex:1" id="ws-${i}" oninput="updateWeight(${i},this.value)">
+            <span id="wv-${i}" style="min-width:38px;text-align:right;color:var(--copper)">${weights[i].toFixed(2)}</span>`;
+        sw.appendChild(row);
+    }
+    updateOutput();
+}
+
+function toggleCell(i) {
+    const cell = document.getElementById('cell-' + i);
+    const names = ['X₁','X₂','X₃','X₄'];
+    const isActive = cell.classList.toggle('active');
+    cell.textContent = names[i] + ': ' + (isActive ? 1 : 0);
+    updateOutput();
+}
+
+function getInputs() {
+    return [0,1,2,3].map(i => document.getElementById('cell-'+i)?.classList.contains('active') ? 1 : 0);
+}
+
+function updateWeight(i, val) {
+    weights[i] = val/100;
+    document.getElementById('wv-'+i).textContent = weights[i].toFixed(2);
+    updateOutput();
+}
+
+function updateOutput() {
+    const inputs = getInputs();
+    const sum = inputs.reduce((s,x,i) => s + weights[i]*x, 0);
+    const output = sum > threshold ? 1 : 0;
+    const disp = document.getElementById('outputDisplay');
+    const sumEl = document.getElementById('sumValue');
+    if (sumEl) sumEl.textContent = sum.toFixed(3);
+    if (disp) {
+        if (output===1) { disp.className='output-display on'; disp.textContent='ACTIVADO (Y=1)'; }
+        else { disp.className='output-display off'; disp.textContent='DESACTIVADO (Y=0)'; }
+    }
+    return output;
+}
+
+function trainStep() {
+    const sample = trainingData[trainIdx % trainingData.length];
+    trainIdx++;
+    // Load sample
+    sample.inputs.forEach((v,i) => {
+        const cell = document.getElementById('cell-'+i);
+        const names = ['X₁','X₂','X₃','X₄'];
+        if (v) cell?.classList.add('active'); else cell?.classList.remove('active');
+        if (cell) cell.textContent = names[i] + ': ' + v;
+    });
+
+    const sum = sample.inputs.reduce((s,x,i) => s + weights[i]*x, 0);
+    const output = sum > threshold ? 1 : 0;
+    const error = sample.target - output;
+
+    const log = document.getElementById('trainingLog');
+    epochs++;
+    document.getElementById('epochCount').textContent = epochs;
+
+    if (error !== 0) {
+        errorCount++;
+        document.getElementById('errorCount').textContent = errorCount;
+        for (let i = 0; i < 4; i++) {
+            weights[i] += learningRate * error * sample.inputs[i];
+            const slider = document.getElementById('ws-'+i);
+            if (slider) slider.value = Math.round(weights[i]*100);
+            const val = document.getElementById('wv-'+i);
+            if (val) val.textContent = weights[i].toFixed(2);
+        }
+        log.innerHTML += `<div class="log-err">Época ${epochs} · ${sample.label} · Error: ${error>0?'+':''}${error} → Δw aplicado</div>`;
+    } else {
+        log.innerHTML += `<div class="log-ok">Época ${epochs} · ${sample.label} · Correcto ✓</div>`;
+    }
+
+    if (log.children.length > 40) log.removeChild(log.firstChild);
+    log.scrollTop = log.scrollHeight;
+    updateOutput();
+}
+
+function autoTrain() {
+    if (autoRunning) return;
+    autoRunning = true;
+    const log = document.getElementById('trainingLog');
+    log.innerHTML += '<div class="log-info">// Auto-entrenamiento iniciado...</div>';
+    autoInterval = setInterval(trainStep, 500);
+}
+
+function stopTrain() {
+    autoRunning = false;
+    clearInterval(autoInterval);
+    const log = document.getElementById('trainingLog');
+    log.innerHTML += '<div class="log-info">// Detenido.</div>';
+}
+
+function resetPerceptron() {
+    stopTrain();
+    weights = [0.3,-0.2,0.5,-0.4];
+    threshold = 0.1; epochs = 0; errorCount = 0; trainIdx = 0;
+    document.getElementById('epochCount').textContent = '0';
+    document.getElementById('errorCount').textContent = '0';
+    initSimulator();
+    const log = document.getElementById('trainingLog');
+    log.innerHTML = '<div class="log-info">// Pesos reiniciados a valores iniciales</div>';
+}
+
+// ── TRUTH TABLE ───────────────────────────────────────────────────────────────
+const tables = {
+    AND: { rows:[[0,0,0,'✓'],[0,1,0,'✓'],[1,0,0,'✓'],[1,1,1,'✓']], ok:true, note:'Función AND — linealmente separable — ✓ el Perceptrón puede aprenderla' },
+    OR:  { rows:[[0,0,0,'✓'],[0,1,1,'✓'],[1,0,1,'✓'],[1,1,1,'✓']], ok:true, note:'Función OR — linealmente separable — ✓ el Perceptrón puede aprenderla' },
+    NAND:{ rows:[[0,0,1,'✓'],[0,1,1,'✓'],[1,0,1,'✓'],[1,1,0,'✓']], ok:true, note:'Función NAND — linealmente separable — ✓ el Perceptrón puede aprenderla' },
+    XOR: { rows:[[0,0,0,'⚠'],[0,1,1,'✗'],[1,0,1,'✗'],[1,1,0,'⚠']], ok:false, note:'Función XOR — NO linealmente separable — ✗ el Perceptrón NUNCA puede aprenderla (requiere capas ocultas)' },
+};
+
+function showTruth(fn) {
+    const t = tables[fn];
+    const table = document.getElementById('truthTable');
+    const note = document.getElementById('truth-note');
+    if (!table) return;
+    const colors = { '✓':'#44cc66', '✗':'#ee4444', '⚠':'#ffaa22' };
+    table.innerHTML = '<tr><th style="border:1px solid #333;padding:.3rem .6rem">X1</th><th style="border:1px solid #333;padding:.3rem .6rem">X2</th><th style="border:1px solid #333;padding:.3rem .6rem">Y</th><th style="border:1px solid #333;padding:.3rem .6rem">Estado</th></tr>' +
+        t.rows.map(([x1,x2,y,s]) =>
+            `<tr><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">${x1}</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">${x2}</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center">${y}</td><td style="border:1px solid #333;padding:.3rem .6rem;text-align:center;color:${colors[s]}">${s}</td></tr>`
+        ).join('');
+    note.style.color = t.ok ? '#44cc66' : '#ee4444';
+    note.textContent = t.note;
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+    // Show first section
+    document.getElementById('sec-intro').style.display = 'block';
+    // Init simulator always (even if hidden)
+    initSimulator();
+    // Draw electrical diagram
+    setTimeout(() => drawElectricalDiagram('basic'), 200);
+});
+// ── LIGHTBOX ──
+function openLB(src) {
+  document.getElementById('lb-img').src = src;
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLB() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeLB();
+});
+
+    </script>
+    <div id="lightbox" onclick="closeLB()">
+  <button id="lb-close" onclick="closeLB()">✕</button>
+  <img id="lb-img" src="" alt="" loading="lazy" decoding="async">
+</div>
+
+</body>
+</html>
