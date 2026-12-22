@@ -30,19 +30,19 @@ Autores y Estudiantes Investigadores
 
    * - Integrante
      - Áreas de Contribución y Capítulos
-     - Estado
+     - Estado académico
    * - **David Santiago Mancera Robles**
      - Creador y desarrollador de la infraestructura de código/web del libro. Autor principal del **Capítulo 3: La regla invisible: ¿cómo decide una sola neurona?**
-     - En progreso
-   * - **Leidi Johana Garzon Velasquez**
-     - Coautora del **Capítulo 1: El nacimiento de una nueva mente: la historia y esencia de la IA**.
-     - En progreso
-   * - **Yomar Andrés Romero Polo**
-     - Coautor del **Capítulo 1: El nacimiento de una nueva mente: la historia y esencia de la IA**.
-     - En progreso
+     - Estudiante
    * - **Geferson Giobany Aparicio Higuera**
      - Autor del **Capítulo 2: De los datos al plano: representar el mundo para una IA**.
-     - En progreso
+     - Estudiante
+   * - **Leidi Johana Garzon Velasquez**
+     - Coautora del **Capítulo 1: El nacimiento de una nueva mente: la historia y esencia de la IA**.
+     - Egresado
+   * - **Yomar Andrés Romero Polo**
+     - Coautor del **Capítulo 1: El nacimiento de una nueva mente: la historia y esencia de la IA**.
+     - Egresado
    * - **Elipzon Vivas Hurtado**
-     - Colaborador egresado. Aportación de la línea de tiempo histórica y antecedentes de la IA.
-     - En proceso de implementacion
+     - Aportación de la línea de tiempo histórica y antecedentes de la IA. **Capítulo 1**
+     - Egresado

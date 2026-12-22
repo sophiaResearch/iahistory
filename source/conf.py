@@ -88,6 +88,7 @@ tikz_additional_files = [
     'chapters/3_neurona/img/caja_negra_final/caja_negra_final.tex',
     'chapters/3_neurona/img/zoom_capa/zoom_capa.tex',
     'chapters/3_neurona/img/grafica_datos_neurona/grafica_datos_neurona.tex',
+    'chapters/3_neurona/img/neurona_simple/neurona_simple.tex',
 ]
 
 

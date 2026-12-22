@@ -38,6 +38,19 @@ latex_tkz_style = r"""
         draw=colorEntrada,
         fill=colorEntrada,
         text=colorEntrada
+    },
+    % Flecha estándar compatible con modo claro/oscuro
+    flecha/.style={
+        ->,
+        line width=1.6pt,
+        color=colorTexto
+    },
+    % Etiqueta de arista (pesos / activación)
+    etiqueta arista/.style={
+        midway,
+        font=\small,
+        color=colorTexto,
+        inner sep=2pt
     }
 }
 
